@@ -1,0 +1,152 @@
+{
+ "kind": "product",
+ "id": "babolat-technical-viper",
+ "rev": 1,
+ "data": {
+  "brand": "Babolat",
+  "model": "Technical Viper",
+  "categoryId": "padel-rackets",
+  "sport": "padel",
+  "stock": null,
+  "hook": "Babolat's flagship attacking racket: explosive smashes, real bite on the ball, and an arm-friendly core.",
+  "why": [
+   "Diamond head and high balance (270 mm) for maximum power overhead",
+   "12K carbon build for a fast, punchy response on every shot",
+   "X-EVA triple-layer core: firm outer layers for explosiveness, soft centre for comfort",
+   "3D Spin+ raised texture plus rough finish to load viboras and bandejas with spin",
+   "Vibrabsorb System² filters vibration, so the power doesn't cost your elbow"
+  ],
+  "levels": [
+   "Intermediate+",
+   "Advanced"
+  ],
+  "playStyle": "Attacking players who want to finish points at the net and overhead, from Babolat's Viper line, the range Juan Lebrón plays.",
+  "scores": {
+   "power": 9.4,
+   "control": 8.2,
+   "sweetSpot": 7.4,
+   "manoeuvrability": 7.4,
+   "comfort": 7.8
+  },
+  "specs": [
+   {
+    "k": "Shape",
+    "v": "Diamond"
+   },
+   {
+    "k": "Weight",
+    "v": "355–375 g"
+   },
+   {
+    "k": "Balance",
+    "v": "High (270 mm)"
+   },
+   {
+    "k": "Frame",
+    "v": "12K carbon"
+   },
+   {
+    "k": "Face",
+    "v": "12K carbon, 3D Spin+ texture"
+   },
+   {
+    "k": "Core",
+    "v": "X-EVA (three layers)"
+   },
+   {
+    "k": "Surface",
+    "v": "Rough"
+   },
+   {
+    "k": "Profile",
+    "v": "38 mm"
+   },
+   {
+    "k": "Length",
+    "v": "45 cm"
+   },
+   {
+    "k": "Colour",
+    "v": "Red / black / white"
+   },
+   {
+    "k": "Level",
+    "v": "Advanced"
+   },
+   {
+    "k": "Reference",
+    "v": "150117-100"
+   }
+  ],
+  "summary": "The Technical Viper is Babolat's power racket for advanced players: a diamond head with a high balance for explosive smashes, a 12K carbon build for snap, and a three-layer X-EVA core that keeps it comfortable. Raised 3D Spin+ texture and Vibrabsorb damping complete a racket built to attack.",
+  "description": "Built for players who like to take the net and finish the point, the Technical Viper puts its weight high in a diamond head, so the ball leaves the face fast on smashes, viboras and bandejas.\n\nThe X-EVA core uses firmer outer layers for explosiveness and a softer centre for comfort and forgiveness, while 12K carbon gives a crisp, responsive feel. Babolat's Vibrabsorb System² filters vibration through the handle, and the Smart Buttcap lets you remove the wrist cord to wash or replace it.",
+  "tech": [
+   {
+    "name": "12K Carbon",
+    "text": "Fine carbon weave throughout the racket for responsiveness and power on every shot."
+   },
+   {
+    "name": "X-EVA",
+    "text": "Three-layer core: stiffer outer layers for explosiveness, a softer centre for comfort and forgiveness."
+   },
+   {
+    "name": "3D Spin+",
+    "text": "Raised patterns on a rough face that grip the ball for more spin and control."
+   },
+   {
+    "name": "Vibrabsorb System²",
+    "text": "Elastomers built into the carbon and handle to filter vibration for a more comfortable, safer game."
+   },
+   {
+    "name": "Holes Pattern System",
+    "text": "Hole layout around the sweet spot tuned for feel and power."
+   },
+   {
+    "name": "Smart Buttcap",
+    "text": "Removable wrist cord, easy to wash or replace."
+   }
+  ],
+  "faq": [
+   {
+    "q": "Who is the Technical Viper for?",
+    "a": "Advanced, attacking players who want maximum power on smashes and volleys."
+   },
+   {
+    "q": "Is it the Juan Lebrón edition?",
+    "a": "It's the standard Technical Viper from Babolat's Viper line, the range Juan Lebrón plays. It has the same attacking diamond DNA without the signature edition graphics."
+   },
+   {
+    "q": "Is it suitable for beginners?",
+    "a": "Not ideal. The high balance and stiff carbon build reward good technique. Beginners will find a round, low-balance racket easier."
+   },
+   {
+    "q": "Is it comfortable on the arm?",
+    "a": "For a power racket, yes: the soft centre of the X-EVA core and Vibrabsorb System² both reduce vibration."
+   },
+   {
+    "q": "Can I see it before buying?",
+    "a": "Yes. Tap \"Keep it ready for me to see\" and we'll have it at the front desk for you to hold and check."
+   }
+  ],
+  "tags": [
+   "Babolat",
+   "Padel racket",
+   "Shape: Diamond",
+   "Balance: High",
+   "Power",
+   "12K carbon",
+   "Viper line"
+  ],
+  "clubTake": "Bazaar Resale: a pre-loved flagship power racket at a fraction of its new price.",
+  "images": [
+   "/bazaar/img/babolat-technical-viper/1.webp",
+   "/bazaar/img/babolat-technical-viper/2.webp",
+   "/bazaar/img/babolat-technical-viper/3.webp"
+  ]
+ },
+ "sources": [
+  "https://www.amazon.ae/BABOLAT-RACKETS-TECHNICAL-150117-FRENCH/dp/B0BT6T2SJV",
+  "https://www.tennispro.eu/babolat-technical-viper-padel-racquet-new-2023-592721.html",
+  "https://www.padelful.com/en/rackets/babolat-technical-viper-juan-lebron-2023"
+ ]
+}
