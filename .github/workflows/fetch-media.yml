@@ -1,0 +1,32 @@
+# Utility: download a design file (e.g. generated artwork) from a URL and keep it as a workflow artifact.
+# Used when building flyers and posters, so the file can be laid out with the real club logo.
+# Run from the Actions tab or: gh workflow run fetch-media.yml -f url=<https url> -f name=<file name>
+name: Fetch media
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: HTTPS URL of the file
+        required: true
+      name:
+        description: File name to save it as
+        required: true
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download
+        env:
+          URL: ${{ inputs.url }}
+          NAME: ${{ inputs.name }}
+        run: |
+          case "$URL" in https://*) ;; *) echo "Only https URLs"; exit 1;; esac
+          SAFE=$(basename "$NAME" | tr -cd 'A-Za-z0-9._-')
+          mkdir out && curl -fsSL --max-filesize 52428800 "$URL" -o "out/$SAFE" && ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: media
+          path: out/
+          retention-days: 3
