@@ -18,6 +18,9 @@ on:
         description: 'Test run: read the database and show the result, but save nothing'
         type: boolean
         default: false
+      debug:
+        description: 'Test runs only: names to explain (comma-separated)'
+        required: false
 
 jobs:
   close:
@@ -33,4 +36,4 @@ jobs:
       - name: Close the season
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: node scripts/close-season.mjs ${{ github.event.inputs.month }} ${{ github.event.inputs.force == 'true' && '--force' || '' }} ${{ github.event.inputs.dry == 'true' && '--dry' || '' }}
+        run: node scripts/close-season.mjs ${{ github.event.inputs.month }} ${{ github.event.inputs.force == 'true' && '--force' || '' }} ${{ github.event.inputs.dry == 'true' && '--dry' || '' }} ${{ github.event.inputs.debug && format('--debug={0}', github.event.inputs.debug) || '' }}

@@ -49,7 +49,11 @@ const record = H.closeSeason(rows, month, levels, {
 
 const name = id => profiles?.[id]?.name || id;
 console.log(`Season ${month}: ${record.meta.ranked} ranked, ${record.meta.warming} warming up, club average ${record.meta.clubAvg}`);
-for (const [id, x] of Object.entries(record.standings).sort((a, b) => a[1].rank - b[1].rank).slice(0, 5)) console.log(`  ${x.rank}. ${name(id)}  ${x.score}  (${x.sets} sets)`);
+for (const [id, x] of Object.entries(record.standings).filter(e => e[1].rank != null).sort((a, b) => a[1].rank - b[1].rank).slice(0, 5)) console.log(`  ${x.rank}. ${name(id)}  ${x.score}  (${x.sets} sets, ${x.days} days, level ${x.level})`);
+// --debug=Name,Name: show how those members' scores were built (test runs only)
+const dbg = args.find(a => a.startsWith('--debug='))?.slice(8).split(',').map(s => s.trim().toLowerCase());
+if (dbg && dry) for (const [id, x] of Object.entries(record.standings)) if (dbg.includes(String(name(id)).toLowerCase()))
+  console.log(`  debug ${name(id)}: level ${x.level} · score ${x.score} · ${x.sets} sets · stronger ${x.ws} equal ${x.we} weaker ${x.ww} close ${x.cl} clear ${x.lc} · pts ${x.pts}`);
 for (const [id, list] of Object.entries(record.seals)) console.log(`  seal → ${name(id)}: ${list.map(s => s.type + (s.place ? s.place : s.level ? ':' + s.level : '')).join(', ')}`);
 
 if (dry) { console.log('Dry run: nothing written.'); process.exit(0); }
