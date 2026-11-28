@@ -473,9 +473,9 @@ select.fchip option,.clubrow select option{background:var(--deep);color:var(--te
   .nav button.on{background:var(--yellow);border-color:var(--yellow);color:var(--navy);font-weight:700}
   .wrap{max-width:900px;padding:0 32px 48px}
   .pgrid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:18px;align-items:start;padding-top:22px;
-    grid-template-areas:"head head" "sdx stats" "chart chart" "matches matches" "seasons seasons" "prefs people" "prefs clubs";grid-template-rows:auto auto auto auto auto auto 1fr}
+    grid-template-areas:"head head" "sdx stats" "chart chart" "matches matches" "seasons seasons" "cabinet cabinet" "prefs people" "prefs clubs";grid-template-rows:auto auto auto auto auto auto auto 1fr}
   .pgrid>.who{grid-area:head;padding:0}
-  .g-sdx{grid-area:sdx}.g-chart{grid-area:chart}.g-matches{grid-area:matches}.g-stats{grid-area:stats}.g-prefs{grid-area:prefs}.g-people{grid-area:people}.g-clubs{grid-area:clubs}.g-seasons{grid-area:seasons}
+  .g-sdx{grid-area:sdx}.g-chart{grid-area:chart}.g-matches{grid-area:matches}.g-stats{grid-area:stats}.g-prefs{grid-area:prefs}.g-people{grid-area:people}.g-clubs{grid-area:clubs}.g-seasons{grid-area:seasons}.g-cabinet{grid-area:cabinet}
   .pgrid .strip{display:none}
   .pgrid>.sec{margin:0;background:var(--deep);border:1px solid var(--line);border-radius:20px;padding:18px 22px}
   .g-stats .stat{gap:16px}
@@ -521,7 +521,7 @@ select.fchip option,.clubrow select option{background:var(--deep);color:var(--te
   .nav-out{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:none;color:rgba(237,237,247,.75);display:flex;align-items:center;justify-content:center}
   .wrap{max-width:1200px;padding:0 28px 48px}
   .pgrid{grid-template-columns:repeat(12,minmax(0,1fr));gap:20px;padding-top:26px;
-    grid-template-areas:"head head head head head head head head head head head head" "sdx sdx sdx sdx sdx chart chart chart chart chart chart chart" "matches matches matches matches matches matches matches stats stats stats stats stats" "matches matches matches matches matches matches matches prefs prefs prefs prefs prefs" "matches matches matches matches matches matches matches . . . . ." "seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons" "people people people people people people people clubs clubs clubs clubs clubs";grid-template-rows:auto auto auto auto 1fr auto auto}
+    grid-template-areas:"head head head head head head head head head head head head" "sdx sdx sdx sdx sdx chart chart chart chart chart chart chart" "matches matches matches matches matches matches matches stats stats stats stats stats" "matches matches matches matches matches matches matches prefs prefs prefs prefs prefs" "matches matches matches matches matches matches matches . . . . ." "seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons" "cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet" "people people people people people people people clubs clubs clubs clubs clubs";grid-template-rows:auto auto auto auto 1fr auto auto auto}
   .g-people .people{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 /* ───────── Laptop: full sidebar ───────── */
@@ -555,6 +555,46 @@ select.fchip option,.clubrow select option{background:var(--deep);color:var(--te
   .m.bare{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"teams sets"}
 }
 
+/* ── Milestone Honours ── */
+.mss{position:relative;display:inline-block;width:var(--s);height:var(--s);flex:none}
+.mss img{width:100%;height:100%;display:block}
+.mss.off img{filter:grayscale(1) brightness(.55);opacity:.55}
+.mss b{position:absolute;right:-3px;bottom:-2px;min-width:min(calc(var(--s)*.34),32px);height:min(calc(var(--s)*.34),32px);padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--yellow);color:var(--navy);font:400 min(calc(var(--s)*.24),20px)/min(calc(var(--s)*.3),28px) var(--head);text-align:center;border:2px solid var(--navy)}
+.mss.off b{background:#3A3A66;color:var(--muted)}
+.mss i{position:absolute;top:-4px;left:-6px;padding:1px 5px;border-radius:6px;background:#FF8A4C;color:var(--navy);font:800 9px/1.3 var(--ui);font-style:normal;letter-spacing:.5px}
+.msbar{display:block;height:6px;border-radius:3px;background:#22224A;overflow:hidden}.msbar i{display:block;height:100%;background:var(--yellow)}
+.cab-n{font-size:14px;color:var(--muted)}
+.cab-lbl{font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--faint);margin:14px 0 6px;text-transform:uppercase}
+.cab-near{display:grid;gap:8px}
+.cab-nx{display:grid;gap:4px;text-align:left;border:1px solid var(--line2);background:var(--deep);border-radius:14px;padding:10px 12px;color:var(--text)}
+.cab-nx small{font-size:11px;color:var(--faint)}.cab-nx b{font-size:14px}.cab-nx span{font-size:12px;color:var(--muted)}
+.cab-seals{display:flex;gap:6px;flex-wrap:wrap}.cab-seals>span{display:flex;flex-direction:column;align-items:center;width:72px;text-align:center}.cab-seals small{font-size:10px;line-height:1.2}.cab-seals em{font-style:normal;font-size:9px;color:var(--faint)}
+.msh-grid{display:grid;gap:12px;margin-top:14px}
+.msh-card{border:1px solid var(--line);border-radius:16px;padding:12px 12px 14px;background:rgba(23,23,63,.6)}
+.msh-t{display:flex;justify-content:space-between;align-items:baseline}.msh-t h4{margin:0;font:400 20px/1 var(--head);letter-spacing:.04em}.msh-t span{font-size:12px;color:var(--muted)}
+.msh-card>p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.msh-row{display:flex;gap:2px;overflow-x:auto;padding:8px 2px 2px;margin:4px -4px 0}
+.ms-cell{display:flex;flex-direction:column;align-items:center;gap:4px;width:66px;flex:none;background:none;border:0;padding:4px 0;color:var(--text);cursor:pointer}
+.ms-cell small{font-size:10px;line-height:1.2;text-align:center}.ms-cell.off small{color:var(--faint)}
+.msh-next{margin-top:8px;display:grid;gap:5px;font-size:12px;color:var(--muted)}.msh-next b{color:var(--text)}
+.ms-sheet,.ms-cel{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.ms-sheet h2,.ms-cel h2{font:400 30px/1 var(--head);letter-spacing:.04em;margin-top:8px}
+.ms-h{font-size:13px;color:var(--muted)}.ms-sheet>p,.ms-cel>p{font-size:15px;margin:4px 0}
+.ms-facts{width:100%;border:1px solid var(--line2);border-radius:14px;padding:10px 14px;text-align:left;font-size:13px;margin:8px 0 4px}
+.ms-facts div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.ms-facts span{color:var(--muted)}.ms-facts b{text-align:right}
+.ms-prog{width:100%;text-align:left;font-size:13px;display:grid;gap:6px;margin:8px 0}
+.ms-sheet .btn.full{margin-top:8px}
+.ms-k{font-size:12px;letter-spacing:2px;font-weight:700;color:var(--yellow);margin-bottom:8px}
+.ms-cel .row2{width:100%;margin-top:12px}
+.ms-pv{display:flex;gap:12px;align-items:center;border:1px solid var(--yellow);border-radius:14px;padding:10px 12px;margin:8px 0;background:linear-gradient(160deg,#2A2A60,#1E1E4A)}
+.ms-pv small{display:block;font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--yellow);text-transform:uppercase}.ms-pv b{display:block;font-size:15px}.ms-pv span{font-size:12px;color:var(--muted)}
+.hn-imp,.hn-feed{margin-top:16px}
+.imp-t{display:flex;gap:12px;align-items:center}.imp-t>div{flex:1;min-width:0}.imp-t small{display:block;font-size:11px;font-weight:700;letter-spacing:.5px;color:#8FB0D6;text-transform:uppercase}.imp-t b{display:block;font-size:17px}.imp-t span{font-size:12px;color:var(--muted)}
+.imp-g{font:400 26px/1 var(--head)!important;color:#8FB0D6!important}
+.imp-l{display:grid;grid-template-columns:22px 1fr auto;gap:6px 10px;font-size:14px;margin-top:10px}.imp-l span:first-child,.imp-l span:nth-child(3n+1){color:var(--faint)}.imp-l .g{color:#8FB0D6}.imp-l .me{color:var(--yellow);font-weight:700}
+.fd-r{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.fd-r small{display:block;font-size:11px;color:var(--faint)}
+@media (min-width:700px){.cab-near{grid-template-columns:repeat(3,minmax(0,1fr))}.msh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1280px){.msh-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.msh-row{flex-wrap:wrap;overflow:visible}}
 /* ── Data note ── */
 .dnote{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.45;color:var(--muted);margin:16px 0 4px;max-width:760px}
 .dnote svg{flex:none;width:15px;height:15px;margin-top:1px;color:var(--faint)}.dnote b{color:var(--text);font-weight:600}
@@ -854,6 +894,7 @@ const update = (...a) => window.__sdxViewAs ? Promise.reject(new Error(READ_ONLY
 import { DSR } from "/shared/dsr.js";
 import * as MX from "/shared/matchup.js";
 import * as H from "/shared/honours.js";
+import * as MS from "/shared/milestones.js";
 import { HONOURS, LEVELS } from "/shared/honours.js";
 import { subsToMatches, subState, counts, confirmers, canDispute, playersOf, setsOfSub, rawSets, isNew, hoursLeft, disputeHoursLeft, validSet, needsTb, validTb, finalSet, NEW_LEVELS, levelSeed, MAX_SETS, DAY_MS, isOutside, OUTSIDE_DAYS, validatedBy, markDuplicates, scoreFor } from "/shared/subs.js";
 
@@ -1161,6 +1202,7 @@ function compute() {
   buildOutcomes();
   buildDex();
   buildHonours();
+  buildMilestones();
   const firstShow = $('#app').classList.contains('hidden');
   // First time in: let the landed logo sit for a moment before opening the profile
   const wait = firstShow ? _introReadyAt - Date.now() : 0;
@@ -1168,6 +1210,7 @@ function compute() {
   $('#gate').classList.add('hidden'); $('#app').classList.remove('hidden');
   render();
   maybePopup();
+  clearTimeout(S._celT); S._celT = setTimeout(msCelebrate, 1800);
 }
 const myName = () => S.profiles[S.mid]?.name || S.mine.name || '';
 const dispName = n => String(n || '').startsWith('~new:') ? (S.newSeeds[n]?.label || 'New player') : n;
@@ -1289,6 +1332,11 @@ function profileHTML() {
     <div class="sec-h"><h3>My seasons</h3><span class="aside"><button class="linkish" data-go="honours">Honours board</button></span></div>
     ${mySeasonsHTML()}
     ${dataNote('Seasons count from November 2026; scores from 18 Oct 2026')}
+  </section>
+
+  <section class="sec g-cabinet" data-sec="cabinet">
+    <div class="sec-h"><h3>Honours cabinet</h3></div>
+    ${cabinetHTML()}
   </section>
 
   <section class="sec g-stats" data-sec="stats">
@@ -1424,7 +1472,7 @@ document.addEventListener('click', e => {
 
 /* ── Sheets ── */
 function sheet(html, wide = false) { $('#sheetBody').classList.toggle('wide', wide); $('#sheetBody').innerHTML = `<button class="close" data-close aria-label="Close">✕</button><div class="grab"></div>${html}`; $('#sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('#sheetBody').scrollTop = 0; }
-function closeSheet() { $('#sheet').classList.add('hidden'); document.body.style.overflow = ''; }
+function closeSheet() { $('#sheet').classList.add('hidden'); document.body.style.overflow = ''; clearTimeout(S._celT); S._celT = setTimeout(() => typeof msCelebrate === 'function' && msCelebrate(), 700); }
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' || e.target.closest('[data-close]')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 let _rz = null; addEventListener('resize', () => { clearTimeout(_rz); _rz = setTimeout(() => { if (S.tab === 'profile' && $('#chart')) drawChart(); }, 150); });
@@ -1788,6 +1836,7 @@ function seasonHTML() {
   let main;
   if (!list.length) main = `<div class="hn-empty"><p>${b.provisional ? `No one has played ${HONOURS.PROV_MIN} sets ${season ? (isLive() ? 'yet this season' : 'in this season') : 'yet'}${h.lv !== 'all' ? ' at this level' : ''}.` : `No one ${season && !isLive() ? 'qualified' : 'has qualified yet'}${h.lv !== 'all' ? ' at this level' : ''} (${ruleTxt(b)}).`}</p>${mine ? `<p>You have ${plural(mine.sets, 'set')} so far.</p>` : ''}${season && isLive() && pendingMonth() ? `<p style="margin-top:12px"><button class="btn" data-hn="month:${pendingMonth()}">See ${esc(H.monthLabel(pendingMonth()))} standings</button></p>` : ''}</div>`;
   else main = h.mode === 'ladder' ? ladderHTML(list, me, maxN) : h.mode === 'table' ? tableHTML(list, maxN, b, first) : podiumHTML(list, me, maxN, b);
+  if (season && h.mode !== 'ladder' && list.length) main += improvedHTML(b, list) + (isLive() ? feedHTML() : '');
   if (h.mode !== 'ladder' || !list.length) main += warmHTML(warm, b, list);
   const side = sideHTML(list, me, b);
   return `${ctl}<div class="hn-grid"><div class="hn-main">${main}
@@ -2048,6 +2097,9 @@ document.addEventListener('click', e => {
   if (k === 'info') { if (!h.info) track('hn_info'); return hnSet({ info: !h.info }); }
   if (k === 'flip') return hnSet({ k: h.k + 1 });
   if (k === 'warmall') return hnSet({ warmAll: !h.warmAll });
+  if (k === 'ms') return msSheet(v);
+  if (k === 'msshare') return msShare(v);
+  if (k === 'mscab') { closeSheet(); switchTab('profile'); setTimeout(() => document.querySelector('[data-sec=cabinet]')?.scrollIntoView({ behavior: 'smooth' }), 80); return; }
   if (k === 'why') { track('hn_working'); return openHnSheet('why', v || S.mid); }
   if (k === 'plan') { track('hn_plan'); return openHnSheet('plan'); }
   if (k === 'padd') { h.plan = h.plan.concat([+v]).slice(-6); return $('#sheet').classList.contains('hidden') ? render() : openHnSheet('plan'); }
@@ -2087,6 +2139,152 @@ document.addEventListener('click', async e => {
   if (!e.target.closest('[data-act=photo-remove]')) return;
   try { await set(ref(db, `profiles/${S.mid}/photo`), null); $('#photoPrev') && ($('#photoPrev').textContent = initials(myName())); $('#photoMsg') && ($('#photoMsg').textContent = 'Photo removed.'); } catch (err) { $('#photoMsg') && ($('#photoMsg').textContent = 'Could not remove it: ' + (err.code || err.message)); }
 });
+
+
+/* ── Milestone Honours: cabinet (Profile), seal sheets, unlock moment, club feed, Most Improved so far ──
+   Rules live in /shared/milestones.js. Everything is recomputed from counted scores, so a voided score removes the Honour. */
+function buildMilestones() {
+  const P = S.profiles, idOf = {};
+  for (const [id, p] of Object.entries(P)) if (p?.name) idOf[p.name] = id;
+  for (const [id, nm] of Object.entries(S.idNames || {})) if (!idOf[nm]) idOf[nm] = id;
+  const climb = {}, gains = {}, mo = H.monthBounds(liveMonth());
+  for (const p of Object.values(S.ratings || {})) {
+    const id = idOf[p.name]; if (!id) continue;
+    const hs = (p.hist || []).filter(h => h.id && !h.manual);
+    if (!hs.length) continue;
+    climb[id] = [{ date: hs[0].date, r: hs[0].r - hs[0].delta }, ...hs.map(h => ({ date: h.date, r: h.r }))];
+    for (const h of hs) if (h.date >= mo.from && h.date <= mo.to) gains[id] = (gains[id] || 0) + (+h.delta || 0);
+  }
+  S.msClimb = climb; S.msAll = MS.compute(S.hRows || [], climb); S.msGains = gains; S._msPrev = {};
+}
+const msMe = () => S.msAll?.[S.mid] || { earned: {}, stat: {} };
+const msSeen = () => { const v = S.profiles[S.mid]?.seenHonours; return v && typeof v === 'object' ? v : null; };
+const msFile = h => `/assets/smashdex/seals/ms-${h}.webp`;
+function msSeal(tid, earned, size = 52, isNew = false) {
+  const t = MS.TIER[tid];
+  return `<span class="mss${earned ? '' : ' off'}" style="--s:${size}px"><img src="${msFile(t.h)}" alt="" loading="lazy"><b>${esc(t.tag)}</b>${isNew ? '<i>NEW</i>' : ''}</span>`;
+}
+function msNear(me) {
+  return MS.progress(me, playerOf(myName()).r).filter(p => p.tier && p.tier.id !== 'partner-1' && p.tier.id !== 'rival-1').sort((a, b) => b.pct - a.pct).slice(0, 3);
+}
+function cabinetHTML() {
+  const me = msMe(), seen = msSeen() || {}, got = me.earned, n = Object.keys(got).length;
+  const near = msNear(me), prog = Object.fromEntries(MS.progress(me, playerOf(myName()).r).map(p => [p.h, p]));
+  const shelf = sealsOf(S.mid);
+  const bar = p => `<span class="msbar"><i style="width:${Math.round(p * 100)}%"></i></span>`;
+  const heads = MS.HEADINGS.map(Hd => {
+    const k = Hd.tiers.filter(t => got[t.id]).length, p = prog[Hd.h];
+    return `<div class="msh-card"><div class="msh-t"><h4>${esc(Hd.title)}</h4><span>${k} of ${Hd.tiers.length}</span></div><p>${esc(Hd.sub)}</p>
+      <div class="msh-row">${Hd.tiers.map(t => `<button class="ms-cell${got[t.id] ? '' : ' off'}" data-hn="ms:${t.id}" aria-label="${esc(t.name)}${got[t.id] ? ', earned' : ', not earned yet'}">${msSeal(t.id, !!got[t.id], 50, !!got[t.id] && !seen[t.id])}<small>${esc(t.name)}</small></button>`).join('')}</div>
+      ${p?.tier ? `<div class="msh-next"><span>Next: <b>${esc(p.tier.name)}</b> · ${esc(p.txt)}</span>${bar(p.pct)}</div>` : '<div class="msh-next"><span><b>All earned.</b></span></div>'}</div>`;
+  }).join('');
+  return `<div class="cab-top"><div><div class="cab-n">${n} of ${MS.TOTAL} earned${shelf.length ? ` · ${plural(shelf.length, 'season seal')}` : ''}</div></div></div>
+    ${near.length ? `<div class="cab-lbl">Closest next</div><div class="cab-near">${near.map(p => `<button class="cab-nx" data-hn="ms:${p.tier.id}"><small>${esc(MS.TIER[p.tier.id].heading)}</small><b>${esc(p.tier.name)}</b>${bar(p.pct)}<span>${esc(p.txt)}</span></button>`).join('')}</div>` : ''}
+    ${shelf.length ? `<div class="cab-lbl">Season seals</div><div class="cab-seals">${shelf.map(x => `<span>${sealImg(x, 44)}<small>${esc(sealName(x))}</small><em>${esc(H.monthLabel(x.month))}</em></span>`).join('')}</div>` : ''}
+    <div class="msh-grid">${heads}</div>
+    <p class="note" style="margin-top:10px">Honours follow your counted scores. If a score is voided by the club, any Honour it earned is removed until you meet the rule again.</p>`;
+}
+function msWhy(tid, e) {
+  const t = MS.TIER[tid], nm = id => id === S.mid ? 'you' : (id ? pnm(id) : 'a guest');
+  if (t.h === 'court') return `Your ${ordn(t.n)} day at Deuce &amp; Smash`;
+  if (t.h === 'climb') return `Your SDX reached ${(+e.r).toFixed(2)}`;
+  if (tid === 'partner-trusted') return `10th set won with ${esc(nm(e.with))}`;
+  if (tid === 'partner-1') return `Won with ${esc(nm(e.with))}`;
+  if (t.h === 'partner') return `${ordn(t.n)} partner: ${esc(nm(e.with))}`;
+  if (tid === 'rival-rematch') return `5th day against ${esc(nm(e.with))}`;
+  if (tid === 'rival-1') return e.with ? `Against ${esc(nm(e.with))}` : 'Your first set won';
+  if (t.h === 'rival') return `${ordn(t.n)} opponent: ${esc(nm(e.with))}`;
+  if (tid === 'form-comeback') return `A win after ${e.n} losses in a row`;
+  return `${t.n} sets won in a row`;
+}
+function msSetTxt(e) {
+  if (!e?.mid) return '';
+  const r = (S.hRows || []).find(x => x.mid === e.mid && x.i === e.i); if (!r) return '';
+  const side = r.A.includes(S.mid) ? 'A' : 'B', my = side === 'A' ? r.A : r.B, th = side === 'A' ? r.B : r.A;
+  const nm = ids => ids.map(id => id === S.mid ? 'You' : (id && !id.startsWith('new:') ? nmFirst(id) : 'Guest')).join(' & ');
+  return `${nm(my)} ${side === 'A' ? r.a : r.b}–${side === 'A' ? r.b : r.a} ${nm(th)}`;
+}
+function msSheet(tid) {
+  const t = MS.TIER[tid], me = msMe(), e = me.earned[tid];
+  if (e && S.mid && !S.viewAs && !(msSeen() || {})[tid]) set(ref(db, `profiles/${S.mid}/seenHonours/${tid}`), 1).catch(() => {});
+  track('ms_open');
+  if (e) {
+    const st = msSetTxt(e);
+    return sheet(`<div class="ms-sheet">${msSeal(tid, true, 132)}<h2>${esc(t.name)}</h2><div class="ms-h">${esc(t.heading)}</div><p>${esc(t.rule)}.</p>
+      <div class="ms-facts"><div><span>Earned</span><b>${fmtDate(e.date)}</b></div><div><span>How</span><b>${msWhy(tid, e)}</b></div>${st ? `<div><span>The set</span><b>${esc(st)}</b></div>` : ''}</div>
+      <p class="note">Honours follow your counted scores. If staff void the scores that earned this, it’s removed until you meet the rule again.</p>
+      <button class="btn primary full" data-hn="msshare:${tid}">Share it</button></div>`);
+  }
+  const p = MS.progress(me, playerOf(myName()).r).find(x => x.h === t.h);
+  const mine = p?.tier?.id === tid ? p : null;
+  return sheet(`<div class="ms-sheet">${msSeal(tid, false, 120)}<h2>${esc(t.name)}</h2><div class="ms-h">${esc(t.heading)} · not earned yet</div><p>${esc(t.rule)}.</p>
+    ${mine ? `<div class="ms-prog"><div><span>${esc(mine.txt)}</span></div><span class="msbar"><i style="width:${Math.round(mine.pct * 100)}%"></i></span></div>` : ''}
+    <p class="note">${t.h === 'court' ? 'Any day with at least one counted set at the club counts.' : t.h === 'climb' ? 'Reached once, kept even if your SDX dips later.' : 'Counted from scores recorded since 18 Oct 2026.'}</p></div>`);
+}
+function msShare(tid) {
+  const t = MS.TIER[tid], txt = `I just earned “${t.name}” (${t.heading}) on SmashDex at Deuce & Smash.`;
+  track('ms_share');
+  if (navigator.share) return navigator.share({ text: txt, url: location.origin + '/smashdex/' }).catch(() => {});
+  window.open(waLink(txt + ' ' + location.origin + '/smashdex/'), '_blank', 'noopener');
+}
+// Unlock moment: once per Honour, after the score that earned it counts
+function msCelebrate() {
+  if (!S.mid || S.viewAs) return;
+  const seen = msSeen(), got = Object.keys(msMe().earned);
+  if (!seen) { // first visit since Honours launched: everything so far counts as seen, no fireworks
+    set(ref(db, `profiles/${S.mid}/seenHonours`), { _: 1, ...Object.fromEntries(got.map(id => [id, 1])) }).catch(() => {});
+    return;
+  }
+  let shown; try { shown = JSON.parse(localStorage.getItem('sdx_ms_cel') || '{}'); } catch { shown = {}; }
+  const fresh = got.filter(id => !seen[id] && !shown[id]).sort((a, b) => String(msMe().earned[b].date).localeCompare(msMe().earned[a].date));
+  if (!fresh.length || !$('#sheet').classList.contains('hidden')) return;
+  fresh.forEach(id => { shown[id] = 1; }); try { localStorage.setItem('sdx_ms_cel', JSON.stringify(shown)); } catch {}
+  const tid = fresh[0], t = MS.TIER[tid], e = msMe().earned[tid];
+  track('ms_celebrate');
+  sheet(`<div class="ms-cel"><div class="ms-k">Honour earned</div>${msSeal(tid, true, 160)}<h2>${esc(t.name)}</h2><div class="ms-h">${esc(t.heading)} · ${fmtDate(e.date)}</div>
+    <p>${msWhy(tid, e)}.</p>${fresh.length > 1 ? `<p class="note">And ${plural(fresh.length - 1, 'more Honour')}: ${fresh.slice(1).map(id => esc(MS.TIER[id].name)).join(', ')}.</p>` : ''}
+    <div class="row2"><button class="btn" data-hn="mscab">See my cabinet</button><button class="btn primary" data-hn="msshare:${tid}">Share</button></div></div>`);
+}
+// Confirm pop-up preview: what confirming this score would earn
+function msPreview(sid) {
+  if (sid in (S._msPrev ||= {})) return S._msPrev[sid];
+  let out = [];
+  try {
+    const sx = subsToMatches(S.subs, id => S.profiles[id]?.name, Date.now(), { include: k => k === sid, dups: S.dups });
+    const extra = H.rowsFrom(sx.matches.filter(validMatch), setsOf, () => null);
+    const rows = (S.hRows || []).concat(extra).sort((x, y) => x.date.localeCompare(y.date) || x.at.localeCompare(y.at) || x.i - y.i);
+    const after = MS.compute(rows, S.msClimb || {})[S.mid];
+    out = MS.gained(msMe(), after);
+    const pv = previewDelta(sid), top = Math.floor(Math.max(msMe().stat.top || 0, playerOf(myName()).r));
+    if (pv && Math.floor(pv.to) > top && pv.to >= 1) for (let n = top + 1; n <= Math.min(6, Math.floor(pv.to)); n++) out.push(`climb-${n}`);
+  } catch (e) { console.warn('msPreview', e); }
+  return (S._msPrev[sid] = out);
+}
+const msPreviewHTML = ids => !ids.length ? '' : `<div class="ms-pv">${msSeal(ids[0], true, 52)}<div><small>This confirms ${ids.length > 1 ? `${ids.length} Honours` : 'an Honour'}</small><b>${ids.map(id => esc(MS.TIER[id].name)).join(' · ')}</b><span>${esc(MS.TIER[ids[0]].heading)}</span></div></div>`;
+
+// Season tab: Most Improved so far, and the club's recently earned Honours
+function improvedHTML(b, list) {
+  const month = curMonth();
+  if (!isLive()) {
+    const mi = S.seasons?.[month]?.mostImproved;
+    return mi ? `<section class="card-ish hn-imp"><div class="imp-t"><img src="/assets/smashdex/seals/improved.webp" alt="" width="56" height="56"><div><small>Most Improved · ${esc(H.monthLabel(month))}</small><b>${mi.id === S.mid ? 'You' : esc(pnm(mi.id))}</b></div><span class="imp-g">+${(+mi.gain).toFixed(2)}</span></div></section>` : '';
+  }
+  const q = list.filter(x => x.q !== false);
+  const ranked = q.map(x => ({ id: x.id, g: Math.round((S.msGains?.[x.id] || 0) * 100) / 100, sets: x.sets })).filter(x => x.g > 0).sort((a, b) => b.g - a.g || b.sets - a.sets);
+  if (!ranked.length) return '';
+  const top = ranked[0], mine = ranked.findIndex(x => x.id === S.mid);
+  const rows = ranked.slice(1, 3).map((x, i) => [i + 2, x]).concat(mine > 2 ? [[mine + 1, ranked[mine]]] : []);
+  return `<section class="card-ish hn-imp"><div class="imp-t"><img src="/assets/smashdex/seals/improved.webp" alt="" width="56" height="56"><div><small>Most Improved · so far</small><b>${top.id === S.mid ? 'You' : esc(pnm(top.id))}</b><span>Biggest SDX climb this month · ${plural(top.sets, 'set')}</span></div><span class="imp-g">+${top.g.toFixed(2)}</span></div>
+    ${rows.length ? `<div class="imp-l">${rows.map(([r, x]) => `<span class="${x.id === S.mid ? 'me' : ''}">${r}</span><span class="${x.id === S.mid ? 'me' : ''}">${x.id === S.mid ? 'You' : esc(pnm(x.id))}</span><span class="g">+${x.g.toFixed(2)}</span>`).join('')}</div>` : ''}
+    <p class="hn-note">Only qualified players can win it. Staff level changes don’t count, only results. The seal goes out when the season closes.</p></section>`;
+}
+function feedHTML() {
+  const since = (() => { const d = new Date(); d.setDate(d.getDate() - 21); return d.toISOString().slice(0, 10); })();
+  const f = MS.feed(S.msAll || {}, since, 6);
+  if (!f.length) return '';
+  return `<section class="card-ish hn-feed"><div class="hn-lh" style="margin:0 0 4px"><h2>Recently earned</h2><small>Club feed</small></div>
+    ${f.map(x => { const t = MS.TIER[x.tid]; return `<div class="fd-r">${msSeal(x.tid, true, 36)}<div><b>${x.who === S.mid ? 'You' : esc(pnm(x.who))}</b> earned <b>${esc(t.name)}</b><small>${esc(t.heading)} · ${x.date === todayLocal() ? 'today' : fmtShort(x.date)}</small></div></div>`; }).join('')}</section>`;
+}
 
 /* ══════════ Matchup Dex ══════════ */
 // Flow: start (partner or rival) → pick → that pairing's stats, with a court to add the other players or leave them blank.
@@ -2536,6 +2734,7 @@ function attnCard(x, ctx) {
     <div class="ah"><span>${fmtDate(s.date)} · ${esc(clubName(s.club, s.clubOther))} · ${s.format === 'competitive' ? 'Competitive' : 'Casual'}</span>${tag}</div>
     <div class="m bare${s.rotate ? ' rot' : ''}">${subCore(sid, s)}</div>
     <p class="note">${note}</p>
+    ${ctx === 'act' && conf ? msPreviewHTML(msPreview(sid)) : ''}
     ${pv && Math.abs(pv.to - pv.from) > 1e-6 ? `<div class="pv"><span>Your SDX once ${ctx === 'mine' ? 'it counts' : 'confirmed'}</span><b>${sdx(pv.from)} → <span class="${pv.to >= pv.from ? 'up' : 'down'}">${sdx(pv.to)}</span> <small class="${pv.to >= pv.from ? 'up' : 'down'}">${sgn(pv.to - pv.from)}</small></b></div>` : ''}
     ${btns}
     ${ctx !== 'disp' ? `<p class="note clock">${isOutside(s) ? `Needs an opponent to confirm within ${hoursLeft(s)} h, or it won't count` : `Confirms automatically in ${hoursLeft(s)} h`}</p>` : ''}
