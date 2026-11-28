@@ -1,4 +1,4 @@
-// Honours: Season Score, All-time, Court Regular and Pairs. Pure functions, shared by /smashdex and the monthly
+// Honours: Season Score, All-time, The Regular (30-day days board) and Pairs. Pure functions, shared by /smashdex and the monthly
 // season-close job (scripts/close-season.mjs), and testable with node. Rules: claude/smashdex-honours.md.
 //
 // Input is a flat list of counted sets (see rowsFrom). Everything is keyed by member id, never by name.
@@ -15,7 +15,7 @@ export const HONOURS = {
   PROV_MIN: 3,        // until PROV_TOP players qualify, the board is provisional and ranks everyone with this many sets
   PROV_TOP: 3,
   MIN_PAIR: 6,        // sets together to be ranked as a pair
-  REGULAR_DAYS: 30,   // Court Regular window
+  REGULAR_DAYS: 30,   // The Regular window
   HOME: 'deuce-and-smash',
   DATA_START: '2026-10-18', // score recording began
   FIRST_SEASON: '2026-11',  // seasons and seals start here
@@ -143,7 +143,7 @@ export function pairs(rows, opts = {}) {
   return { avg, ranked, warming: list.filter(x => x.sets < min).sort((a, b) => b.sets - a.sets), all: Object.fromEntries(list.map(x => [x.key, x])) };
 }
 
-// Court Regular: most days played at the club in the last 30 days (today included). Ties: more sets in the window.
+// The Regular: most days played at the club in the last 30 days (today included). Ties: more sets in the window.
 export function courtRegular(rows, today, days = HONOURS.REGULAR_DAYS) {
   const t = Date.parse(today + 'T00:00:00Z'), fromMs = t - (days - 1) * 864e5;
   const from = new Date(fromMs).toISOString().slice(0, 10);
@@ -183,6 +183,17 @@ export const prevMonth = month => { const [y, m] = month.split('-').map(Number);
 export const monthLabel = month => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }) + ' ’' + String(y).slice(2); };
 
 // Close a season: the frozen record written to seasons/YYYY-MM. levels = {id: 'b'|'i'|'a'} at close.
+// Most Improved among a list of qualified entries, from { id: SDX gain this month }. Returns { id, gain } or null.
+export function mostImproved(qualified, gains) {
+  let best = null;
+  for (const x of qualified) {
+    const g = Math.round((gains[x.id] || 0) * 100) / 100;
+    if (g <= 0) continue;
+    if (!best || g > best.gain || (g === best.gain && x.sets > best.sets)) best = { id: x.id, gain: g, sets: x.sets };
+  }
+  return best ? { id: best.id, gain: best.gain } : null;
+}
+
 export function closeSeason(rows, month, levels, settings = {}) {
   const { from, to } = monthBounds(month);
   const K = settings.K ?? HONOURS.K, min = settings.min ?? HONOURS.MIN_SEASON, minDays = settings.minDays ?? HONOURS.MIN_SEASON_DAYS;
@@ -211,11 +222,16 @@ export function closeSeason(rows, month, levels, settings = {}) {
   pr.ranked.slice(0, 3).forEach((x, i) => x.ids.forEach(id => seal(id, { type: 'pairs', place: i + 1, kind: place[i], with: x.ids.find(y => y !== id) })));
   const holder = cr.list[0] || null;
   if (holder) seal(holder.id, { type: 'regular', days: holder.days, kind: 'green' });
+  // Most Improved: the biggest SDX gain from this month's sets (manual level changes excluded), among qualified players.
+  // settings.gains = { memberId: gain }. Ties go to more sets. No seal if nobody improved.
+  const imp = mostImproved(tb.ranked, settings.gains || {});
+  if (imp) seal(imp.id, { type: 'improved', gain: imp.gain, kind: 'blue' });
   return {
     meta: { month, from, to, closedAt: settings.closedAt || null, K, min, minDays, K_PAIR: settings.K_PAIR ?? HONOURS.K_PAIR, minPair: settings.MIN_PAIR ?? HONOURS.MIN_PAIR,
       clubAvg: Math.round(tb.avg * 1000) / 1000, ranked: tb.ranked.length, warming: tb.warming.length },
     standings, pairs: pairOut,
     courtRegular: holder ? { id: holder.id, days: holder.days, sets: holder.sets } : null,
+    mostImproved: imp,
     seals,
   };
 }

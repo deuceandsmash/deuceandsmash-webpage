@@ -555,6 +555,10 @@ select.fchip option,.clubrow select option{background:var(--deep);color:var(--te
   .m.bare{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"teams sets"}
 }
 
+/* ── Data note ── */
+.dnote{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.45;color:var(--muted);margin:16px 0 4px;max-width:760px}
+.dnote svg{flex:none;width:15px;height:15px;margin-top:1px;color:var(--faint)}.dnote b{color:var(--text);font-weight:600}
+.hn>.dnote{margin-top:22px}
 /* ── Honours ── */
 .hn-prov{display:flex;gap:10px;align-items:baseline;border:1px dashed rgba(245,214,40,.45);background:rgba(245,214,40,.06);border-radius:12px;padding:9px 12px;font-size:13px;color:var(--muted);margin-bottom:12px}
 .hn-prov b{color:var(--yellow);font-size:12px;letter-spacing:.06em;text-transform:uppercase;flex:none}
@@ -1278,11 +1282,13 @@ function profileHTML() {
     ${r5.length ? `<div class="trendc"><div><b>${r5.filter(x => x === 'W').length} win${r5.filter(x => x === 'W').length === 1 ? '' : 's'} in your last ${r5.length}</b><span>Newest on the left</span></div><div class="trend" role="img" aria-label="${r5.map(x => x === 'W' ? 'win' : x === 'L' ? 'loss' : 'draw').join(', ')}">${r5.map(x => `<span class="st ${x === 'W' ? '' : x === 'L' ? 'lo' : 'even'}" aria-hidden="true"><i>${x}</i></span>`).join('')}</div></div>` : ''}
     ${hist.length ? hist.slice(0, 5).map(itemRow).join('') + `<button class="btn full" style="margin-top:12px" data-go="record">${hist.length > 5 ? `All ${hist.length} matches in Record score` : 'Record a score'}</button>`
       : `<p class="empty">No matches yet. Record a score or play an open-play session and they'll appear here.</p><button class="btn full" style="margin-top:8px" data-go="record">Record a score</button>`}
+    ${dataNote('Your match history and SDX start on 18 Oct 2026')}
   </section>
 
   <section class="sec g-seasons" data-sec="seasons">
     <div class="sec-h"><h3>My seasons</h3><span class="aside"><button class="linkish" data-go="honours">Honours board</button></span></div>
     ${mySeasonsHTML()}
+    ${dataNote('Seasons count from November 2026; scores from 18 Oct 2026')}
   </section>
 
   <section class="sec g-stats" data-sec="stats">
@@ -1598,7 +1604,9 @@ document.addEventListener('submit', async e => {
 });
 
 
-/* ── Honours: Season (Podium / Ladder / Table), Court Regular, Pairs, Season Replay, My seasons ──
+/* What counts: shown wherever records, ratings or Honours appear */
+const dataNote = (lead = 'Records start on 18 Oct 2026') => `<p class="dnote"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><b>${lead}</b>, when Deuce &amp; Smash began recording scores. Only matches reported with a score count towards SDX Ratings and Honours.</span></p>`;
+/* ── Honours: Season (Podium / Ladder / Table), The Regular, Pairs, Season Replay, My seasons ── ("The Regular" was "Court Regular" until 29 Nov 2026)
    Rules and maths live in /shared/honours.js (also used by the monthly season-close job). */
 const hn = () => (S.hn ||= { board: 'season', view: 'season', mode: ['podium', 'ladder', 'table'].includes(S.profiles[S.mid]?.prefs?.honoursView) ? S.profiles[S.mid].prefs.honoursView : 'podium',
   lv: 'all', club: 'home', month: null, zoom: 'near', sel: null, plan: [], k: 0, info: false, replay: false, rday: null, cmp: null });
@@ -1643,8 +1651,8 @@ function buildHonours() {
 }
 
 // Seals won, from the closed seasons
-const sealFile = x => x.type === 'level' ? 'level' : x.type === 'regular' ? 'regular' : `${x.type === 'pairs' ? 'pairs' : 'season'}-${x.kind}`;
-const sealName = x => x.type === 'level' ? `${lvLabel(x.level)} Champion` : x.type === 'regular' ? 'Court Regular'
+const sealFile = x => x.type === 'level' ? 'level' : x.type === 'regular' ? 'regular' : x.type === 'improved' ? 'improved' : `${x.type === 'pairs' ? 'pairs' : 'season'}-${x.kind}`;
+const sealName = x => x.type === 'level' ? `${lvLabel(x.level)} Champion` : x.type === 'regular' ? 'The Regular' : x.type === 'improved' ? 'Most Improved'
   : x.type === 'pairs' ? ['Pairs Champions', 'Pairs Runners-up', 'Pairs Third'][x.place - 1] : ['Season Champion', 'Season Runner-up', 'Season Third'][x.place - 1];
 const sealImg = (x, size = 28) => `<img class="seal" src="/assets/smashdex/seals/${sealFile(x)}.webp" width="${size}" height="${size}" alt="${esc(sealName(x))}${x.month ? ', ' + H.monthLabel(x.month) : ''}" loading="lazy">`;
 function sealsOf(id) { const out = []; for (const mo of Object.keys(S.seasons || {}).sort()) for (const x of S.seasons[mo]?.seals?.[id] || []) out.push({ ...x, month: mo }); return out; }
@@ -1737,12 +1745,12 @@ const pill = (on, attr, label, extra = '') => `<button class="hn-pill${on ? ' on
 function honoursHTML() {
   const h = hn();
   if (h.replay) return replayHTML();
-  const tabs = [['season', 'Season'], ['regular', 'Court Regular'], ['pairs', 'Pairs']];
+  const tabs = [['season', 'Season'], ['regular', 'The Regular'], ['pairs', 'Pairs']];
   const head = `<div class="hn-h"><h1>Honours</h1><div class="hn-meta">${h.board === 'regular' ? '<b>Rolling 30 days</b><span>Updated every night</span>'
     : h.view === 'all' && h.board === 'season' ? '<b>All-time</b><span>Every counted set</span>' : `<b>Season · ${esc(H.monthLabel(curMonth()))}</b><span>${isLive() ? daysLeftTxt() : isPending(curMonth()) ? 'Finalising…' : 'Final'}</span>`}</div></div>
     <nav class="hn-tabs" aria-label="Boards">${tabs.map(([k, l]) => `<button class="hn-tab${h.board === k ? ' on' : ''}" data-hn="board:${k}"${h.board === k ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
   const body = h.board === 'regular' ? regularHTML() : h.board === 'pairs' ? pairsHTML() : seasonHTML();
-  return `<div class="hn${h.board === 'season' && h.mode === 'table' ? ' tbl' : ''}">${head}${body}</div>`;
+  return `<div class="hn${h.board === 'season' && h.mode === 'table' ? ' tbl' : ''}">${head}${body}${dataNote('Honours count from 18 Oct 2026')}</div>`;
 }
 function daysLeftTxt() { const b = H.monthBounds(liveMonth()); const n = daysBetween(todayLocal(), b.to); return n <= 0 ? 'Last day' : `${n} day${n === 1 ? '' : 's'} left`; }
 
@@ -1927,7 +1935,7 @@ function updateReplay() {
 }
 function stopReplay() { clearInterval(S._rpT); S._rpT = null; const b = $('.rp-play'); if (b) { b.innerHTML = HNI.play; b.setAttribute('aria-label', 'Play the replay'); } }
 
-// Court Regular
+// The Regular (30-day days-played board; internal key 'regular')
 function regularHTML() {
   const cr = H.courtRegular(S.hRows || [], todayLocal()), L = cr.list;
   if (!L.length) return `<div class="hn-empty"><p>No one has played at Deuce &amp; Smash in the last 30 days.</p></div>`;
@@ -1936,15 +1944,15 @@ function regularHTML() {
   const gap1 = up ? `${up.days - me.days + (up.sets >= me.sets ? 1 : 0)} more day${up.days - me.days + (up.sets >= me.sets ? 1 : 0) > 1 ? 's' : ''} passes ${esc(nmFirst(up.id))}` : me ? 'You hold the crown' : '';
   const maxS = Math.max(...L.map(x => x.sets));
   return `<div class="hn-grid"><div class="hn-main">
-    <section class="card-ish hn-crown"><div class="cr-t"><span class="cr-av">${hav(lead.id, 'lg')}<i>${HNI.crown}</i></span><div><small>Court Regular · crown holder</small><b>${lead.id === S.mid ? 'You' : esc(pnm(lead.id))}</b><span>${plural(lead.sets, 'set')} in that time</span></div>${hTiles(lead.days)}</div>
+    <section class="card-ish hn-crown"><div class="cr-t"><span class="cr-av">${hav(lead.id, 'lg')}<i>${HNI.crown}</i></span><div><small>The Regular · crown holder</small><b>${lead.id === S.mid ? 'You' : esc(pnm(lead.id))}</b><span>${plural(lead.sets, 'set')} in that time</span></div>${hTiles(lead.days)}</div>
       ${strip(lead, 'gold')}<div class="cr-k"><span>30 days ago</span><span>Today</span></div></section>
     ${me ? `<section class="card-ish hn-crme"><b class="t">You · ${ordn(me.rank)} · ${me.days} days</b>${strip(me, 'me')}<p><b>${gap1}</b>${me.rank > 1 ? `<br><span>${lead.days - me.days} days behind ${esc(nmFirst(lead.id))} for the crown</span>` : ''}</p></section>` : `<p class="hn-note">Play a set at Deuce &amp; Smash to join the race.</p>`}
     <div class="hn-lh"><h2>Days played · last 30</h2></div>
     <div class="hn-rows">${L.map(x => `<div class="hn-row cr${x.id === S.mid ? ' me' : ''}"><span class="rk">${x.rank}</span>${hav(x.id)}<span class="nm"><b>${x.id === S.mid ? 'You' : esc(nmShort(x.id))}</b><small>${esc(dexOf(x.id))} · ${plural(x.sets, 'set')}</small></span>${strip(x, x.id === S.mid ? 'me' : '')}${hTiles(String(x.days).padStart(2, '0'))}</div>`).join('')}</div>
-  </div><aside class="hn-side"><div class="card-ish hn-info"><h3>How Court Regular works</h3><ul>
+  </div><aside class="hn-side"><div class="card-ish hn-info"><h3>How The Regular works</h3><ul>
     <li>The most days played at Deuce &amp; Smash in the last 30 days. Any level, any result: one counted set on court counts the day.</li>
     <li>It’s a rolling window, so old days drop off every night and the crown can change hands any day.</li>
-    <li>Ties go to whoever played more sets in those 30 days. Whoever holds the crown when a month closes keeps a Court Regular seal.</li></ul></div></aside></div>`;
+    <li>Ties go to whoever played more sets in those 30 days. Whoever holds the crown when a month closes keeps The Regular seal.</li></ul></div></aside></div>`;
 }
 
 // Pairs
@@ -2116,10 +2124,10 @@ const IC = {
 const waShare = text => `https://wa.me/?text=${encodeURIComponent(text + `\n\nSmashDex: ${location.origin}/smashdex/`)}`;
 
 function dexHTML() {
-  const D = dx();
-  if (D.view === 'pick') return dexPick();
-  if (D.view === 'view' && (D.p || D.o1)) return dexView();
-  return dexStart();
+  const D = dx(), note = dataNote('Records count from 18 Oct 2026');
+  if (D.view === 'pick') return dexPick() + note;
+  if (D.view === 'view' && (D.p || D.o1)) return dexView() + note;
+  return dexStart() + note;
 }
 
 /* Start: partner or rival */
@@ -2548,6 +2556,7 @@ function recordHTML() {
       ${clubsUsed.length > 1 ? `<select class="fchip" data-hclub aria-label="Filter by club"><option value="">Any club</option>${clubsUsed.map(c => `<option value="${esc(c)}"${S.hClub === c ? ' selected' : ''}>${esc(clubName(c))}</option>`).join('')}</select>` : ''}</div>
     ${list.length ? list.slice(0, S.hShown).map(itemRow).join('') + (list.length > S.hShown ? `<button class="btn full" style="margin-top:12px" data-act="hmore">Show ${Math.min(20, list.length - S.hShown)} more</button>` : '')
       : `<p class="empty">${items.length ? 'No matches with this filter.' : 'No matches yet. Record your first score above.'}</p>`}
+    ${dataNote('Match history starts on 18 Oct 2026')}
     ${items.length ? '<p class="note" style="margin-top:12px">The number under each player is their SDX going into that match.</p>' : ''}
   </section></div>`;
 }

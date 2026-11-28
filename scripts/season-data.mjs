@@ -37,8 +37,15 @@ export function buildRows(db, upTo, now = Date.now()) {
   const rOf = name => ratings[name]?.r ?? DSR.DEFAULT_SEED;
   const preR = (m, id) => { const nm = nameOf(id); const v = nm ? pre[m.id]?.[nm] : null; return v != null ? v : (nm ? rOf(nm) : null); };
   const rows = H.rowsFrom(all.filter(validMatch), setsOf, preR);
+  // SDX gained from sets played between from and upTo (manual level changes excluded), by member id
+  const dateOf = Object.fromEntries(all.map(m => [m.id, String(m.date || '')]));
+  const idOfName = {}; for (const [id, p] of Object.entries(P)) if (p?.name) idOfName[p.name] = id; for (const [id, nm] of Object.entries(idNames)) if (!idOfName[nm]) idOfName[nm] = id;
+  const gainsFrom = from => { const g = {};
+    for (const p of Object.values(ratings)) { const id = idOfName[p.name]; if (!id) continue;
+      for (const h of p.hist || []) if (h.id && !h.manual && dateOf[h.id] >= from && dateOf[h.id] <= upTo) g[id] = (g[id] || 0) + (+h.delta || 0); }
+    return g; };
   const levels = {};
   for (const [id, p] of Object.entries(P)) if (p?.name) levels[id] = H.levelOf(rOf(p.name));
   for (const [id, nm] of Object.entries(idNames)) if (!levels[id]) levels[id] = H.levelOf(rOf(nm));
-  return { rows, levels };
+  return { rows, levels, gainsFrom };
 }

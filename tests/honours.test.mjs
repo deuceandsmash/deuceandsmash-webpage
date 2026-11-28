@@ -81,4 +81,10 @@ assert.deepEqual(bt.all.hot.need, { sets: 5, days: 3 }); assert.equal(bt.warming
 const bc = H.closeSeason(H.rowsFrom(big, setsOf, preR), '2026-11', {}, {});
 assert.ok(!bc.seals.hot?.some(s => s.type === 'season'), 'no seal for a non-qualifier');
 assert.equal(bc.standings.hot.rank, null); assert.equal(bc.meta.minDays, 4);
+
+// Most Improved: biggest gain among qualified, ties to more sets, none if no gain
+assert.deepEqual(H.mostImproved([{ id: 'a', sets: 12 }, { id: 'b', sets: 15 }, { id: 'c', sets: 20 }], { a: 0.31, b: 0.314, c: 0.2, z: 0.9 }), { id: 'b', gain: 0.31 });
+assert.equal(H.mostImproved([{ id: 'a', sets: 12 }], { a: -0.2 }), null);
+const bi = H.closeSeason(H.rowsFrom(big, setsOf, preR), '2026-11', {}, { gains: { p1: 0.25, hot: 0.8 } });
+assert.equal(bi.mostImproved.id, 'p1', 'non-qualifier cannot be Most Improved'); assert.ok(bi.seals.p1.some(s => s.type === 'improved'));
 console.log('honours: all tests passed');
