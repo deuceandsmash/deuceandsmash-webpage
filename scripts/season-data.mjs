@@ -47,5 +47,6 @@ export function buildRows(db, upTo, now = Date.now()) {
   const levels = {};
   for (const [id, p] of Object.entries(P)) if (p?.name) levels[id] = H.levelOf(rOf(p.name));
   for (const [id, nm] of Object.entries(idNames)) if (!levels[id]) levels[id] = H.levelOf(rOf(nm));
-  return { rows, levels, gainsFrom };
+  const info = id => { const nm = nameOf(id), p = ratings[nm]; return p ? { name: nm, r: Math.round(p.r * 100) / 100, seed: seeds[nm]?.seed ?? null, from: seeds[nm]?.assessedAt ?? null, sets: p.sets } : { name: nm }; };
+  return { rows, levels, gainsFrom, info };
 }

@@ -39,7 +39,7 @@ if (existing && !force) { console.log(`${month} is already closed (at ${new Date
 
 const [profiles, openPlayMatches, adjustments, submissions, settings] = await Promise.all(
   ['profiles', 'openPlayMatches', 'adjustments', 'submissions', 'honoursSettings'].map(read));
-const { rows, levels, gainsFrom } = buildRows({ profiles, openPlayMatches, adjustments, submissions }, to);
+const { rows, levels, gainsFrom, info } = buildRows({ profiles, openPlayMatches, adjustments, submissions }, to);
 const st = settings || {}, num = (v, d) => (isFinite(+v) && +v > 0 ? +v : d);
 const record = H.closeSeason(rows, month, levels, {
   K: num(st.K, H.HONOURS.K), min: num(st.MIN_SEASON, H.HONOURS.MIN_SEASON), minDays: num(st.MIN_SEASON_DAYS, H.HONOURS.MIN_SEASON_DAYS),
@@ -53,7 +53,7 @@ for (const [id, x] of Object.entries(record.standings).filter(e => e[1].rank != 
 // --debug=Name,Name: show how those members' scores were built (test runs only)
 const dbg = args.find(a => a.startsWith('--debug='))?.slice(8).split(',').map(s => s.trim().toLowerCase());
 if (dbg && dry) for (const [id, x] of Object.entries(record.standings)) if (dbg.includes(String(name(id)).toLowerCase()))
-  console.log(`  debug ${name(id)}: level ${x.level} · score ${x.score} · ${x.sets} sets · stronger ${x.ws} equal ${x.we} weaker ${x.ww} close ${x.cl} clear ${x.lc} · pts ${x.pts}`);
+  console.log(`  debug ${name(id)}: level ${x.level} · score ${x.score} · ${x.sets} sets · stronger ${x.ws} equal ${x.we} weaker ${x.ww} close ${x.cl} clear ${x.lc} · pts ${x.pts} · rating ${JSON.stringify(info(id))}`);
 for (const [id, list] of Object.entries(record.seals)) console.log(`  seal → ${name(id)}: ${list.map(s => s.type + (s.place ? s.place : s.level ? ':' + s.level : '')).join(', ')}`);
 
 if (dry) { console.log('Dry run: nothing written.'); process.exit(0); }
