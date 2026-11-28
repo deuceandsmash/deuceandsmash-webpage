@@ -11,7 +11,11 @@ on:
         description: 'Month to close (YYYY-MM). Leave empty for last month.'
         required: false
       force:
-        description: 'Rewrite the month if it is already closed'
+        description: 'Rewrite the month if it is already closed (or close a month that has not ended yet)'
+        type: boolean
+        default: false
+      dry:
+        description: 'Test run: read the database and show the result, but save nothing'
         type: boolean
         default: false
 
@@ -29,4 +33,4 @@ jobs:
       - name: Close the season
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: node scripts/close-season.mjs ${{ github.event.inputs.month }} ${{ github.event.inputs.force == 'true' && '--force' || '' }}
+        run: node scripts/close-season.mjs ${{ github.event.inputs.month }} ${{ github.event.inputs.force == 'true' && '--force' || '' }} ${{ github.event.inputs.dry == 'true' && '--dry' || '' }}
