@@ -820,7 +820,7 @@ function computeAllRatings() {
   for (const k of Object.keys(ratings)) if (k.startsWith('~new:')) delete ratings[k]; // newcomers aren't members yet
   _lastSeeds = seeds;
   // Keep SmashDex profiles in step with every staff change (debounced)
-  if (_profilesReady) { clearTimeout(_publishTimer); _publishTimer = setTimeout(publishProfiles, 1200); }
+  if (_profilesReady && !_noPublish) { clearTimeout(_publishTimer); _publishTimer = setTimeout(publishProfiles, 1200); }
   // No post-compute pin — ratingOverride is a DSR seed only (point-in-time assessment)
 }
 
@@ -828,7 +828,7 @@ function computeAllRatings() {
 // adjustments/{memberId}/self = one-time self-lowering by the member; adjustments/{memberId}/admin/{push} = staff changes
 let adjustments = {};
 let _lastSeeds = {};
-let _profilesReady = false, _publishTimer = null;
+let _profilesReady = false, _publishTimer = null, _noPublish = false;
 let linkRequests = {};
 let subs = {};          // member-submitted scores (SmashDex → Record score)
 let _subsLive = false;
@@ -847,7 +847,16 @@ const _slug = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[
 // Publish the member-safe profile each SmashDex user can see (no phones/emails/notes)
 async function publishProfiles() {
   try {
-    const [pSnap, cSnap] = await Promise.all([get(ref(db, 'profiles')), get(ref(db, 'clubs'))]);
+    const [pSnap, cSnap, mSnap] = await Promise.all([get(ref(db, 'profiles')), get(ref(db, 'clubs')), get(ref(db, 'members'))]);
+    // Members are loaded once per page. If another staff tab or device changed a member since (a level
+    // assessment, a rename), refresh first, so this tab never publishes stale seeds over newer ones.
+    const fresh = mSnap.val() || {};
+    if (JSON.stringify(fresh) !== JSON.stringify(members)) {
+      members = fresh; _noPublish = true;
+      try { computeAllRatings(); } finally { _noPublish = false; }
+      try { renderMembers(); renderRatings(); } catch (e) { console.warn('[SmashDex] re-render', e); }
+      console.log('[SmashDex] member records refreshed before publishing');
+    }
     const cur = pSnap.val() || {}, batch = {};
     for (const [id, m] of Object.entries(members)) {
       const sd = _lastSeeds[m.name] || {};
