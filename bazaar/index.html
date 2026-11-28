@@ -80,6 +80,8 @@ main{padding:18px 0 60px}
 .price .pct{font-family:var(--body);font-weight:700;color:var(--green);font-size:15px}
 .stk{font-family:var(--body);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .stk:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.sold-tag{display:inline-block;font-family:var(--body);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:#3a3a4a;border-radius:7px;padding:4px 10px;line-height:1.2}
+.sold-tag.big{font-size:20px;padding:6px 14px}
 .stk.in{color:var(--green)} .stk.low{color:var(--yellow)} .stk.out{color:#ff8a7a}
 .empty{text-align:center;padding:60px 16px;color:var(--text2)}
 .empty h3{font-family:var(--head);font-size:34px;letter-spacing:.04em;color:var(--text)}
@@ -433,7 +435,7 @@ function cardHTML(it) {
     const g = GRADES[it.u.grade];
     badges += `<span class="bdg used" style="box-shadow:inset 3px 0 0 ${g ? g.color : '#999'}">Pre-Loved${g ? ' · ' + g.label : ''}</span>`;
     if (it.sold) badges += `<span class="bdg sold">Sold</span>`;
-    status = it.sold ? `<span class="stk out">Sold</span>` : `<span class="stk in">1 available</span>`;
+    status = it.sold ? '' : `<span class="stk in">1 available</span>`;
   } else {
     const s = stockLabel(it.stock);
     status = `<span class="stk ${s.cls}">${s.text}</span>`;
@@ -445,7 +447,7 @@ function cardHTML(it) {
       <div class="brand">${esc(p.brand || '')}${cat(p).name ? ' · ' + esc(cat(p).name) : ''}</div>
       <div class="name">${esc(p.model || '')}</div>
       ${status}
-      ${priceHTML(it.price, it.mrp, 'price', it.kind === 'used')}
+      ${it.sold ? `<div class="price"><span class="sold-tag">Sold</span></div>` : priceHTML(it.price, it.mrp, 'price', it.kind === 'used')}
     </div></a>`;
 }
 
@@ -538,7 +540,7 @@ function renderProduct(id) {
         ${n !== null ? ctaHTML({ title, label: vSel ? vLabel(vSel) : '', available }) : ''}
         ${units.length ? `<div class="sec"><h3>Bazaar Resale · Pre-Loved</h3><div class="units">${units.map(([uid, u]) => {
           const g = GRADES[u.grade]; const img = shownImages(u)[0] || shownImages(p)[0];
-          return `<a class="unit" href="#/u/${encodeURIComponent(linkId(uid))}">${img ? mediaImg(img, 't', 'alt=""') : ''}<div class="u-m"><div class="name" style="font-size:17px">${g ? g.label : 'Pre-Loved'}${u.status === 'sold' ? ' · Sold' : ''}</div><div class="note">${u.monthsUsed ? `${u.monthsUsed} month${u.monthsUsed == 1 ? '' : 's'} used` : ''}</div></div><div class="u-p">${inr(resalePrice(u, p)) || 'Ask'}</div></a>`;
+          return `<a class="unit" href="#/u/${encodeURIComponent(linkId(uid))}">${img ? mediaImg(img, 't', 'alt=""') : ''}<div class="u-m"><div class="name" style="font-size:17px">${g ? g.label : 'Pre-Loved'}</div><div class="note">${u.monthsUsed ? `${u.monthsUsed} month${u.monthsUsed == 1 ? '' : 's'} used` : ''}</div></div><div class="u-p">${u.status === 'sold' ? '<span class="sold-tag">Sold</span>' : (inr(resalePrice(u, p)) || 'Ask')}</div></a>`;
         }).join('')}</div></div>` : ''}
         ${contentHTML(p)}
       </div>
@@ -567,8 +569,7 @@ function renderUsed(uid) {
         <div class="d-brand">Bazaar Resale · Pre-Loved · ${esc(p.brand || '')}</div>
         <h1 class="d-name">${esc(p.model || '')}</h1>
         ${p.hook ? `<p class="hook">${esc(p.hook)}</p>` : ''}
-        ${priceHTML(resalePrice(u, p), mrp, 'd-price', true)}
-        ${mrp > 0 ? `<p class="note">Price when new: ${inr(mrp)}</p>` : ''}
+        ${sold ? `<div class="d-price"><span class="sold-tag big">Sold</span></div>` : `${priceHTML(resalePrice(u, p), mrp, 'd-price', true)}${mrp > 0 ? `<p class="note">Price when new: ${inr(mrp)}</p>` : ''}`}
         ${g ? `<div class="grade"><span class="g" style="background:${g.color}">${g.label}</span><p>${esc(g.text)}</p></div>` : ''}
         <div class="rs-mini"><b>Bazaar Resale:</b> hand-picked, physically checked by the club and offered to members only. This is the only one, so once it's gone, it's gone. <a href="#/resale">How it works</a></div>
         <div class="facts">
