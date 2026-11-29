@@ -468,6 +468,10 @@ function renderOpenPlayFormat(id, matches, meta) {
       name: s.name,
       pts: s.pts,
       wins: s.wins || playerMap[s.name]?.wins || 0,
+      losses: s.losses,
+      ties: s.ties,
+      gp: s.gp,
+      diff: s.diff,
       ...(playerMap[s.name] || {})
     }));
   } else {
