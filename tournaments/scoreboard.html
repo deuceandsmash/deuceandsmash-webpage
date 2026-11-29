@@ -139,6 +139,27 @@
   .idle{text-align:center;padding:60px 20px;color:var(--muted);}
   .idle .big{font-size:3rem;margin-bottom:12px;}
 
+  /* ── Tournament Selector ── */
+  .selector-wrap{max-width:900px;margin:0 auto;padding:20px 16px;}
+  .selector-heading{font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:14px;padding:0 2px;}
+  .live-banner{background:linear-gradient(135deg,rgba(255,107,53,.12),rgba(255,107,53,.06));border:1px solid rgba(255,107,53,.3);border-radius:12px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:border-color .15s;}
+  .live-banner:hover{border-color:rgba(255,107,53,.55);}
+  .live-banner-dot{width:10px;height:10px;border-radius:50%;background:#FF6B35;box-shadow:0 0 8px #FF6B35;animation:pulse 1.5s ease-in-out infinite;flex-shrink:0;}
+  .live-banner-info{flex:1;min-width:0;}
+  .live-banner-name{font-size:1rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .live-banner-sub{font-size:0.75rem;color:rgba(255,107,53,.8);margin-top:2px;}
+  .live-banner-cta{font-size:0.78rem;font-weight:700;color:#FF6B35;white-space:nowrap;}
+  .t-list{display:flex;flex-direction:column;gap:10px;}
+  .t-list-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:all .15s;text-decoration:none;color:inherit;}
+  .t-list-item:hover{border-color:rgba(232,255,59,.3);background:rgba(232,255,59,.03);}
+  .t-list-medal{font-size:1.2rem;width:28px;text-align:center;flex-shrink:0;}
+  .t-list-info{flex:1;min-width:0;}
+  .t-list-name{font-size:0.92rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .t-list-sub{font-size:0.75rem;color:var(--muted);margin-top:2px;}
+  .t-list-winner{font-size:0.78rem;color:var(--accent);font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .t-list-arrow{font-size:1rem;color:var(--muted);flex-shrink:0;}
+  .selector-empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:0.9rem;}
+
   /* ── Responsive ── */
   @media(max-width:480px){
     .lb-row{grid-template-columns:26px 1fr 50px 36px;}
@@ -151,10 +172,10 @@
 <body>
 
 <div class="header">
-  <a href="../admin/" class="back-btn">← Back</a>
+  <a href="scoreboard.html" class="back-btn" id="back-to-list" style="display:none">← All Tournaments</a>
   <div class="header-center">
-    <div class="t-name" id="t-name">Loading…</div>
-    <div class="t-sub" id="t-sub"></div>
+    <div class="t-name" id="t-name">Tournaments</div>
+    <div class="t-sub" id="t-sub">Deuce &amp; Smash</div>
   </div>
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
     <div class="live-dot" id="live-dot" style="display:none"></div>
@@ -200,18 +221,100 @@ let _tournData = null; // normalised data shared by all render paths
 // Entry point
 // ────────────────────────────────────────────────────────────
 if (urlId) {
+  // Viewing a specific tournament — show back button
+  document.getElementById('back-to-list').style.display = 'block';
   loadTournament(urlId);
 } else {
-  // Default: watch for a currently-active tournament in the admin format
+  // No id — show selector (live banner + history list)
+  showSelector();
+}
+
+// ────────────────────────────────────────────────────────────
+// Tournament selector — public list of all tournaments
+// ────────────────────────────────────────────────────────────
+function showSelector() {
+  document.getElementById('t-name').textContent = 'Tournaments';
+  document.getElementById('t-sub').textContent = 'Deuce & Smash';
+  document.getElementById('main-content').innerHTML = '<div class="idle"><div class="big">🏓</div>Loading…</div>';
+
+  // Listen for live active tournament (admin format)
+  let liveId = null, liveName = null;
   onValue(ref(db, 'tournaments'), snap => {
     const all = snap.val() || {};
-    const active = Object.entries(all).find(([id,t]) => t.status === 'active' && id !== '_meta');
+    const active = Object.entries(all).find(([id, t]) => t.status === 'active' && id !== '_meta');
     if (active) {
-      renderAdminFormat(active[0], active[1]);
+      liveId = active[0];
+      liveName = active[1].name || 'Live Tournament';
     } else {
-      showIdle('No active tournament running');
+      liveId = null;
+      liveName = null;
     }
+    renderSelector(liveId, liveName);
+  }, { onlyOnce: true });
+
+  // Load tournament history from _meta
+  get(ref(db, 'tournaments/_meta')).then(snap => {
+    const meta = snap.val() || {};
+    const list = Object.entries(meta)
+      .filter(([id]) => id !== '_meta')
+      .map(([id, m]) => ({ id, ...m }))
+      .filter(t => t.status === 'completed' || t.status === 'archived')
+      .sort((a, b) => {
+        // Sort by date descending
+        const da = a.date || '', db2 = b.date || '';
+        return da < db2 ? 1 : da > db2 ? -1 : 0;
+      });
+    _historyList = list;
+    renderSelector(liveId, liveName);
   });
+}
+
+let _historyList = null;
+
+function renderSelector(liveId, liveName) {
+  let html = '<div class="selector-wrap">';
+
+  // Live banner
+  if (liveId) {
+    html += `<div class="live-banner" onclick="location.href='scoreboard.html?id=${liveId}'">
+      <div class="live-banner-dot"></div>
+      <div class="live-banner-info">
+        <div class="live-banner-name">${liveName}</div>
+        <div class="live-banner-sub">Tournament in progress · Live scores</div>
+      </div>
+      <div class="live-banner-cta">Watch Live →</div>
+    </div>`;
+  }
+
+  // History list
+  if (_historyList === null) {
+    html += '<div class="selector-heading">Past Tournaments</div><div class="selector-empty">Loading history…</div>';
+  } else if (_historyList.length === 0) {
+    html += !liveId ? '<div class="selector-empty">No tournaments yet</div>' : '';
+  } else {
+    html += '<div class="selector-heading">Past Tournaments</div><div class="t-list">';
+    _historyList.forEach((t, i) => {
+      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '🏓';
+      const winner = t.winner ? `🏆 ${t.winner}` : '';
+      const players = t.players ? `${t.players} players` : '';
+      const rounds = t.rounds ? `${t.rounds} rounds` : (t.totalRounds ? `${t.totalRounds} rounds` : '');
+      const sub = [t.date, t.format, players, rounds].filter(Boolean).join(' · ');
+      html += `<div class="t-list-item" onclick="location.href='scoreboard.html?id=${t.id}'">
+        <div class="t-list-medal">${medal}</div>
+        <div class="t-list-info">
+          <div class="t-list-name">${t.name || t.id}</div>
+          ${sub ? `<div class="t-list-sub">${sub}</div>` : ''}
+          ${winner ? `<div class="t-list-winner">${winner}</div>` : ''}
+        </div>
+        <div class="t-list-arrow">›</div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  html += '</div>';
+  document.getElementById('main-content').innerHTML = html;
+  document.getElementById('tabs').style.display = 'none';
 }
 
 async function loadTournament(id) {
