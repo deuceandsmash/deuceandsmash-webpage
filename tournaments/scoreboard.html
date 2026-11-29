@@ -330,6 +330,39 @@ async function loadTournament(id) {
     return;
   }
 
+  // 1b. Imported tournament (has standings + matches, no state)
+  if (tdata && tdata.standings && tdata.matches) {
+    // Transform to openplay format
+    const matches = tdata.matches.map(m => ({
+      round: m.round,
+      court: m.court,
+      teamA: m.team1Names || m.team1 || [],
+      teamB: m.team2Names || m.team2 || [],
+      a: m.score1,
+      b: m.score2
+    }));
+    const meta = {
+      name: tdata.name,
+      date: tdata.date,
+      status: tdata.status || 'completed',
+      players: tdata.players?.length || tdata.standings?.length || 0,
+      rounds: tdata.totalRounds || tdata.rounds || 0,
+      format: tdata.format,
+      source: tdata.source,
+      standings: tdata.standings.map(s => ({
+        name: s.name,
+        pts: s.points,
+        wins: s.wins,
+        losses: s.losses,
+        draws: s.draws,
+        diff: s.diff,
+        gp: s.gamesPlayed
+      }))
+    };
+    renderOpenPlayFormat(id, matches, meta);
+    return;
+  }
+
   // 2. No admin node — try openPlayMatches for tournamentId = id
   const msnap = await get(ref(db, 'openPlayMatches'));
   const allMatches = msnap.val() || {};
