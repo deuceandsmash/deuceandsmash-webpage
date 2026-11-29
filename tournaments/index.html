@@ -4,221 +4,2072 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tournaments — Deuce & Smash</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#0E0E2C;--navy-mid:#14144A;--navy-light:#1C1C5E;--blue:#1A6FD4;--blue-light:#3A8FFF;--green:#7DC515;--green-light:#9DDF2A;--green-dark:#5A8E0A;--orange:#E05A00;--lime:#A8D800;--white:#FFFFFF;--grey-light:#D0CFCA;--grey-mid:#8C8B85}
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:'Barlow',sans-serif;background:#060612;color:var(--white);-webkit-font-smoothing:antialiased;min-height:100vh}
+  :root {
+    --bg:#0d0d0d;--surface:#161616;--card:#1c1c1c;--border:#2a2a2a;
+    --accent:#e8ff3b;--accent2:#3bffe8;--text:#f0f0f0;--muted:#888;
+    --danger:#ff4d4d;--success:#4dff91;--warn:#ffb347;--pill:#252525;
+    --radius:10px;--font:'Segoe UI',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;}
 
-/* NAV */
-.nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:20px 48px;display:flex;align-items:center;justify-content:space-between;background:rgba(6,6,18,.92);backdrop-filter:blur(24px);border-bottom:1px solid rgba(255,255,255,.04)}
-.nav-logo-text{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.08em;color:var(--white);text-decoration:none}
-.nav-logo-text span{color:var(--green)}
-.nav-back{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.5);text-decoration:none;display:flex;align-items:center;gap:8px;transition:color .3s}
-.nav-back:hover{color:var(--white)}
-.nav-back svg{width:16px;height:16px;opacity:.6}
+  /* PIN */
+  #pin-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:1000;display:flex;align-items:center;justify-content:center;}
+  .pin-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:36px 32px;text-align:center;max-width:320px;width:100%;}
+  .pin-box h2{font-size:1.4rem;margin-bottom:6px;}
+  .pin-box p{color:var(--muted);font-size:0.9rem;margin-bottom:24px;}
+  .pin-input{width:100%;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:1.4rem;text-align:center;letter-spacing:8px;outline:none;}
+  .pin-input:focus{border-color:var(--accent);}
+  .pin-btn{margin-top:14px;width:100%;padding:14px;background:var(--accent);color:#000;border:none;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer;}
+  .pin-error{color:var(--danger);font-size:0.85rem;margin-top:10px;min-height:20px;}
 
-/* HERO */
-.hero{padding:160px 48px 80px;max-width:1280px;margin:0 auto}
-.hero-label{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--green);display:flex;align-items:center;gap:12px;margin-bottom:20px}
-.hero-label::before{content:'';width:24px;height:1px;background:var(--green)}
-.hero-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(56px,7vw,100px);letter-spacing:.02em;line-height:.92;margin-bottom:20px}
-.hero-title .accent{background:linear-gradient(135deg,#9DDF2A,#7DC515);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.hero-desc{font-family:'Barlow',sans-serif;font-size:17px;font-weight:300;line-height:1.8;color:rgba(255,255,255,.45);max-width:520px}
+  /* Header */
+  .header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;}
+  .brand-logo { display:block; height:34px; width:auto; }
+  .pin-logo { display:block; width:220px; max-width:80%; height:auto; margin:0 auto 14px; }
+  .header-logo{font-size:1.3rem;font-weight:800;}
+  .header-logo span{color:var(--accent);}
+  .nav-links{margin-left:auto;display:flex;gap:8px;}
+  .nav-link{padding:7px 14px;border-radius:20px;font-size:0.8rem;font-weight:600;text-decoration:none;color:var(--muted);background:var(--pill);border:1px solid var(--border);cursor:pointer;}
+  .nav-link.active{background:var(--accent);color:#000;border-color:var(--accent);}
 
-/* STATS ROW */
-.stats-row{display:flex;gap:48px;margin-top:48px;padding-top:48px;border-top:1px solid rgba(255,255,255,.05)}
-.stat{display:flex;flex-direction:column;gap:4px}
-.stat-num{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:.02em;color:var(--green)}
-.stat-lbl{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.3)}
+  /* Tabs */
+  .tabs{display:flex;gap:4px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;}
+  .tab{padding:8px 18px;border-radius:20px;font-size:0.85rem;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--muted);white-space:nowrap;transition:all 0.15s;}
+  .tab.active{background:var(--accent);color:#000;}
+  .tab:not(.active):hover{background:var(--pill);color:var(--text);}
 
-/* FILTERS */
-.filters-wrap{max-width:1280px;margin:0 auto;padding:0 48px 40px;display:flex;gap:12px;flex-wrap:wrap}
-.filter-btn{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;padding:10px 24px;border-radius:50px;border:1px solid rgba(255,255,255,.1);background:transparent;color:rgba(255,255,255,.45);cursor:pointer;transition:all .3s}
-.filter-btn:hover,.filter-btn.active{background:rgba(125,197,21,.1);border-color:rgba(125,197,21,.4);color:var(--green-light)}
+  /* Layout */
+  .section{display:none;padding:16px;max-width:900px;margin:0 auto;}
+  .section.active{display:block;}
+  .btn{padding:10px 18px;border-radius:8px;font-size:0.85rem;font-weight:600;border:none;cursor:pointer;transition:opacity 0.15s;}
+  .btn:hover{opacity:0.85;}
+  .btn-primary{background:var(--accent);color:#000;}
+  .btn-secondary{background:var(--pill);color:var(--text);border:1px solid var(--border);}
+  .btn-danger{background:var(--danger);color:#fff;}
+  .btn-sm{padding:7px 12px;font-size:0.8rem;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;}
+  .card h3{font-size:1rem;margin-bottom:14px;font-weight:700;}
+  .form-row{margin-bottom:12px;}
+  .form-label{font-size:0.8rem;color:var(--muted);margin-bottom:4px;display:block;}
+  .form-input{width:100%;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:0.9rem;outline:none;}
+  .form-input:focus{border-color:var(--accent);}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:500px){.form-grid{grid-template-columns:1fr;}}
+  .pill{display:inline-flex;align-items:center;gap:5px;background:var(--pill);border-radius:20px;padding:5px 10px;font-size:0.8rem;margin:3px;}
+  .pill .x{color:var(--muted);cursor:pointer;font-size:0.75rem;}
+  .format-btn{padding:8px 16px;border-radius:20px;font-size:0.82rem;font-weight:600;border:1px solid var(--border);background:var(--pill);color:var(--muted);cursor:pointer;transition:all 0.15s;}
+  .format-btn.active{background:var(--accent);color:#000;border-color:var(--accent);}
+  .format-btn:hover:not(.active){background:var(--surface);color:var(--text);}
+  .target-btn{padding:7px 14px;border-radius:8px;font-size:0.85rem;font-weight:700;border:1px solid var(--border);background:var(--pill);color:var(--muted);cursor:pointer;transition:all 0.15s;min-width:48px;}
+  .target-btn.active{background:var(--accent);color:#000;border-color:var(--accent);}
+  .target-btn:hover:not(.active){background:var(--surface);color:var(--text);}
+  .constraint-item{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 12px;margin-bottom:6px;font-size:0.82rem;}
+  .constraint-item .c-name{font-weight:600;color:var(--accent2);}
+  .constraint-item .c-note{color:var(--muted);flex:1;}
+  .constraint-item .c-del{color:var(--danger);cursor:pointer;font-size:0.8rem;margin-left:auto;}
 
-/* GRID */
-.grid-wrap{max-width:1280px;margin:0 auto;padding:0 48px 120px}
-.tournaments-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:24px}
+  /* Player picker */
+  .player-picker{border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:8px;background:var(--surface);}
+  .picker-search{width:100%;padding:10px 14px;background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text);font-size:0.9rem;outline:none;}
+  .picker-list{max-height:200px;overflow-y:auto;}
+  .picker-item{padding:9px 14px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:0.88rem;}
+  .picker-item:hover{background:var(--card);}
+  .picker-item.selected{background:rgba(232,255,59,0.1);color:var(--accent);}
+  .picker-item .check{color:var(--accent);}
 
-/* CARD */
-.t-card{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:20px;overflow:hidden;transition:all .4s cubic-bezier(.16,1,.3,1);text-decoration:none;color:inherit;display:flex;flex-direction:column}
-.t-card:hover{border-color:rgba(125,197,21,.25);background:rgba(125,197,21,.02);transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,.4)}
-.t-card-header{padding:28px 28px 20px;border-bottom:1px solid rgba(255,255,255,.04)}
-.t-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
-.t-format-badge{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;padding:6px 14px;border-radius:50px;background:rgba(26,111,212,.15);border:1px solid rgba(26,111,212,.3);color:#3A8FFF}
-.t-status{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
-.t-status.live{color:#FF6B35}
-.t-status.live::before{content:'';width:6px;height:6px;border-radius:50%;background:#FF6B35;animation:pulse 1.5s infinite}
-.t-status.completed{color:var(--green)}
-.t-status.completed::before{content:'✓';font-size:10px}
-.t-status.upcoming{color:rgba(255,255,255,.35)}
-.t-status.upcoming::before{content:'';width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2)}
-.t-name{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:.03em;line-height:1;margin-bottom:8px}
-.t-date{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.3)}
-.t-card-body{padding:20px 28px;flex:1}
-.t-meta{display:flex;gap:20px;flex-wrap:wrap}
-.t-meta-item{display:flex;align-items:center;gap:6px;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.4)}
-.t-meta-item svg{width:14px;height:14px;opacity:.5}
-.t-card-footer{padding:16px 28px;border-top:1px solid rgba(255,255,255,.04);display:flex;justify-content:space-between;align-items:center}
-.t-winner{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.3)}
-.t-winner span{color:var(--green-light);margin-left:6px}
-.t-arrow{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.25);display:flex;align-items:center;gap:6px;transition:all .3s}
-.t-card:hover .t-arrow{color:var(--green);gap:10px}
+  /* Tournament status card */
+  .t-status{display:flex;align-items:center;gap:10px;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px;}
+  .t-status-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);}
+  .t-status-dot.idle{background:var(--muted);box-shadow:none;}
+  .t-status h3{font-size:1rem;font-weight:700;}
+  .t-status p{font-size:0.8rem;color:var(--muted);}
+  .t-status .actions{margin-left:auto;display:flex;gap:8px;}
 
-/* EMPTY STATE */
-.empty-state{grid-column:1/-1;text-align:center;padding:80px 40px;color:rgba(255,255,255,.2)}
-.empty-state h3{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:.05em;margin-bottom:12px;color:rgba(255,255,255,.15)}
-.empty-state p{font-family:'Barlow',sans-serif;font-size:15px;font-weight:300}
+  /* Round card */
+  .round-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;}
+  .round-header{padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;}
+  .round-header h4{font-size:0.9rem;font-weight:700;}
+  .round-mode{font-size:0.7rem;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--pill);color:var(--muted);}
+  .round-mode.champ{background:rgba(232,255,59,0.15);color:var(--accent);}
+  .round-body{padding:0 16px 16px;display:none;}
+  .round-body.open{display:block;}
+  .court-block{background:var(--surface);border-radius:8px;padding:12px;margin-bottom:8px;}
+  .court-title{font-size:0.75rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:8px;}
+  .match-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:6px;}
+  .team-name{font-size:0.88rem;font-weight:600;}
+  .team-name.right{text-align:right;}
+  .score-pair{display:flex;gap:6px;align-items:center;justify-content:center;}
+  .score-box{width:52px;padding:8px 4px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:1rem;text-align:center;outline:none;font-weight:700;}
+  .score-box:focus{border-color:var(--accent);}
+  .byes-row{font-size:0.8rem;color:var(--muted);margin-top:8px;}
+  .submit-row{display:flex;justify-content:flex-end;margin-top:10px;}
 
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  /* Leaderboard */
+  .lb-table{width:100%;border-collapse:collapse;font-size:0.85rem;}
+  .lb-table th{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);color:var(--muted);font-size:0.75rem;text-transform:uppercase;}
+  .lb-table td{padding:10px 12px;border-bottom:1px solid var(--border);}
+  .lb-table tr:hover td{background:var(--card);}
+  .pos{font-weight:700;color:var(--muted);}
+  .pts-cell{color:var(--accent);font-weight:800;}
 
-@media(max-width:768px){
-  .nav{padding:16px 24px}
-  .hero{padding:120px 24px 60px}
-  .stats-row{gap:28px}
-  .filters-wrap,.grid-wrap{padding-left:24px;padding-right:24px}
-  .tournaments-grid{grid-template-columns:1fr}
-}
+  /* Toast */
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 20px;font-size:0.9rem;z-index:500;display:none;}
+  #toast.show{display:block;}
+  #toast.ok{border-color:var(--success);color:var(--success);}
+  #toast.err{border-color:var(--danger);color:var(--danger);}
+
+  .loading{text-align:center;padding:40px;color:var(--muted);}
+  .empty{color:var(--muted);font-size:0.9rem;padding:20px 0;}
 </style>
 </head>
 <body>
 
-<nav class="nav">
-  <a href="../index.html" class="nav-back">
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3L5 8l5 5"/></svg>
-    Back to site
-  </a>
-  <a href="../index.html" class="nav-logo-text">DEUCE <span>&</span> SMASH</a>
-  <div style="width:100px"></div>
-</nav>
-
-<section class="hero">
-  <div class="hero-label">Deuce & Smash · Ivory Estate, Baner</div>
-  <h1 class="hero-title">CLUB<br><span class="accent">TOURNAMENTS</span></h1>
-  <p class="hero-desc">Every match. Every round. Every champion. The complete record of competitive play at Deuce & Smash.</p>
-  <div class="stats-row" id="statsRow">
-    <div class="stat"><div class="stat-num" id="statEvents">—</div><div class="stat-lbl">Events</div></div>
-    <div class="stat"><div class="stat-num" id="statPlayers">—</div><div class="stat-lbl">Players</div></div>
-    <div class="stat"><div class="stat-num" id="statMatches">—</div><div class="stat-lbl">Matches Played</div></div>
-  </div>
-</section>
-
-<div class="filters-wrap">
-  <button class="filter-btn active" onclick="filterCards('all',this)">All Events</button>
-  <button class="filter-btn" onclick="filterCards('live',this)">Live</button>
-  <button class="filter-btn" onclick="filterCards('completed',this)">Completed</button>
-  <button class="filter-btn" onclick="filterCards('upcoming',this)">Upcoming</button>
-  <button class="filter-btn" onclick="filterCards('padel',this)">Padel</button>
-  <button class="filter-btn" onclick="filterCards('pickleball',this)">Pickleball</button>
-</div>
-
-<div class="grid-wrap">
-  <div class="tournaments-grid" id="tournamentsGrid">
-    <!-- Cards injected by JS -->
+<!-- PIN overlay -->
+<div id="pin-overlay">
+  <div class="pin-box">
+    <img class="pin-logo" src="/assets/deuce-and-smash-logo.png" alt="Deuce &amp; Smash">
+    <h2>Tournament Admin</h2>
+    <p id="gate-msg">Club staff: sign in with your approved Google account</p>
+    <button class="pin-btn" id="gate-signin" onclick="staffSignIn()">Sign in with Google</button>
+    <button class="pin-btn" id="gate-signout" onclick="staffSignOut()" style="display:none;background:transparent;color:var(--muted);border:1px solid var(--border)">Use a different account</button>
+    <div class="pin-error" id="pin-error"></div>
   </div>
 </div>
+
+<!-- Header -->
+<div class="header" style="display:none" id="main-header">
+  <div class="header-logo"><img class="brand-logo" src="/assets/deuce-and-smash-logo.png" alt="Deuce &amp; Smash"></div>
+  <div class="nav-links">
+    <a class="nav-link" href="scoreboard.html" target="_blank">📺 Scoreboard</a>
+    <a class="nav-link" href="../admin/">👥 Members</a>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs" style="display:none" id="main-tabs">
+  <button class="tab active" onclick="showTab('dashboard','Dashboard')">🏆 Tournaments</button>
+  <button class="tab" onclick="showTab('new','New Tournament')">➕ New</button>
+  <button class="tab" onclick="showTab('rounds','Rounds')">🎾 Rounds</button>
+  <button class="tab" onclick="showTab('standings','Standings')">📊 Standings</button>
+  <button class="tab" onclick="showTab('performance','Performance')">📈 Performance</button>
+</div>
+
+<!-- Dashboard -->
+<div class="section active" id="tab-dashboard">
+  <div id="active-tournament-status"></div>
+  <div id="past-tournaments-list"></div>
+</div>
+
+<!-- New Tournament -->
+<div class="section" id="tab-new">
+  <div class="card">
+    <h3>Create New Tournament</h3>
+    <div class="form-grid">
+      <div class="form-row">
+        <label class="form-label">Tournament Name</label>
+        <input class="form-input" id="t-name" placeholder="e.g. D&S Oct 2026">
+      </div>
+      <div class="form-row">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-input" id="t-date">
+      </div>
+      <div class="form-row">
+        <label class="form-label">Sport</label>
+        <select class="form-input" id="t-sport">
+          <option value="padel">Padel</option>
+          <option value="pickleball">Pickleball</option>
+        </select>
+      </div>
+      <div class="form-row" style="grid-column:1/-1">
+        <label class="form-label">Format</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px" id="format-picker">
+          <button type="button" class="format-btn active" data-fmt="mexicano" onclick="selectFormat('mexicano')">Mexicano</button>
+          <button type="button" class="format-btn" data-fmt="team-mexicano" onclick="selectFormat('team-mexicano')">Team Mexicano</button>
+          <button type="button" class="format-btn" data-fmt="americano" onclick="selectFormat('americano')">Americano</button>
+          <button type="button" class="format-btn" data-fmt="team-americano" onclick="selectFormat('team-americano')">Team Americano</button>
+          <button type="button" class="format-btn" data-fmt="round-robin" onclick="selectFormat('round-robin')">Round Robin</button>
+          <button type="button" class="format-btn" data-fmt="knockout" onclick="selectFormat('knockout')">Knockout</button>
+        </div>
+        <input type="hidden" id="t-format" value="mexicano">
+        <div id="format-desc" style="font-size:0.78rem;color:var(--muted);margin-top:6px">Random mix rounds → Mexicano draws → Championship final</div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Total Rounds <span style="color:var(--muted);font-weight:400">(excl. championship)</span></label>
+        <input class="form-input" type="number" id="t-rounds" min="2" max="30" value="9" placeholder="e.g. 9">
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">Championship round is always appended automatically</div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Number of Courts</label>
+        <input class="form-input" type="number" id="t-courts" min="1" max="10" value="2" placeholder="e.g. 2" oninput="renderSelectedPlayers()">
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">Courts available for this tournament (max is determined by number of players)</div>
+      </div>
+
+      <div class="form-row" id="random-rounds-row">
+        <label class="form-label">Random Mix Rounds</label>
+        <input class="form-input" type="number" id="t-random" min="1" max="10" value="2" placeholder="e.g. 2">
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">First N rounds use random pairing before switching to ranked draw</div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Scoring</label>
+        <select class="form-input" id="t-scoring-type" onchange="updateScoringUI()">
+          <option value="points">Points target</option>
+          <option value="sets">Set based</option>
+        </select>
+      </div>
+
+      <div class="form-row" id="points-target-row">
+        <label class="form-label">Points Target</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px" id="target-picker">
+          <button type="button" class="target-btn active" data-val="16" onclick="selectTarget(16)">16</button>
+          <button type="button" class="target-btn" data-val="20" onclick="selectTarget(20)">20</button>
+          <button type="button" class="target-btn" data-val="24" onclick="selectTarget(24)">24</button>
+          <button type="button" class="target-btn" data-val="28" onclick="selectTarget(28)">28</button>
+          <button type="button" class="target-btn" data-val="32" onclick="selectTarget(32)">32</button>
+        </div>
+        <input type="hidden" id="t-target" value="16">
+        <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
+          <span style="font-size:0.78rem;color:var(--muted)">Custom:</span>
+          <input type="number" id="t-target-custom" min="10" max="100" placeholder="other" style="width:90px;padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:0.85rem" oninput="selectTarget(parseInt(this.value)||0, true)">
+        </div>
+      </div>
+
+      <div class="form-row" id="sets-target-row" style="display:none">
+        <label class="form-label">Set Format</label>
+        <select class="form-input" id="t-set-format">
+          <option value="single-set">Single Set Shootout</option>
+          <option value="best-of-3">Best of 3</option>
+          <option value="best-of-5">Best of 5</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row" style="margin-top:12px">
+      <label class="form-label">Event Time</label>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div style="flex:1">
+          <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">Start time</div>
+          <input class="form-input" type="time" id="t-start-time" style="width:100%">
+        </div>
+        <div style="color:var(--muted);padding-top:18px">→</div>
+        <div style="flex:1">
+          <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">End time</div>
+          <input class="form-input" type="time" id="t-end-time" style="width:100%">
+        </div>
+      </div>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">Shown on the scoreboard header</div>
+    </div>
+
+    <div class="form-row" style="margin-top:12px">
+      <label class="form-label">Round Schedule <span style="color:var(--muted);font-weight:400">(one per line)</span></label>
+      <textarea class="form-input" id="t-times" rows="5" placeholder="6:00–6:22 PM&#10;6:22–6:44 PM&#10;6:44–7:06 PM&#10;…"></textarea>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">Each line maps to a round — shown on the live scoreboard</div>
+    </div>
+
+    <!-- Team pairing UI — shown only for Team Mexicano / Team Americano -->
+    <div class="form-row" id="team-setup-row" style="margin-top:12px;display:none">
+      <label class="form-label">Team Pairings <span style="color:var(--muted);font-weight:400">(fixed for the whole tournament)</span></label>
+      <div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px">Select players first, then assign them to teams below. Teams stay fixed — only opponents rotate each round.</div>
+      <div id="team-pairs-list" style="margin-bottom:10px;display:flex;flex-direction:column;gap:8px"></div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="autoAssignTeams()" style="margin-bottom:4px">⚡ Auto-assign teams</button>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:4px">Auto-assign pairs players in the order they were added. You can manually change pairs above.</div>
+    </div>
+
+    <div class="form-row" style="margin-top:12px">
+      <label class="form-label">Player Constraints <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+      <div id="constraint-list" style="margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+        <div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px">Player</div>
+          <input class="form-input" id="c-player" placeholder="Name…" style="width:160px">
+        </div>
+        <div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px">Unavailable / Late start</div>
+          <input class="form-input" id="c-note" placeholder="e.g. Arrives Round 3, Out R5–R7" style="width:220px">
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="addConstraint()" style="margin-bottom:1px">+ Add</button>
+      </div>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:5px">Constraints are noted alongside the player — the scheduler will skip them for the affected rounds</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Select Players</h3>
+    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px">Choose from members or add a guest (creates a new member profile)</p>
+    <div id="selected-players" style="min-height:40px;margin-bottom:10px;"></div>
+    <div class="player-picker">
+      <input type="search" class="picker-search" id="picker-search" placeholder="Search members…" oninput="filterPicker()">
+      <div class="picker-list" id="picker-list"></div>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+      <input class="form-input" id="guest-name" placeholder="Guest name…" style="flex:1">
+      <button class="btn btn-secondary btn-sm" onclick="addGuest()">+ Add Guest</button>
+    </div>
+    <div style="margin-top:6px;font-size:0.8rem;color:var(--muted)" id="player-count-msg"></div>
+  </div>
+  <div style="display:flex;gap:10px;margin-top:4px">
+    <button class="btn btn-primary" onclick="createTournament()">🚀 Create &amp; Start Tournament</button>
+    <button class="btn btn-secondary" onclick="clearNewForm()">Clear</button>
+  </div>
+  <div id="create-result" style="margin-top:12px;font-size:0.85rem;"></div>
+</div>
+
+<!-- Rounds -->
+<div class="section" id="tab-rounds">
+  <!-- Live edit panel -->
+  <div class="card" id="edit-settings-panel" style="display:none;margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h3 style="font-size:1rem">⚙️ Edit Tournament Settings</h3>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('edit-settings-panel').style.display='none'">✕ Close</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div>
+        <label class="form-label">Total Rounds (excl. championship)</label>
+        <input class="form-input" type="number" id="edit-rounds" min="2" max="30" placeholder="e.g. 9">
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">Championship round appended automatically</div>
+      </div>
+      <div id="edit-random-row">
+        <label class="form-label">Random Mix Rounds</label>
+        <input class="form-input" type="number" id="edit-random" min="1" max="10" placeholder="e.g. 2">
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">Mexicano formats only</div>
+      </div>
+    </div>
+    <div style="margin-bottom:12px">
+      <label class="form-label">Number of Courts</label>
+      <input class="form-input" type="number" id="edit-courts" min="1" max="10" placeholder="e.g. 2" style="max-width:160px">
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">Courts available (capped by player count)</div>
+    </div>
+    <div style="margin-bottom:12px">
+      <label class="form-label">Scoring</label>
+      <select class="form-input" id="edit-scoring-type" onchange="updateEditScoringUI()" style="max-width:220px">
+        <option value="points">Points target</option>
+        <option value="sets">Set based</option>
+      </select>
+    </div>
+    <div id="edit-points-row" style="margin-bottom:12px">
+      <label class="form-label">Points Target</label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px" id="edit-target-picker"></div>
+      <input type="hidden" id="edit-target">
+      <input type="number" id="edit-target-custom" min="10" max="100" placeholder="Custom value…" style="width:140px;padding:7px 10px;background:var(--surface);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:0.85rem" oninput="selectEditTarget(parseInt(this.value)||0, true)">
+    </div>
+    <div id="edit-sets-row" style="margin-bottom:12px;display:none">
+      <label class="form-label">Set Format</label>
+      <select class="form-input" id="edit-set-format" style="max-width:220px">
+        <option value="single-set">Single Set Shootout</option>
+        <option value="best-of-3">Best of 3</option>
+        <option value="best-of-5">Best of 5</option>
+      </select>
+    </div>
+    <div style="margin-bottom:12px">
+      <label class="form-label">Event Time</label>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div style="flex:1">
+          <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">Start time</div>
+          <input class="form-input" type="time" id="edit-start-time" style="width:100%">
+        </div>
+        <div style="color:var(--muted);padding-top:18px">→</div>
+        <div style="flex:1">
+          <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">End time</div>
+          <input class="form-input" type="time" id="edit-end-time" style="width:100%">
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="form-label">Round Schedule (one per line)</label>
+      <textarea class="form-input" id="edit-times" rows="6" placeholder="6:00–6:22 PM&#10;6:22–6:44 PM&#10;…"></textarea>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">Line 1 = Round 1 label on scoreboard</div>
+    </div>
+    <div style="margin-bottom:14px">
+      <label class="form-label">Player Constraints</label>
+      <div id="edit-constraint-list" style="margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+        <input class="form-input" id="edit-c-player" placeholder="Player name…" style="width:150px">
+        <input class="form-input" id="edit-c-note" placeholder="e.g. Out R5–R7, Arrives R3" style="width:200px">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="addEditConstraint()">+ Add</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveEditedSettings()">💾 Save Changes</button>
+    <div id="edit-settings-msg" style="margin-top:8px;font-size:0.82rem"></div>
+  </div>
+
+  <div id="rounds-container"><div class="loading">Load or create a tournament to see rounds.</div></div>
+</div>
+
+<!-- Standings -->
+<div class="section" id="tab-standings">
+  <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+    <button class="btn btn-secondary" onclick="renderStandings()">🔄 Refresh</button>
+    <a id="scoreboard-link" href="scoreboard.html" target="_blank" class="btn btn-secondary">📺 Open Live Scoreboard</a>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="lb-table" id="standings-table">
+      <thead><tr><th>#</th><th>Player</th><th>Pts</th><th>Played</th><th>Wins</th><th>Byes</th></tr></thead>
+      <tbody id="standings-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Performance -->
+<div class="section" id="tab-performance">
+  <div id="perf-no-tournament" style="color:var(--muted);padding:20px">No active tournament</div>
+  <div id="perf-content" style="display:none">
+
+    <!-- Rank chart -->
+    <div class="card" style="margin-bottom:16px;padding:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0;font-size:1rem">Rank Over Rounds</h3>
+        <div style="display:flex;gap:8px">
+          <button id="perf-btn-rank" class="btn btn-primary btn-sm" onclick="setPerfMode('rank')">Rank</button>
+          <button id="perf-btn-pts" class="btn btn-secondary btn-sm" onclick="setPerfMode('pts')">Points</button>
+        </div>
+      </div>
+      <div style="position:relative;width:100%;overflow-x:auto">
+        <canvas id="perf-chart" style="width:100%;max-width:700px;height:260px;display:block"></canvas>
+      </div>
+      <!-- Legend -->
+      <div id="perf-legend" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"></div>
+    </div>
+
+    <!-- Player Spotlight -->
+    <div class="card" style="padding:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0;font-size:1rem">Player Spotlight</h3>
+        <select id="spotlight-player" class="form-input" style="max-width:180px;padding:6px 10px" onchange="renderSpotlight()">
+        </select>
+      </div>
+      <div id="spotlight-content"></div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-
-const firebaseConfig = {
-  apiKey:            "AIzaSyDu7A0agFAT1jwfrjCRkQe6tHg2Qu_LnDc",
-  authDomain:        "deuceandsmash-club.firebaseapp.com",
-  databaseURL:       "https://deuceandsmash-club-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId:         "deuceandsmash-club",
-  storageBucket:     "deuceandsmash-club.firebasestorage.app",
+import { getDatabase, ref, get, set, update, push, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDu7A0agFAT1jwfrjCRkQe6tHg2Qu_LnDc",
+  authDomain: "deuceandsmash-club.firebaseapp.com",
+  databaseURL: "https://deuceandsmash-club-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "deuceandsmash-club",
+  storageBucket: "deuceandsmash-club.firebasestorage.app",
   messagingSenderId: "953747553630",
-  appId:             "1:953747553630:web:316645b323ae12019fa3cf"
+  appId: "1:953747553630:web:316645b323ae12019fa3cf"
 };
-const app = initializeApp(firebaseConfig);
-const db  = getDatabase(app);
 
-let TOURNAMENTS = [];
-let currentFilter = 'all';
+const app = initializeApp(FIREBASE_CONFIG);
+const db = getDatabase(app);
 
-// Show loading state immediately
-document.getElementById('tournamentsGrid').innerHTML =
-  `<div class="empty-state"><h3>Loading…</h3><p>Fetching tournament data.</p></div>`;
+// ===== State =====
+let members = {};
+let activeTournament = null;  // { id, ...data }
+let selectedPlayers = [];     // names
+let teamPairings = [];        // [[p1name, p2name], ...] — built from team-setup UI
+let activeListener = null;
 
-// Listen for live updates from Firebase _meta
-onValue(ref(db, 'tournaments/_meta'), snap => {
-  const data = snap.val() || {};
-  TOURNAMENTS = Object.entries(data).map(([key, t]) => ({ ...t, _key: key })).sort((a,b) => (b.date||'').localeCompare(a.date||''));
-  renderGrid(currentFilter);
+// ===== Staff sign-in (Google; approved accounts listed under /admins) =====
+const auth = getAuth(app);
+const _provider = new GoogleAuthProvider(); _provider.setCustomParameters({ prompt: 'select_account' });
+const _emailKey = e => String(e || '').trim().toLowerCase().replace(/\./g, ',');
+let _staffStarted = false;
+window.staffSignIn = async () => {
+  document.getElementById('pin-error').textContent = '';
+  try { await signInWithPopup(auth, _provider); }
+  catch (e) {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, _provider);
+    if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) document.getElementById('pin-error').textContent = 'Sign-in failed: ' + (e.code || e.message);
+  }
+};
+window.staffSignOut = () => signOut(auth);
+getRedirectResult(auth).catch(() => {});
+onAuthStateChanged(auth, async user => {
+  const msg = document.getElementById('gate-msg'), si = document.getElementById('gate-signin'), so = document.getElementById('gate-signout');
+  if (!user) { document.getElementById('pin-overlay').style.display = 'flex'; msg.textContent = 'Club staff: sign in with your approved Google account'; si.style.display = ''; so.style.display = 'none'; return; }
+  msg.textContent = 'Checking access…'; si.style.display = 'none';
+  let ok = false;
+  try { ok = (await get(ref(db, `admins/${_emailKey(user.email)}`))).val() === true; } catch (e) { console.warn('admin check failed', e); }
+  if (!ok) { msg.textContent = `${user.email} isn't approved for staff access. Ask an owner to add it.`; so.style.display = ''; return; }
+  document.getElementById('pin-overlay').style.display = 'none';
+  document.getElementById('main-header').style.display = 'flex';
+  document.getElementById('main-tabs').style.display = 'flex';
+  if (!_staffStarted) { _staffStarted = true; loadInit(); }
 });
 
-// ─── RENDER ────────────────────────────────────────────────────────────────
-function sportIcon(sport) {
-  if (sport === 'padel') return `<svg viewBox="0 0 14 14" fill="currentColor"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="7" y1="2" x2="7" y2="12" stroke="currentColor" stroke-width="1.2"/></svg>`;
-  return `<svg viewBox="0 0 14 14" fill="currentColor"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`;
+// Set today's date
+document.getElementById('t-date').value = new Date().toISOString().split('T')[0];
+
+// ===== Init =====
+async function loadInit() {
+  const [mSnap, tSnap] = await Promise.all([
+    get(ref(db, 'members')),
+    get(ref(db, 'tournaments')),
+  ]);
+  members = mSnap.val() || {};
+  buildPicker();
+  const tournaments = tSnap.val() || {};
+  const active = Object.entries(tournaments).find(([id,t]) => t.status === 'active');
+  if (active) {
+    activeTournament = { id: active[0], ...active[1] };
+    subscribeToTournament(active[0]);
+  }
+  renderDashboard();
+  renderRoundsTab();
+  renderStandings();
+  renderPerformance();
 }
 
-function renderGrid(filter = 'all') {
-  const grid = document.getElementById('tournamentsGrid');
-  const filtered = filter === 'all' ? TOURNAMENTS :
-    TOURNAMENTS.filter(t =>
-      t.status === filter ||
-      t.sport === filter
-    );
+function subscribeToTournament(id) {
+  if (activeListener) off(activeListener);
+  activeListener = ref(db, `tournaments/${id}`);
+  onValue(activeListener, snap => {
+    if (!snap.val()) return;
+    activeTournament = { id, ...snap.val() };
+    renderDashboard();
+    renderRoundsTab();
+    renderStandings();
+    renderPerformance();
+  });
+}
 
-  if (!filtered.length) {
-    grid.innerHTML = `<div class="empty-state"><h3>No Events Yet</h3><p>Check back soon — the next tournament is being planned.</p></div>`;
+// ===== Dashboard =====
+function renderDashboard() {
+  const el = document.getElementById('active-tournament-status');
+  if (!activeTournament) {
+    el.innerHTML = `<div class="t-status">
+      <div class="t-status-dot idle"></div>
+      <div><h3>No active tournament</h3><p>Create a new tournament to get started</p></div>
+      <div class="actions"><button class="btn btn-primary btn-sm" onclick="showTab('new','New Tournament')">+ New Tournament</button></div>
+    </div>`;
+    document.getElementById('past-tournaments-list').innerHTML = '';
+    return;
+  }
+  const t = activeTournament;
+  const roundsDone = (t.rounds || []).filter(r => r && r.scores && r.scores.length > 0).length;
+  const total = (t.config?.totalRounds || 10);
+  el.innerHTML = `<div class="t-status">
+    <div class="t-status-dot"></div>
+    <div>
+      <h3>${t.name}</h3>
+      <p>${t.config?.date || ''} · Round ${roundsDone}/${total} · ${(t.players||[]).length} players</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary btn-sm" onclick="showTab('rounds','Rounds')">🎾 Manage Rounds</button>
+      <button class="btn btn-secondary btn-sm" onclick="archiveTournament()">🗄 Archive</button>
+    </div>
+  </div>`;
+}
+
+// ===== New Tournament =====
+function buildPicker() {
+  filterPicker();
+}
+
+window.filterPicker = () => {
+  const q = document.getElementById('picker-search').value.toLowerCase();
+  const list = Object.values(members)
+    .filter(m => !q || m.name.toLowerCase().includes(q))
+    .sort((a,b) => a.name.localeCompare(b.name));
+  const el = document.getElementById('picker-list');
+  el.innerHTML = list.map(m => {
+    const sel = selectedPlayers.includes(m.name);
+    return `<div class="picker-item${sel?' selected':''}" onclick="togglePlayer('${m.name.replace(/'/g,"\\'")}')">
+      ${sel ? '<span class="check">✓</span>' : '<span style="width:14px"></span>'}
+      <span>${m.name}</span>
+      ${m.levelOverride ? `<span style="font-size:0.75rem;color:var(--muted);margin-left:auto">${m.levelOverride}</span>` : ''}
+    </div>`;
+  }).join('');
+};
+
+window.togglePlayer = (name) => {
+  const i = selectedPlayers.indexOf(name);
+  if (i >= 0) selectedPlayers.splice(i, 1);
+  else selectedPlayers.push(name);
+  renderSelectedPlayers();
+  filterPicker();
+};
+
+function renderSelectedPlayers() {
+  const el = document.getElementById('selected-players');
+  el.innerHTML = selectedPlayers.map(n =>
+    `<span class="pill">${n} <span class="x" onclick="togglePlayer('${n.replace(/'/g,"\\'")}')">✕</span></span>`
+  ).join('');
+  const n = selectedPlayers.length;
+  const maxCts = Math.floor(n / 4);
+  const courtsInputEl = document.getElementById('t-courts');
+  const courts = Math.min(parseInt(courtsInputEl?.value) || maxCts, maxCts);
+  const byes = n - courts * 4;
+  document.getElementById('player-count-msg').textContent =
+    n ? `${n} players · ${courts} court${courts!==1?'s':''} · ${byes > 0 ? byes + ' sitting out per round' : 'no byes'}` : '';
+  const fmt = document.getElementById('t-format')?.value;
+  if (isTeamFormat(fmt)) renderTeamPairs();
+}
+
+window.addGuest = async () => {
+  const name = document.getElementById('guest-name').value.trim();
+  if (!name) return;
+  // Reuse an existing member with this name; otherwise create one under a free (permanent) key
+  const _n = s => String(s||'').trim().toLowerCase();
+  const sameName = Object.keys(members).find(k => _n(members[k].name) === _n(name));
+  const baseId = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g,'') || 'member';
+  let id = sameName || baseId, _i = 2; if (!sameName) while (members[id]) id = `${baseId}-${_i++}`;
+  if (!members[id]) {
+    const newM = { id, name, source: 'manual', sport: 'Padel', levelOverride:'', phone:'', email:'', fullName:'', membership:'', notes:'', whatsappName:'', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), active: true };
+    await set(ref(db, `members/${id}`), newM);
+    members[id] = newM;
+  }
+  if (!selectedPlayers.includes(name)) {
+    selectedPlayers.push(name);
+    renderSelectedPlayers();
+    filterPicker();
+  }
+  document.getElementById('guest-name').value = '';
+};
+
+window.createTournament = async () => {
+  const name = document.getElementById('t-name').value.trim();
+  const date = document.getElementById('t-date').value;
+  const format = document.getElementById('t-format').value;
+  const mexRounds = parseInt(document.getElementById('t-rounds').value);
+  const randomRounds = isMexicanoFormat(format) ? parseInt(document.getElementById('t-random').value) : 0;
+  const scoringType = document.getElementById('t-scoring-type').value;
+  const target = scoringType === 'points' ? (parseInt(document.getElementById('t-target').value) || 16) : 0;
+  const setFormat = scoringType === 'sets' ? document.getElementById('t-set-format').value : null;
+  const sport = document.getElementById('t-sport').value || 'padel';
+  const timesRaw = document.getElementById('t-times').value.trim();
+  const times = timesRaw ? timesRaw.split('\n').map(s=>s.trim()).filter(Boolean) : [];
+  const startTime = document.getElementById('t-start-time').value || null;
+  const endTime = document.getElementById('t-end-time').value || null;
+  const constraints = [...currentConstraints];
+  const res = document.getElementById('create-result');
+
+  if (!name) { res.innerHTML = '<span style="color:var(--danger)">Enter a tournament name</span>'; return; }
+  if (!mexRounds || mexRounds < 2) { res.innerHTML = '<span style="color:var(--danger)">Total rounds must be at least 2</span>'; return; }
+  if (selectedPlayers.length < 4) { res.innerHTML = '<span style="color:var(--danger)">Need at least 4 players</span>'; return; }
+  if (isTeamFormat(format) && selectedPlayers.length % 2 !== 0) { res.innerHTML = '<span style="color:var(--danger)">Team formats need an even number of players</span>'; return; }
+  if (isTeamFormat(format)) {
+    const allPaired = teamPairings.every(p => p[0] !== -1 && p[1] !== -1);
+    if (!allPaired || teamPairings.length * 2 !== selectedPlayers.length) {
+      res.innerHTML = '<span style="color:var(--danger)">Assign all players to teams before creating</span>'; return;
+    }
+  }
+  if (activeTournament) { res.innerHTML = '<span style="color:var(--warn)">Archive the active tournament first</span>'; return; }
+
+  const N = selectedPlayers.length;
+  const maxCourts = Math.floor(N / 4);
+  const configuredCourts = Math.min(parseInt(document.getElementById('t-courts').value) || maxCourts, maxCourts);
+  const totalRounds = mexRounds + 1; // +1 for championship
+  const MEXICANO_END = mexRounds - 2;
+  const CHAMP = mexRounds;
+
+  // Generate initial state
+  const state = {
+    pts: new Array(N).fill(0),
+    played: new Array(N).fill(0),
+    wins: new Array(N).fill(0),
+    byeCnt: new Array(N).fill(0),
+    rounds: [],
+    submitted: [],
+    current: 0,
+  };
+
+  const tData = {
+    name, status: 'active', createdAt: new Date().toISOString(),
+    players: selectedPlayers,
+    config: { date, sport, format, totalRounds, randomRounds, mexicanoEnd: MEXICANO_END, championshipRound: CHAMP, target, scoringType, setFormat, startTime, endTime, times, constraints, courts: configuredCourts, teams: isTeamFormat(format) ? teamPairings : null },
+    state,
+  };
+
+  const tRef = push(ref(db, 'tournaments'));
+  await set(tRef, tData);
+  activeTournament = { id: tRef.key, ...tData };
+  subscribeToTournament(tRef.key);
+
+  // Register in _meta immediately so index/members tab shows it as upcoming
+  await saveTournamentMeta(activeTournament, []);
+
+  res.innerHTML = `<span style="color:var(--success)">✓ Tournament "${name}" created with ${N} players!</span>`;
+  showToast(`${name} created!`, 'ok');
+  showTab('rounds', 'Rounds');
+  clearNewForm();
+};
+
+// ===== Team pairing helpers =====
+function renderTeamPairs() {
+  const el = document.getElementById('team-pairs-list');
+  if (!el) return;
+  const N = selectedPlayers.length;
+  const numTeams = Math.ceil(N / 2);
+
+  // Grow/shrink teamPairings to match needed teams
+  while (teamPairings.length < numTeams) teamPairings.push([null, null]);
+  while (teamPairings.length > numTeams) teamPairings.pop();
+
+  // Figure out which players are already assigned
+  const assigned = new Set(teamPairings.flat().filter(p => p !== null));
+
+  el.innerHTML = teamPairings.map((pair, ti) => {
+    const opts = (slot) => {
+      const current = pair[slot];
+      const options = selectedPlayers.filter(p => p === current || !assigned.has(p) || pair.includes(p));
+      return `<option value="">— pick player —</option>` +
+        options.map(p => `<option value="${p}" ${p === current ? 'selected' : ''}>${p}</option>`).join('');
+    };
+    return `<div style="display:flex;align-items:center;gap:8px;background:var(--surface);padding:8px 12px;border-radius:8px;border:1px solid var(--border)">
+      <span style="font-size:0.78rem;color:var(--muted);min-width:52px;font-weight:600">Team ${ti + 1}</span>
+      <select class="form-input" style="flex:1;padding:6px 8px" onchange="setTeamPlayer(${ti},0,this.value)">${opts(0)}</select>
+      <span style="color:var(--muted)">/</span>
+      <select class="form-input" style="flex:1;padding:6px 8px" onchange="setTeamPlayer(${ti},1,this.value)">${opts(1)}</select>
+    </div>`;
+  }).join('');
+}
+
+window.setTeamPlayer = (teamIdx, slot, name) => {
+  // Remove this player from any other slot
+  for (let ti = 0; ti < teamPairings.length; ti++) {
+    for (let s = 0; s < 2; s++) {
+      if ((ti !== teamIdx || s !== slot) && teamPairings[ti][s] === name) {
+        teamPairings[ti][s] = null;
+      }
+    }
+  }
+  teamPairings[teamIdx][slot] = name || null;
+  renderTeamPairs();
+};
+
+window.autoAssignTeams = () => {
+  const N = selectedPlayers.length;
+  teamPairings = [];
+  for (let i = 0; i < N; i += 2) {
+    teamPairings.push([selectedPlayers[i], selectedPlayers[i + 1] || null]);
+  }
+  renderTeamPairs();
+};
+
+// ===== Format / Scoring / Constraint helpers =====
+const FORMAT_DESCS = {
+  'mexicano': 'Random mix rounds → Mexicano ranked draws → Championship final',
+  'team-mexicano': 'Fixed teams — random → ranked draws → Championship final',
+  'americano': 'Partners rotate every round — ranked by individual points',
+  'team-americano': 'Fixed teams — round-robin style Americano draw',
+  'round-robin': 'Every player/team faces every other — full round-robin',
+  'knockout': 'Single elimination — losers are out each round',
+};
+
+function isMexicanoFormat(fmt) {
+  return fmt === 'mexicano' || fmt === 'team-mexicano';
+}
+
+function isTeamFormat(fmt) {
+  return fmt === 'team-mexicano' || fmt === 'team-americano';
+}
+
+window.selectFormat = (fmt) => {
+  document.getElementById('t-format').value = fmt;
+  document.querySelectorAll('.format-btn').forEach(b => b.classList.toggle('active', b.dataset.fmt === fmt));
+  document.getElementById('format-desc').textContent = FORMAT_DESCS[fmt] || '';
+  const showRandom = isMexicanoFormat(fmt);
+  document.getElementById('random-rounds-row').style.display = showRandom ? '' : 'none';
+  const showTeams = isTeamFormat(fmt);
+  document.getElementById('team-setup-row').style.display = showTeams ? '' : 'none';
+  if (showTeams) renderTeamPairs();
+};
+
+window.selectTarget = (val, fromCustom) => {
+  if (!fromCustom) document.getElementById('t-target-custom').value = '';
+  document.getElementById('t-target').value = val;
+  document.querySelectorAll('.target-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.val) === val));
+};
+
+window.updateScoringUI = () => {
+  const isPoints = document.getElementById('t-scoring-type').value === 'points';
+  document.getElementById('points-target-row').style.display = isPoints ? '' : 'none';
+  document.getElementById('sets-target-row').style.display = isPoints ? 'none' : '';
+};
+
+let currentConstraints = [];
+
+window.addConstraint = () => {
+  const player = document.getElementById('c-player').value.trim();
+  const note = document.getElementById('c-note').value.trim();
+  if (!player || !note) return;
+  currentConstraints.push({ player, note });
+  document.getElementById('c-player').value = '';
+  document.getElementById('c-note').value = '';
+  renderConstraints();
+};
+
+window.removeConstraint = (i) => {
+  currentConstraints.splice(i, 1);
+  renderConstraints();
+};
+
+function renderConstraints() {
+  document.getElementById('constraint-list').innerHTML = currentConstraints.map((c, i) =>
+    `<div class="constraint-item">
+      <span class="c-name">${c.player}</span>
+      <span class="c-note">${c.note}</span>
+      <span class="c-del" onclick="removeConstraint(${i})">✕ Remove</span>
+    </div>`
+  ).join('');
+}
+
+// Edit panel constraint helpers
+let editConstraints = [];
+
+window.addEditConstraint = () => {
+  const player = document.getElementById('edit-c-player').value.trim();
+  const note = document.getElementById('edit-c-note').value.trim();
+  if (!player || !note) return;
+  editConstraints.push({ player, note });
+  document.getElementById('edit-c-player').value = '';
+  document.getElementById('edit-c-note').value = '';
+  renderEditConstraints();
+};
+
+window.removeEditConstraint = (i) => {
+  editConstraints.splice(i, 1);
+  renderEditConstraints();
+};
+
+function renderEditConstraints() {
+  document.getElementById('edit-constraint-list').innerHTML = editConstraints.map((c, i) =>
+    `<div class="constraint-item">
+      <span class="c-name">${c.player}</span>
+      <span class="c-note">${c.note}</span>
+      <span class="c-del" onclick="removeEditConstraint(${i})">✕ Remove</span>
+    </div>`
+  ).join('');
+}
+
+window.selectEditTarget = (val, fromCustom) => {
+  document.getElementById('edit-target').value = val;
+  document.querySelectorAll('#edit-target-picker .target-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.val) === val));
+};
+
+window.updateEditScoringUI = () => {
+  const isPoints = document.getElementById('edit-scoring-type').value === 'points';
+  document.getElementById('edit-points-row').style.display = isPoints ? '' : 'none';
+  document.getElementById('edit-sets-row').style.display = isPoints ? 'none' : '';
+};
+
+window.clearNewForm = () => {
+  document.getElementById('t-name').value = '';
+  document.getElementById('t-start-time').value = '';
+  document.getElementById('t-end-time').value = '';
+  document.getElementById('t-times').value = '';
+  document.getElementById('t-rounds').value = '9';
+  document.getElementById('t-random').value = '2';
+  document.getElementById('t-scoring-type').value = 'points';
+  selectTarget(16);
+  updateScoringUI();
+  selectFormat('mexicano');
+  currentConstraints = [];
+  renderConstraints();
+  selectedPlayers = [];
+  teamPairings = [];
+  renderSelectedPlayers();
+  filterPicker();
+  document.getElementById('create-result').innerHTML = '';
+};
+
+// ===== Rounds =====
+function renderRoundsTab() {
+  const el = document.getElementById('rounds-container');
+  if (!activeTournament) { el.innerHTML = '<div class="empty">No active tournament. Create one first.</div>'; return; }
+  const t = activeTournament;
+  const { players, state, config } = t;
+  const N = players.length;
+  const { totalRounds, randomRounds, championshipRound, target, times } = config;
+
+  // Show generate button for next round if not yet generated
+  const current = state.current || 0;
+  const canGenerate = current < totalRounds;
+
+  // Show edit settings button
+  const editPanel = document.getElementById('edit-settings-panel');
+  if (editPanel) {
+    editPanel.style.display = 'block';
+    // Populate current values
+    document.getElementById('edit-rounds').value = totalRounds - 1;
+    const isMex = isMexicanoFormat(config.format);
+    const editRandRow = document.getElementById('edit-random-row');
+    if (editRandRow) editRandRow.style.display = isMex ? '' : 'none';
+    document.getElementById('edit-random').value = randomRounds;
+    const courtsEl = document.getElementById('edit-courts');
+    if (courtsEl) courtsEl.value = config.courts || Math.floor(players.length / 4);
+    // Scoring
+    const scoringType = config.scoringType || 'points';
+    document.getElementById('edit-scoring-type').value = scoringType;
+    updateEditScoringUI();
+    // Target picker buttons
+    const targetVals = [16,20,24,28,32];
+    document.getElementById('edit-target-picker').innerHTML = targetVals.map(v =>
+      `<button type="button" class="target-btn${v===target?' active':''}" data-val="${v}" onclick="selectEditTarget(${v})">${v}</button>`
+    ).join('');
+    document.getElementById('edit-target').value = target;
+    if (!targetVals.includes(target)) document.getElementById('edit-target-custom').value = target;
+    // Set format
+    if (config.setFormat) document.getElementById('edit-set-format').value = config.setFormat;
+    document.getElementById('edit-times').value = (times || []).join('\n');
+    document.getElementById('edit-start-time').value = config.startTime || '';
+    document.getElementById('edit-end-time').value = config.endTime || '';
+    // Constraints
+    editConstraints = config.constraints ? [...config.constraints] : [];
+    renderEditConstraints();
+  }
+
+  let html = '';
+
+  // Generate Next Round button
+  const submittedCount = (state.submitted || []).filter(Boolean).length;
+  const lastRoundUnsubmitted = current > 0 && state.rounds && state.rounds[current - 1] && !(state.submitted && state.submitted[current - 1]);
+  if (canGenerate) {
+    const isChamp = current === championshipRound;
+    html += `<div style="margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="generateNextRound()" id="gen-btn">
+        ${isChamp ? '🏆 Generate Championship Round' : `🎲 Generate Round ${current + 1}`}
+      </button>
+      <span style="font-size:0.82rem;color:var(--muted)">
+        ${isChamp ? 'Championship — top 4 vs top 4, 5–8 vs 5–8' : (config.format==='americano'||config.format==='team-americano') ? 'Americano — rotating partners, no repeat pairs' : current < randomRounds ? 'Random Mix' : 'Mexicano draw'}
+      </span>
+      ${lastRoundUnsubmitted ? `<button class="btn btn-secondary btn-sm" onclick="cancelLastRound()" style="margin-left:auto;color:var(--warn);border-color:var(--warn)">✕ Cancel Round ${current}</button>` : ''}
+    </div>`;
+  }
+  // Close tournament early — shown whenever at least one round is submitted and tournament isn't done
+  if (submittedCount > 0 && canGenerate) {
+    html += `<div style="margin-bottom:16px">
+      <button class="btn btn-secondary btn-sm" onclick="closeTournamentEarly()" style="color:var(--warn);border-color:var(--warn)">
+        🏁 Close Tournament &amp; Declare Winner
+      </button>
+      <span style="font-size:0.78rem;color:var(--muted);margin-left:8px">End now based on current standings (Round ${submittedCount} of ${totalRounds})</span>
+    </div>`;
+  }
+
+  // Render existing rounds (newest first)
+  const rounds = state.rounds || [];
+  for (let ri = rounds.length - 1; ri >= 0; ri--) {
+    const r = rounds[ri];
+    if (!r) continue;
+    const isSubmitted = state.submitted && state.submitted[ri];
+    const isChamp = r.isChamp;
+    const fmt = config.format || 'mexicano';
+    const isAmericano = fmt === 'americano' || fmt === 'team-americano';
+    const mode = r.isRestored ? 'RESTORED' : isChamp ? 'CHAMPIONSHIP' : isAmericano ? 'AMERICANO' : ri < randomRounds ? 'RANDOM MIX' : 'MEXICANO';
+    const timeLabel = times && times[ri] ? times[ri] : '';
+
+    html += `<div class="round-card">
+      <div class="round-header" onclick="toggleRound(${ri})">
+        <div>
+          <h4>Round ${ri + 1} ${isSubmitted ? '✓' : ''}</h4>
+          ${timeLabel ? `<div style="font-size:0.75rem;color:var(--muted)">${timeLabel}</div>` : ''}
+        </div>
+        <span class="round-mode${isChamp?' champ':''}">${mode}</span>
+        ${isSubmitted ? '<span style="color:var(--success);margin-left:auto">DONE</span>' : ''}
+        <span style="margin-left:${isSubmitted?'8px':'auto'};color:var(--muted)">▾</span>
+      </div>
+      <div class="round-body" id="round-body-${ri}">
+        ${r.isRestored ? renderRestoredRound(r, ri, players) : renderRoundBody(r, ri, players, target, isSubmitted, isChamp)}
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = html || '<div class="empty">No rounds generated yet.</div>';
+}
+
+function renderRestoredRound(r, ri, players) {
+  return `<div style="color:var(--muted);font-size:0.85rem;padding:8px 0">
+    📷 Recovered from photo — scores locked in<br>
+    <span style="font-size:0.75rem">${r.byes?.length ? 'Sat out: ' + r.byes.map(i=>players[i]).join(', ') : ''}</span>
+  </div>`;
+}
+
+// Tracks which round indices are in pairing-edit mode
+const pairingEditModes = new Set();
+
+function renderRoundBody(r, ri, players, target, isSubmitted, isChamp) {
+  if (!r.matches || !r.matches.length) return '<div class="empty">No matches</div>';
+  const isTeam = !!r.matches[0]?.teamIdx; // team rounds carry teamIdx
+  const editPairings = !isSubmitted && !isTeam && pairingEditModes.has(ri);
+
+  // Build flat list of all player indices currently assigned (for dropdown exclusion)
+  const allAssigned = editPairings
+    ? r.matches.flatMap(m => [...m.p1, ...m.p2])
+    : [];
+  // Also include byes in assigned set so they can be swapped in
+  const byeSet = new Set(r.byes || []);
+
+  function playerSelect(currentIdx, mi, slot) {
+    // Options: all players (swap logic in swapRoundPlayer handles the exchange)
+    const opts = players.map((name, idx) =>
+      `<option value="${idx}" ${idx === currentIdx ? 'selected' : ''}>${name}</option>`
+    ).join('');
+    return `<select class="pairing-select" onchange="swapRoundPlayer(${ri},${mi},'${slot}',+this.value)"
+      style="background:var(--card);color:var(--fg);border:1px solid var(--muted);border-radius:6px;padding:2px 4px;font-size:0.85rem;max-width:110px">${opts}</select>`;
+  }
+
+  let html = '';
+  for (let mi = 0; mi < r.matches.length; mi++) {
+    const m = r.matches[mi];
+    const [p1a, p1b] = m.p1;
+    const [p2a, p2b] = m.p2;
+    const scoreA = r.scores?.[mi]?.[0] ?? '';
+    const scoreB = r.scores?.[mi]?.[1] ?? '';
+
+    let label1, label2;
+    if (isTeam) {
+      label1 = `<strong>${players[p1a]}</strong><br><span style="color:var(--muted);font-size:0.8rem">/ ${players[p1b]}</span>`;
+      label2 = `<strong>${players[p2a]}</strong><br><span style="color:var(--muted);font-size:0.8rem">/ ${players[p2b]}</span>`;
+    } else if (editPairings) {
+      label1 = `${playerSelect(p1a, mi, 'p1a')}<br>${playerSelect(p1b, mi, 'p1b')}`;
+      label2 = `${playerSelect(p2a, mi, 'p2a')}<br>${playerSelect(p2b, mi, 'p2b')}`;
+    } else {
+      label1 = `${players[p1a]}<br><span style="color:var(--muted)">${players[p1b]}</span>`;
+      label2 = `${players[p2a]}<br><span style="color:var(--muted)">${players[p2b]}</span>`;
+    }
+
+    const courtTitle = m.label ? `${m.label}` : `Court ${m.c + 1}`;
+    html += `<div class="court-block">
+      <div class="court-title">${courtTitle}</div>
+      <div class="match-row">
+        <div class="team-name">${label1}</div>
+        <div class="score-pair">
+          <input class="score-box" type="number" min="0" max="99" value="${scoreA}" id="s-${ri}-${mi}-0" ${isSubmitted?'readonly':''} placeholder="—">
+          <span style="color:var(--muted)">–</span>
+          <input class="score-box" type="number" min="0" max="99" value="${scoreB}" id="s-${ri}-${mi}-1" ${isSubmitted?'readonly':''} placeholder="—">
+        </div>
+        <div class="team-name right">${label2}</div>
+      </div>
+    </div>`;
+  }
+  if (r.byes?.length) {
+    const byeLabels = editPairings
+      ? r.byes.map((bi, byePos) => playerSelect(bi, -1, `bye-${byePos}`)).join(' ')
+      : r.byes.map(i => players[i]).join(', ');
+    html += `<div class="byes-row">Sitting out: ${byeLabels}</div>`;
+  }
+  if (!isSubmitted) {
+    const editBtn = !isTeam
+      ? `<button class="btn btn-secondary btn-sm" onclick="togglePairingEdit(${ri})" style="margin-right:8px">
+          ${editPairings ? '✓ Done Editing' : '✏️ Edit Pairings'}
+         </button>`
+      : '';
+    html += `<div class="submit-row">${editBtn}<button class="btn btn-primary btn-sm" onclick="submitRound(${ri})">Submit Round ${ri+1} Scores</button></div>`;
+  } else {
+    html += `<div class="submit-row"><button class="btn btn-secondary btn-sm" onclick="editRound(${ri})">✏️ Edit Scores</button></div>`;
+  }
+  return html;
+}
+
+window.togglePairingEdit = (ri) => {
+  if (pairingEditModes.has(ri)) pairingEditModes.delete(ri);
+  else pairingEditModes.add(ri);
+  renderRoundsTab(); // re-render to show/hide dropdowns
+};
+
+// Swap a player in an unsubmitted round and persist to Firebase
+window.swapRoundPlayer = async (ri, mi, slot, newIdx) => {
+  if (!activeTournament) return;
+  const t = activeTournament;
+  const r = t.state.rounds[ri];
+  if (!r) return;
+
+  // Deep-clone matches + byes for mutation
+  const matches = r.matches.map(m => ({ ...m, p1: [...m.p1], p2: [...m.p2] }));
+  const byes = [...(r.byes || [])];
+
+  // Find where newIdx currently lives (could be in another match slot or in byes)
+  let prevMi = -1, prevSlot = null, prevByePos = -1;
+  for (let i = 0; i < matches.length; i++) {
+    if (matches[i].p1[0] === newIdx) { prevMi = i; prevSlot = 'p1a'; break; }
+    if (matches[i].p1[1] === newIdx) { prevMi = i; prevSlot = 'p1b'; break; }
+    if (matches[i].p2[0] === newIdx) { prevMi = i; prevSlot = 'p2a'; break; }
+    if (matches[i].p2[1] === newIdx) { prevMi = i; prevSlot = 'p2b'; break; }
+  }
+  if (prevMi === -1) {
+    prevByePos = byes.indexOf(newIdx);
+  }
+
+  // Find current occupant of target slot
+  let oldIdx;
+  if (slot === 'p1a') oldIdx = matches[mi].p1[0];
+  else if (slot === 'p1b') oldIdx = matches[mi].p1[1];
+  else if (slot === 'p2a') oldIdx = matches[mi].p2[0];
+  else if (slot === 'p2b') oldIdx = matches[mi].p2[1];
+  else if (slot.startsWith('bye-')) {
+    const byePos = parseInt(slot.split('-')[1]);
+    oldIdx = byes[byePos];
+    // Swap in byes array
+    if (prevByePos >= 0) byes[prevByePos] = oldIdx;
+    else if (prevMi >= 0) {
+      if (prevSlot === 'p1a') matches[prevMi].p1[0] = oldIdx;
+      else if (prevSlot === 'p1b') matches[prevMi].p1[1] = oldIdx;
+      else if (prevSlot === 'p2a') matches[prevMi].p2[0] = oldIdx;
+      else if (prevSlot === 'p2b') matches[prevMi].p2[1] = oldIdx;
+    }
+    byes[byePos] = newIdx;
+    await update(ref(db, `tournaments/${t.id}/state/rounds/${ri}`), { matches, byes });
+    t.state.rounds[ri] = { ...r, matches, byes };
+    renderRoundsTab();
     return;
   }
 
-  grid.innerHTML = filtered.map(t => `
-    <a class="t-card" href="${t.slug ? t.slug + '.html' : 'scoreboard.html?id=' + encodeURIComponent(t._key)}" data-status="${t.status}" data-sport="${t.sport}">
-      <div class="t-card-header">
-        <div class="t-card-top">
-          <span class="t-format-badge">${t.format || 'Mexicano'}</span>
-          <span class="t-status ${t.status}">${
-            t.status === 'live' ? 'Live Now' :
-            t.status === 'completed' ? 'Completed' : 'Upcoming'
-          }</span>
-        </div>
-        <div class="t-name">${t.name.toUpperCase()}</div>
-        <div class="t-date">${t.date} · ${t.time}</div>
-      </div>
-      <div class="t-card-body">
-        <div class="t-meta">
-          <div class="t-meta-item">${sportIcon(t.sport)} ${t.sport ? t.sport.charAt(0).toUpperCase()+t.sport.slice(1) : 'Padel'}</div>
-          <div class="t-meta-item">
-            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="7" cy="5" r="2.5"/><path d="M2.5 12c0-2.485 2.015-4.5 4.5-4.5s4.5 2.015 4.5 4.5"/></svg>
-            ${t.players} Players
-          </div>
-          <div class="t-meta-item">
-            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="3" width="11" height="8" rx="1"/><line x1="1.5" y1="7" x2="12.5" y2="7"/></svg>
-            ${t.courts} Courts · ${t.rounds} Rounds
-          </div>
-        </div>
-      </div>
-      <div class="t-card-footer">
-        <div class="t-winner">
-          ${t.winner ? `🏆 Winner <span>${t.winner}</span>` : `<span style="color:rgba(255,255,255,.2)">${t.status === 'upcoming' ? 'Not yet played' : t.status === 'live' ? 'In progress…' : '—'}</span>`}
-        </div>
-        <div class="t-arrow">View <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 6h7M6 2.5L9.5 6 6 9.5"/></svg></div>
-      </div>
-    </a>
-  `).join('');
+  // Place newIdx into target slot
+  if (slot === 'p1a') matches[mi].p1[0] = newIdx;
+  else if (slot === 'p1b') matches[mi].p1[1] = newIdx;
+  else if (slot === 'p2a') matches[mi].p2[0] = newIdx;
+  else if (slot === 'p2b') matches[mi].p2[1] = newIdx;
 
-  // Update stats (always from full TOURNAMENTS list, not filtered)
-  const total = TOURNAMENTS.length;
-  const totalPlayerSlots = TOURNAMENTS.reduce((sum, t) => sum + (t.players || 0), 0);
-  const totalMatches = TOURNAMENTS.filter(t => t.status !== 'upcoming')
-    .reduce((sum, t) => sum + ((t.roundsDone || 0) * (t.courts || 0)), 0);
-  document.getElementById('statEvents').textContent = total || '—';
-  document.getElementById('statPlayers').textContent = totalPlayerSlots || '—';
-  document.getElementById('statMatches').textContent = totalMatches || '—';
+  // Place old occupant where newIdx came from
+  if (prevByePos >= 0) {
+    byes[prevByePos] = oldIdx;
+  } else if (prevMi >= 0) {
+    if (prevSlot === 'p1a') matches[prevMi].p1[0] = oldIdx;
+    else if (prevSlot === 'p1b') matches[prevMi].p1[1] = oldIdx;
+    else if (prevSlot === 'p2a') matches[prevMi].p2[0] = oldIdx;
+    else if (prevSlot === 'p2b') matches[prevMi].p2[1] = oldIdx;
+  }
+
+  await update(ref(db, `tournaments/${t.id}/state/rounds/${ri}`), { matches, byes });
+  t.state.rounds[ri] = { ...r, matches, byes };
+  renderRoundsTab();
+};
+
+window.toggleRound = (ri) => {
+  const b = document.getElementById(`round-body-${ri}`);
+  if (b) b.classList.toggle('open');
+};
+
+// ===== Round Generation (Mexicano algorithm) =====
+window.generateNextRound = async () => {
+  if (!activeTournament) return;
+  document.getElementById('gen-btn').disabled = true;
+  const t = activeTournament;
+  const { players, state, config } = t;
+  const N = players.length;
+  const { totalRounds, randomRounds, championshipRound, target } = config;
+  const configuredCourts = config.courts || Math.floor(N / 4);
+  const ri = state.current;
+
+  // Check all previous rounds submitted
+  if (ri > 0 && !(state.submitted && state.submitted[ri - 1])) {
+    showToast('Submit previous round scores first', 'err');
+    document.getElementById('gen-btn').disabled = false;
+    return;
+  }
+
+  let round;
+  const isChamp = ri === championshipRound;
+  const fmt = config.format || 'mexicano';
+  const teams = config.teams || null; // [[p1name, p2name], ...]
+
+  // For team formats, convert name-based teams to index-based
+  let teamIndices = null;
+  if (teams && isTeamFormat(fmt)) {
+    teamIndices = teams.map(pair => pair.map(name => players.indexOf(name)).filter(i => i >= 0));
+  }
+
+  if (isChamp && teamIndices) {
+    round = generateTeamChampionship(state, teamIndices);
+  } else if (isChamp) {
+    round = generateChampionship(state, N, players);
+  } else if (fmt === 'team-mexicano' && teamIndices) {
+    round = generateTeamMexicano(state, teamIndices, ri, randomRounds, configuredCourts);
+  } else if (fmt === 'team-americano' && teamIndices) {
+    round = generateTeamAmericano(state, teamIndices, configuredCourts);
+  } else if (fmt === 'americano') {
+    round = generateAmericano(state, N, ri, configuredCourts);
+  } else if (ri < randomRounds) {
+    round = generateRandom(state, N, configuredCourts);
+  } else {
+    round = generateMexicano(state, N, ri, configuredCourts);
+  }
+
+  round.isChamp = isChamp;
+  const newRounds = [...(state.rounds || [])];
+  newRounds[ri] = round;
+  const newSubmitted = [...(state.submitted || [])];
+
+  await update(ref(db, `tournaments/${t.id}/state`), {
+    rounds: newRounds,
+    submitted: newSubmitted,
+    current: ri + 1,
+  });
+  showToast(`Round ${ri + 1} generated`, 'ok');
+};
+
+function generateRandom(state, N, configuredCourts) {
+  const order = shuffle([...Array(N).keys()]);
+  // Pair up for courts, remainder are byes
+  const courts = Math.min(configuredCourts || Math.floor(N / 4), Math.floor(N / 4));
+  const matches = [];
+  for (let c = 0; c < courts; c++) {
+    matches.push({ c, p1: [order[c*4], order[c*4+1]], p2: [order[c*4+2], order[c*4+3]] });
+  }
+  const byes = order.slice(courts * 4);
+  return { matches, byes, scores: [] };
 }
 
-window.filterCards = function(filter, btn) {
-  currentFilter = filter;
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  renderGrid(filter);
+// Americano: partners rotate every round, no pair repeats; ranked by individual pts
+function generateAmericano(state, N, ri, configuredCourts) {
+  const courts = Math.min(configuredCourts || Math.floor(N / 4), Math.floor(N / 4));
+  const byeCount = N - courts * 4;
+
+  // Build history of past partnerships from submitted rounds
+  const partnerHistory = Array.from({ length: N }, () => new Set());
+  (state.rounds || []).forEach((r, rIdx) => {
+    if (!state.submitted?.[rIdx] || !r.matches) return;
+    r.matches.forEach(m => {
+      const [a, b] = m.p1; const [c, d] = m.p2;
+      partnerHistory[a].add(b); partnerHistory[b].add(a);
+      partnerHistory[c].add(d); partnerHistory[d].add(c);
+    });
+  });
+
+  // Rank players by points (for seeding court assignments)
+  const ranked = [...Array(N).keys()].sort((a, b) => state.pts[b] - state.pts[a]);
+
+  // Assign byes to those with most byes already, then lowest pts
+  const byes = [];
+  if (byeCount > 0) {
+    const byeCandidates = [...ranked].sort((a, b) => state.byeCnt[a] - state.byeCnt[b] || state.pts[a] - state.pts[b]);
+    byes.push(...byeCandidates.slice(0, byeCount));
+  }
+  const active = ranked.filter(p => !byes.includes(p)); // 4*courts players
+
+  // Greedy partner assignment: for each court slot, pick best available partner
+  // who hasn't partnered this player before (or least recently if everyone has)
+  const assigned = new Set();
+  const matches = [];
+
+  for (let c = 0; c < courts; c++) {
+    // Pick first unassigned player (highest ranked)
+    const p1 = active.find(p => !assigned.has(p));
+    if (p1 === undefined) break;
+    assigned.add(p1);
+
+    // Best partner: unassigned, not previously paired with p1
+    let p2 = active.find(p => !assigned.has(p) && !partnerHistory[p1].has(p));
+    if (p2 === undefined) p2 = active.find(p => !assigned.has(p)); // fallback
+    assigned.add(p2);
+
+    // Opponents: next two unassigned (prefer those who haven't played this pair)
+    let p3 = active.find(p => !assigned.has(p));
+    assigned.add(p3);
+    let p4 = active.find(p => !assigned.has(p));
+    assigned.add(p4);
+
+    matches.push({ c, p1: [p1, p2], p2: [p3, p4] });
+  }
+
+  return { matches, byes, scores: [] };
+}
+
+function generateMexicano(state, N, ri, configuredCourts) {
+  // Sort by points descending
+  const ranked = [...Array(N).keys()].sort((a, b) => state.pts[b] - state.pts[a] || state.played[a] - state.played[b]);
+  // Assign byes to players with fewest byes, then fewest pts
+  const courts = Math.min(configuredCourts || Math.floor(N / 4), Math.floor(N / 4));
+  const byeCount = N - courts * 4;
+  const byes = [];
+  if (byeCount > 0) {
+    const byeCandidates = [...ranked].sort((a, b) => state.byeCnt[a] - state.byeCnt[b] || state.pts[a] - state.pts[b]);
+    byes.push(...byeCandidates.slice(0, byeCount));
+  }
+  const active = ranked.filter(p => !byes.includes(p));
+  const matches = [];
+  for (let c = 0; c < courts; c++) {
+    // Court c: rank c & c+1 vs rank c+2 & c+3 (within 4-player group)
+    matches.push({ c, p1: [active[c*4], active[c*4+1]], p2: [active[c*4+2], active[c*4+3]] });
+  }
+  return { matches, byes, scores: [] };
+}
+
+function generateChampionship(state, N, players) {
+  const ranked = [...Array(N).keys()].sort((a, b) => state.pts[b] - state.pts[a] || state.wins[b] - state.wins[a]);
+  const matches = [];
+  // Grand Final: rank 0&1 vs rank 2&3
+  matches.push({ c: 0, p1: [ranked[0], ranked[1]], p2: [ranked[2], ranked[3]], label: 'Grand Final' });
+  // Consolation: rank 4&5 vs rank 6&7
+  if (N >= 8) {
+    matches.push({ c: 1, p1: [ranked[4], ranked[5]], p2: [ranked[6], ranked[7]], label: 'Consolation Final' });
+  }
+  const byes = ranked.slice(8);
+  return { matches, byes, scores: [], isChamp: true };
+}
+
+// Team Mexicano: fixed teams, rank by combined pts, pair top vs top (like Mexicano but unit is a team)
+function generateTeamMexicano(state, teams, ri, randomRounds, configuredCourts) {
+  const T = teams.length; // number of teams
+  const courts = Math.min(configuredCourts || Math.floor(T / 2), Math.floor(T / 2));
+  const byeTeamCount = T - courts * 2;
+
+  // Sum pts for each team
+  const teamPts = teams.map(([a, b]) => (state.pts[a] || 0) + (state.pts[b] || 0));
+  const teamByes = teams.map(([a, b]) => (state.byeCnt[a] || 0) + (state.byeCnt[b] || 0));
+
+  // Rank teams
+  let ranked;
+  if (ri < randomRounds) {
+    ranked = shuffle([...Array(T).keys()]);
+  } else {
+    ranked = [...Array(T).keys()].sort((a, b) => teamPts[b] - teamPts[a] || teamByes[a] - teamByes[b]);
+  }
+
+  // Byes: teams with most byes first, then lowest pts
+  const byeTeams = [];
+  if (byeTeamCount > 0) {
+    const cands = [...ranked].sort((a, b) => teamByes[a] - teamByes[b] || teamPts[a] - teamPts[b]);
+    byeTeams.push(...cands.slice(0, byeTeamCount));
+  }
+  const active = ranked.filter(t => !byeTeams.includes(t));
+
+  const matches = [];
+  for (let c = 0; c < courts; c++) {
+    const t1 = active[c * 2];
+    const t2 = active[c * 2 + 1];
+    matches.push({ c, p1: [...teams[t1]], p2: [...teams[t2]], teamIdx: [t1, t2] });
+  }
+
+  // Flatten bye player indices
+  const byes = byeTeams.flatMap(ti => teams[ti]);
+  return { matches, byes, scores: [], byeTeams };
+}
+
+// Team Americano: fixed teams, rotate opponents round-by-round in round-robin style
+function generateTeamAmericano(state, teams, configuredCourts) {
+  const T = teams.length;
+  const courts = Math.min(configuredCourts || Math.floor(T / 2), Math.floor(T / 2));
+  const byeTeamCount = T - courts * 2;
+
+  // Build opponent history — which teams has each team faced
+  const opponentHistory = Array.from({ length: T }, () => new Set());
+  (state.rounds || []).forEach((r, rIdx) => {
+    if (!state.submitted?.[rIdx] || !r.matches) return;
+    r.matches.forEach(m => {
+      const [t1, t2] = m.teamIdx || [];
+      if (t1 !== undefined && t2 !== undefined) {
+        opponentHistory[t1].add(t2);
+        opponentHistory[t2].add(t1);
+      }
+    });
+  });
+
+  // Rank teams by pts for seeding
+  const teamPts = teams.map(([a, b]) => (state.pts[a] || 0) + (state.pts[b] || 0));
+  const teamByeCnt = teams.map(([a, b]) => (state.byeCnt[a] || 0) + (state.byeCnt[b] || 0));
+  const ranked = [...Array(T).keys()].sort((a, b) => teamPts[b] - teamPts[a]);
+
+  // Byes
+  const byeTeams = [];
+  if (byeTeamCount > 0) {
+    const cands = [...ranked].sort((a, b) => teamByeCnt[a] - teamByeCnt[b] || teamPts[a] - teamPts[b]);
+    byeTeams.push(...cands.slice(0, byeTeamCount));
+  }
+  const active = ranked.filter(t => !byeTeams.includes(t));
+
+  const assigned = new Set();
+  const matches = [];
+  for (let c = 0; c < courts; c++) {
+    const t1 = active.find(t => !assigned.has(t));
+    if (t1 === undefined) break;
+    assigned.add(t1);
+    // Prefer opponent not yet faced
+    let t2 = active.find(t => !assigned.has(t) && !opponentHistory[t1].has(t));
+    if (t2 === undefined) t2 = active.find(t => !assigned.has(t));
+    assigned.add(t2);
+    matches.push({ c, p1: [...teams[t1]], p2: [...teams[t2]], teamIdx: [t1, t2] });
+  }
+
+  const byes = byeTeams.flatMap(ti => teams[ti]);
+  return { matches, byes, scores: [], byeTeams };
+}
+
+// Team championship: top 2 teams vs next 2 teams
+function generateTeamChampionship(state, teams) {
+  const T = teams.length;
+  const teamPts = teams.map(([a, b]) => (state.pts[a] || 0) + (state.pts[b] || 0));
+  const teamWins = teams.map(([a, b]) => (state.wins[a] || 0) + (state.wins[b] || 0));
+  const ranked = [...Array(T).keys()].sort((a, b) => teamPts[b] - teamPts[a] || teamWins[b] - teamWins[a]);
+
+  const matches = [];
+  // Grand Final: #1 team vs #2 team
+  matches.push({ c: 0, p1: [...teams[ranked[0]]], p2: [...teams[ranked[1]]], teamIdx: [ranked[0], ranked[1]], label: 'Grand Final' });
+  // Consolation: #3 vs #4
+  if (T >= 4) {
+    matches.push({ c: 1, p1: [...teams[ranked[2]]], p2: [...teams[ranked[3]]], teamIdx: [ranked[2], ranked[3]], label: 'Consolation Final' });
+  }
+  const byes = ranked.slice(4).flatMap(ti => teams[ti]);
+  return { matches, byes, scores: [], isChamp: true };
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ===== Score Edit (unlock a submitted round) =====
+window.editRound = async (ri) => {
+  if (!activeTournament) return;
+  if (!confirm(`Unlock Round ${ri+1} for editing? Scores and standings will be recalculated when you re-submit.`)) return;
+  const t = activeTournament;
+  const { players, state } = t;
+  const r = state.rounds[ri];
+  if (!r || !r.scores) return;
+
+  // Reverse the points/played/wins that were added by this round
+  const newPts    = [...state.pts];
+  const newPlayed = [...state.played];
+  const newWins   = [...state.wins];
+  const newByeCnt = [...state.byeCnt];
+
+  for (let mi = 0; mi < r.matches.length; mi++) {
+    const [sa, sb] = r.scores[mi] || [0, 0];
+    const [p1a, p1b] = r.matches[mi].p1;
+    const [p2a, p2b] = r.matches[mi].p2;
+    newPts[p1a] -= sa; newPts[p1b] -= sa;
+    newPts[p2a] -= sb; newPts[p2b] -= sb;
+    newPlayed[p1a]--; newPlayed[p1b]--;
+    newPlayed[p2a]--; newPlayed[p2b]--;
+    if (sa > sb) { newWins[p1a]--; newWins[p1b]--; }
+    else if (sb > sa) { newWins[p2a]--; newWins[p2b]--; }
+  }
+  for (const bi of (r.byes || [])) { newByeCnt[bi]--; }
+
+  // Clear scores and mark unsubmitted
+  const newRounds = [...state.rounds];
+  newRounds[ri] = { ...r, scores: [] };
+  const newSubmitted = [...(state.submitted || [])];
+  newSubmitted[ri] = false;
+
+  await update(ref(db, `tournaments/${t.id}/state`), {
+    pts: newPts, played: newPlayed, wins: newWins, byeCnt: newByeCnt,
+    rounds: newRounds, submitted: newSubmitted,
+  });
+
+  // Remove DSR writes for this round so they get re-written on re-submit
+  const { remove } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js");
+  for (let mi = 0; mi < r.matches.length; mi++) {
+    await remove(ref(db, `openPlayMatches/${t.id}-r${ri+1}-m${mi+1}`));
+  }
+
+  await saveTournamentMeta(t, newSubmitted);
+  showToast(`Round ${ri + 1} unlocked — update scores and re-submit`, 'ok');
+};
+
+// ===== Score Submission =====
+window.submitRound = async (ri) => {
+  if (!activeTournament) return;
+  const t = activeTournament;
+  const { players, state, config } = t;
+  const { target } = config;
+  const r = state.rounds[ri];
+  if (!r) return;
+
+  const scores = [];
+  for (let mi = 0; mi < r.matches.length; mi++) {
+    const a = parseInt(document.getElementById(`s-${ri}-${mi}-0`)?.value);
+    const b = parseInt(document.getElementById(`s-${ri}-${mi}-1`)?.value);
+    if (isNaN(a) || isNaN(b)) { showToast('Fill in all scores', 'err'); return; }
+    if (a + b !== target) { showToast(`Scores must add to ${target} (got ${a}+${b}=${a+b})`, 'err'); return; }
+    scores.push([a, b]);
+  }
+
+  // Update state
+  const newPts = [...state.pts];
+  const newPlayed = [...state.played];
+  const newWins = [...state.wins];
+  const newByeCnt = [...state.byeCnt];
+
+  for (let mi = 0; mi < r.matches.length; mi++) {
+    const [sa, sb] = scores[mi];
+    const [p1a, p1b] = r.matches[mi].p1;
+    const [p2a, p2b] = r.matches[mi].p2;
+    newPts[p1a] += sa; newPts[p1b] += sa;
+    newPts[p2a] += sb; newPts[p2b] += sb;
+    newPlayed[p1a]++; newPlayed[p1b]++;
+    newPlayed[p2a]++; newPlayed[p2b]++;
+    if (sa > sb) { newWins[p1a]++; newWins[p1b]++; }
+    else if (sb > sa) { newWins[p2a]++; newWins[p2b]++; }
+  }
+  for (const bi of (r.byes || [])) { newByeCnt[bi]++; }
+
+  const newRounds = [...state.rounds];
+  newRounds[ri] = { ...r, scores };
+  const newSubmitted = [...(state.submitted || [])];
+  newSubmitted[ri] = true;
+
+  const updates = {
+    pts: newPts, played: newPlayed, wins: newWins, byeCnt: newByeCnt,
+    rounds: newRounds, submitted: newSubmitted,
+  };
+
+  await update(ref(db, `tournaments/${t.id}/state`), updates);
+
+  // ── DSR integration: write each match to openPlayMatches ──────────────────
+  const tDate = t.config?.date || new Date().toISOString().slice(0,10);
+  for (let mi = 0; mi < r.matches.length; mi++) {
+    const [sa, sb] = scores[mi];
+    const m = r.matches[mi];
+    const teamA = (Array.isArray(m.p1) ? m.p1 : [m.p1[0], m.p1[1]])
+      .map(idx => players[idx]).filter(Boolean);
+    const teamB = (Array.isArray(m.p2) ? m.p2 : [m.p2[0], m.p2[1]])
+      .map(idx => players[idx]).filter(Boolean);
+    if (!teamA.length || !teamB.length) continue;
+    const matchId = `${t.id}-r${ri+1}-m${mi+1}`;
+    const _idOf = nm => Object.keys(members).find(k => String(members[k].name||'').trim().toLowerCase() === String(nm||'').trim().toLowerCase()) || '';
+    await set(ref(db, `openPlayMatches/${matchId}`), {
+      teamA, teamB, teamAIds: teamA.map(_idOf), teamBIds: teamB.map(_idOf), a: sa, b: sb,
+      date:         tDate,
+      source:       'tournament',
+      tournamentId: t.id,
+      round:        ri + 1,
+      note:         `${t.name} · Round ${ri + 1}`,
+    });
+  }
+
+  // ── Update tournaments/_meta for index/members tab ────────────────────────
+  await saveTournamentMeta(t, newSubmitted);
+
+  showToast(`Round ${ri + 1} scores saved!`, 'ok');
+};
+
+// ── Write tournament metadata to _meta node ────────────────────────────────
+async function saveTournamentMeta(t, submitted) {
+  const sub = submitted || t.state?.submitted || [];
+  const roundsDone = sub.filter(Boolean).length;
+  const total = t.config?.totalRounds || 0;
+  const isComplete = roundsDone >= total && total > 0;
+  const status = isComplete ? 'completed' : roundsDone > 0 ? 'live' : 'upcoming';
+
+  // Determine winner and top standings whenever rounds have been played
+  let winner = null;
+  let standings = [];
+  if (roundsDone > 0 && t.players && t.state) {
+    const fmt2 = t.config?.format || 'mexicano';
+    if (isTeamFormat(fmt2) && t.config?.teams) {
+      const teams = t.config.teams.map(pair => pair.map(name => t.players.indexOf(name)).filter(i => i >= 0));
+      const teamRanked = [...Array(teams.length).keys()].sort((a, b) => {
+        const ptsA = teams[a].reduce((s, i) => s + (t.state.pts[i] || 0), 0);
+        const ptsB = teams[b].reduce((s, i) => s + (t.state.pts[i] || 0), 0);
+        return ptsB - ptsA;
+      });
+      winner = teams[teamRanked[0]].map(i => t.players[i]).join(' / ');
+      standings = teamRanked.slice(0, 4).map((ti, pos) => ({
+        pos: pos + 1,
+        name: teams[ti].map(i => t.players[i]).join(' / '),
+        pts: teams[ti].reduce((s, i) => s + (t.state.pts[i] || 0), 0),
+      }));
+    } else {
+      const ranked = [...Array(t.players.length).keys()]
+        .sort((a,b) => (t.state.pts[b]||0) - (t.state.pts[a]||0) || (t.state.wins[b]||0) - (t.state.wins[a]||0));
+      winner = t.players[ranked[0]] || null;
+      standings = ranked.slice(0, 4).map((pi, pos) => ({
+        pos: pos + 1,
+        name: t.players[pi],
+        pts: t.state.pts[pi] || 0,
+      }));
+    }
+  }
+
+  const sport = t.config?.sport || 'padel';
+  const fmt = t.config?.format || 'mexicano';
+  const formatLabel =
+    fmt === 'mexicano'      ? 'Hybrid Mexicano' :
+    fmt === 'team-mexicano' ? 'Team Mexicano' :
+    fmt === 'americano'     ? 'Americano' :
+    fmt === 'team-americano'? 'Team Americano' :
+    fmt === 'round-robin'   ? 'Round Robin' :
+    fmt === 'knockout'      ? 'Knockout' : fmt;
+
+  const courts = t.config?.courts || (t.players ? Math.floor(t.players.length / 4) : 0);
+
+  await set(ref(db, `tournaments/_meta/${t.id}`), {
+    key:        t.id,
+    name:       t.name,
+    format:     formatLabel,
+    sport,
+    date:       t.config?.date || '',
+    time:       [t.config?.startTime, t.config?.endTime].filter(Boolean).join(' – '),
+    players:    (t.players || []).length,
+    courts,
+    rounds:     total,
+    roundsDone,
+    status,
+    winner,
+    standings,
+    updatedAt:  Date.now(),
+  });
+}
+
+// ===== Edit Settings =====
+window.toggleEditSettings = () => {
+  const panel = document.getElementById('edit-settings-panel');
+  if (panel) panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+};
+
+window.saveEditedSettings = async () => {
+  const t = activeTournament;
+  if (!t) return;
+  const msg = document.getElementById('edit-settings-msg');
+  msg.textContent = '';
+
+  const mexRounds = parseInt(document.getElementById('edit-rounds').value);
+  const N = t.players?.length || 0;
+  const maxCourts = N > 0 ? Math.floor(N / 4) : 10;
+  const editedCourts = Math.min(parseInt(document.getElementById('edit-courts').value) || maxCourts, maxCourts);
+  const timesRaw = document.getElementById('edit-times').value.trim();
+  const times = timesRaw ? timesRaw.split('\n').map(s => s.trim()).filter(Boolean) : [];
+  const startTime = document.getElementById('edit-start-time').value || null;
+  const endTime = document.getElementById('edit-end-time').value || null;
+  const scoringType = document.querySelector('input[name="edit-scoring-type"]:checked')?.value || 'points';
+  const fmt = t.config?.format || 'mexicano';
+
+  if (!mexRounds || mexRounds < 2) { msg.style.color='var(--danger)'; msg.textContent = 'Total rounds must be at least 2.'; return; }
+
+  // Points or sets target
+  let target = t.config.target;
+  let setFormat = t.config.setFormat;
+  if (scoringType === 'points') {
+    const editTargetInput = document.getElementById('edit-target-hidden');
+    const tVal = editTargetInput ? parseInt(editTargetInput.value) : NaN;
+    if (!tVal || tVal < 10) { msg.style.color='var(--danger)'; msg.textContent = 'Points target must be at least 10.'; return; }
+    target = tVal;
+    setFormat = null;
+  } else {
+    setFormat = document.getElementById('edit-set-format')?.value || 'best-of-3';
+    target = null;
+  }
+
+  // Random rounds (Mexicano formats only)
+  let randomRounds = t.config.randomRounds;
+  if (isMexicanoFormat(fmt)) {
+    randomRounds = parseInt(document.getElementById('edit-random').value);
+    if (!randomRounds || randomRounds < 1) { msg.style.color='var(--danger)'; msg.textContent = 'Random rounds must be at least 1.'; return; }
+    if (randomRounds >= mexRounds) { msg.style.color='var(--danger)'; msg.textContent = 'Random rounds must be less than total rounds.'; return; }
+  }
+
+  const totalRounds = mexRounds + 1; // +1 for championship
+  const mexicanoEnd = mexRounds - 2;
+  const championshipRound = mexRounds;
+
+  const newConfig = {
+    ...t.config,
+    totalRounds,
+    randomRounds,
+    mexicanoEnd,
+    championshipRound,
+    target,
+    scoringType,
+    setFormat,
+    times,
+    startTime,
+    endTime,
+    courts: editedCourts,
+    constraints: editConstraints
+  };
+
+  try {
+    await update(ref(db, `tournaments/${t.id}`), { config: newConfig });
+    msg.style.color = 'var(--success)';
+    msg.textContent = '✓ Settings saved — takes effect from next round generated.';
+    setTimeout(() => { msg.textContent = ''; }, 4000);
+  } catch (e) {
+    msg.style.color = 'var(--danger)';
+    msg.textContent = 'Save failed: ' + e.message;
+  }
+};
+
+// ===== Standings =====
+window.renderStandings = () => {
+  if (!activeTournament) {
+    document.getElementById('standings-tbody').innerHTML = '<tr><td colspan="6" style="color:var(--muted);padding:20px">No active tournament</td></tr>';
+    return;
+  }
+  const { players, state, config } = activeTournament;
+  const fmt = config?.format || 'mexicano';
+
+  if (isTeamFormat(fmt) && config?.teams) {
+    // Show team standings
+    const teams = config.teams.map(pair => pair.map(name => players.indexOf(name)).filter(i => i >= 0));
+    const teamRanked = [...Array(teams.length).keys()].sort((a, b) => {
+      const ptsA = teams[a].reduce((s, i) => s + (state.pts[i] || 0), 0);
+      const ptsB = teams[b].reduce((s, i) => s + (state.pts[i] || 0), 0);
+      const winsA = teams[a].reduce((s, i) => s + (state.wins[i] || 0), 0);
+      const winsB = teams[b].reduce((s, i) => s + (state.wins[i] || 0), 0);
+      return ptsB - ptsA || winsB - winsA;
+    });
+    document.getElementById('standings-tbody').innerHTML = teamRanked.map((ti, pos) => {
+      const [i1, i2] = teams[ti];
+      const pts = (state.pts[i1] || 0) + (state.pts[i2] || 0);
+      const played = state.played[i1] || 0;
+      const wins = (state.wins[i1] || 0) + (state.wins[i2] || 0);
+      const byeC = (state.byeCnt[i1] || 0) + (state.byeCnt[i2] || 0);
+      return `<tr>
+        <td class="pos">${pos + 1}</td>
+        <td><strong>${players[i1]}</strong> / ${players[i2]}</td>
+        <td class="pts-cell">${pts}</td>
+        <td>${played}</td>
+        <td>${wins}</td>
+        <td>${byeC}</td>
+      </tr>`;
+    }).join('');
+  } else {
+    const ranked = [...Array(players.length).keys()]
+      .sort((a, b) => state.pts[b] - state.pts[a] || state.wins[b] - state.wins[a]);
+    document.getElementById('standings-tbody').innerHTML = ranked.map((pi, pos) =>
+      `<tr>
+        <td class="pos">${pos + 1}</td>
+        <td>${players[pi]}</td>
+        <td class="pts-cell">${state.pts[pi]}</td>
+        <td>${state.played[pi]}</td>
+        <td>${state.wins[pi]}</td>
+        <td>${state.byeCnt[pi]}</td>
+      </tr>`
+    ).join('');
+  }
+};
+
+// ===== Performance Tab =====
+const PERF_COLORS = ['#3A8FFF','#FF4D6D','#7DC515','#FF9F1C','#A78BFA','#22D3EE','#F472B6','#34D399','#FB923C','#818CF8'];
+let perfMode = 'rank'; // 'rank' or 'pts'
+
+window.setPerfMode = (mode) => {
+  perfMode = mode;
+  document.getElementById('perf-btn-rank').className = 'btn btn-sm ' + (mode==='rank' ? 'btn-primary' : 'btn-secondary');
+  document.getElementById('perf-btn-pts').className  = 'btn btn-sm ' + (mode==='pts'  ? 'btn-primary' : 'btn-secondary');
+  renderPerformanceChart();
+};
+
+window.renderPerformance = () => {
+  if (!activeTournament) {
+    document.getElementById('perf-no-tournament').style.display = '';
+    document.getElementById('perf-content').style.display = 'none';
+    return;
+  }
+  document.getElementById('perf-no-tournament').style.display = 'none';
+  document.getElementById('perf-content').style.display = '';
+
+  // Populate player dropdown
+  const sel = document.getElementById('spotlight-player');
+  const cur = sel.value;
+  sel.innerHTML = activeTournament.players.map((name, i) =>
+    `<option value="${i}" ${i == cur ? 'selected' : ''}>${name}</option>`).join('');
+  if (!cur) sel.value = '0';
+
+  renderPerformanceChart();
+  renderSpotlight();
+};
+
+window.renderPerformanceChart = () => {
+  const t = activeTournament;
+  if (!t) return;
+  const { players, state } = t;
+  const N = players.length;
+  const canvas = document.getElementById('perf-chart');
+  if (!canvas) return;
+
+  // Build round-by-round cumulative pts per player
+  const submittedRounds = (state.rounds || []).filter((r, ri) => r && state.submitted?.[ri]);
+  const numRounds = submittedRounds.length;
+
+  // cumPts[player][round] — round 0 = start (all 0), round k = after round k
+  const cumPts = Array.from({length: N}, () => [0]);
+  submittedRounds.forEach((r, ri) => {
+    const prev = cumPts.map(p => p[p.length - 1]);
+    r.matches?.forEach(m => {
+      const sc = r.scores?.[ri] ?? r.scores?.[submittedRounds.indexOf(r)];
+      // scores are stored in round.scores array indexed by match index
+    });
+    // Recalculate per-round pts delta from scores
+    const delta = new Array(N).fill(0);
+    if (r.matches && r.scores) {
+      r.matches.forEach((m, mi) => {
+        const [sa, sb] = r.scores[mi] || [0, 0];
+        [m.p1[0], m.p1[1]].forEach(p => { if (p != null) delta[p] += sa; });
+        [m.p2[0], m.p2[1]].forEach(p => { if (p != null) delta[p] += sb; });
+      });
+    }
+    cumPts.forEach((arr, pi) => arr.push(prev[pi] + delta[pi]));
+  });
+
+  // Rank at each checkpoint (0 = start, 1..n = after round n)
+  const numCols = numRounds + 1;
+  const rankAt = Array.from({length: N}, () => new Array(numCols));
+  for (let col = 0; col < numCols; col++) {
+    const sorted = [...Array(N).keys()].sort((a, b) => cumPts[b][col] - cumPts[a][col] || a - b);
+    sorted.forEach((pi, rank) => { rankAt[pi][col] = rank + 1; });
+  }
+
+  const data = perfMode === 'rank' ? rankAt : cumPts;
+
+  // Canvas sizing
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.min(canvas.parentElement.clientWidth || 600, 700);
+  const H = 260;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const PAD = { top: 20, right: 20, bottom: 32, left: 36 };
+  const cw = W - PAD.left - PAD.right;
+  const ch = H - PAD.top - PAD.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (numRounds < 1) {
+    ctx.fillStyle = '#8C8B85';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Submit at least one round to see the chart', W / 2, H / 2);
+    return;
+  }
+
+  // Y range
+  const allVals = data.flat();
+  let yMin = Math.min(...allVals), yMax = Math.max(...allVals);
+  if (perfMode === 'rank') { yMin = 1; yMax = N; }
+  else { yMin = 0; }
+  const yRange = yMax - yMin || 1;
+
+  const xPos = col => PAD.left + (col / (numCols - 1)) * cw;
+  const yPos = val => PAD.top + (perfMode === 'rank'
+    ? ((val - 1) / (N - 1 || 1)) * ch
+    : (1 - (val - yMin) / yRange) * ch);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  const gridLines = perfMode === 'rank' ? Math.min(N, 8) : 4;
+  for (let g = 0; g <= gridLines; g++) {
+    const y = PAD.top + (g / gridLines) * ch;
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + cw, y); ctx.stroke();
+  }
+
+  // X axis labels (R0, R1, ...)
+  ctx.fillStyle = '#8C8B85';
+  ctx.font = `${Math.max(10, Math.min(12, cw / (numCols * 2)))}px sans-serif`;
+  ctx.textAlign = 'center';
+  for (let col = 0; col < numCols; col++) {
+    ctx.fillText(`R${col}`, xPos(col), H - PAD.bottom + 16);
+  }
+
+  // Y axis labels
+  ctx.textAlign = 'right';
+  if (perfMode === 'rank') {
+    [1, Math.ceil(N/2), N].forEach(v => {
+      ctx.fillText(v, PAD.left - 6, yPos(v) + 4);
+    });
+  } else {
+    for (let g = 0; g <= 4; g++) {
+      const v = Math.round(yMin + (g / 4) * yRange);
+      ctx.fillText(v, PAD.left - 6, PAD.top + ((4-g)/4)*ch + 4);
+    }
+  }
+
+  // Draw lines
+  players.forEach((name, pi) => {
+    const color = PERF_COLORS[pi % PERF_COLORS.length];
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let col = 0; col < numCols; col++) {
+      const x = xPos(col), y = yPos(data[pi][col]);
+      col === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // Dots
+    ctx.fillStyle = color;
+    for (let col = 0; col < numCols; col++) {
+      ctx.beginPath();
+      ctx.arc(xPos(col), yPos(data[pi][col]), 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  // Legend
+  document.getElementById('perf-legend').innerHTML = players.map((name, pi) =>
+    `<div style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;padding:3px 8px;border-radius:12px;border:1px solid ${PERF_COLORS[pi % PERF_COLORS.length]}40">
+      <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${PERF_COLORS[pi % PERF_COLORS.length]}"></span>
+      <span style="color:var(--fg)">${name}</span>
+    </div>`).join('');
+};
+
+window.renderSpotlight = () => {
+  const t = activeTournament;
+  if (!t) return;
+  const { players, state } = t;
+  const pi = parseInt(document.getElementById('spotlight-player').value);
+  const name = players[pi];
+
+  // W / T / L — scan all submitted rounds
+  let wins = 0, ties = 0, losses = 0, ptsFor = 0, ptsAgainst = 0, matchCount = 0;
+  const oppFaceOff = {}; // opponent index -> { wins, losses, ties }
+
+  (state.rounds || []).forEach((r, ri) => {
+    if (!r || !state.submitted?.[ri] || !r.matches) return;
+    r.matches.forEach((m, mi) => {
+      const inP1 = m.p1.includes(pi);
+      const inP2 = m.p2.includes(pi);
+      if (!inP1 && !inP2) return;
+      const [sa, sb] = r.scores?.[mi] || [0, 0];
+      const myScore = inP1 ? sa : sb;
+      const oppScore = inP1 ? sb : sa;
+      ptsFor += myScore; ptsAgainst += oppScore; matchCount++;
+      if (myScore > oppScore) wins++;
+      else if (myScore === oppScore) ties++;
+      else losses++;
+      // Track opponents
+      const opps = inP1 ? m.p2 : m.p1;
+      opps.forEach(oi => {
+        if (!oppFaceOff[oi]) oppFaceOff[oi] = { w: 0, l: 0, t: 0 };
+        if (myScore > oppScore) oppFaceOff[oi].w++;
+        else if (myScore < oppScore) oppFaceOff[oi].l++;
+        else oppFaceOff[oi].t++;
+      });
+    });
+  });
+
+  // Toughest opponent = most losses against a single player
+  let toughestOpp = null, toughestLosses = 0;
+  Object.entries(oppFaceOff).forEach(([oi, rec]) => {
+    if (rec.l > toughestLosses || (rec.l === toughestLosses && rec.l > 0 && !toughestOpp)) {
+      toughestLosses = rec.l; toughestOpp = players[parseInt(oi)];
+    }
+  });
+
+  const totalPts = state.pts[pi] || 0;
+  const avgScored = matchCount > 0 ? (ptsFor / matchCount).toFixed(1) : '—';
+  const ptsDiff = ptsFor - ptsAgainst;
+  const ptsDiffStr = ptsDiff > 0 ? `+${ptsDiff}` : `${ptsDiff}`;
+
+  // Rank
+  const ranked = [...Array(players.length).keys()]
+    .sort((a, b) => (state.pts[b]||0) - (state.pts[a]||0) || (state.wins[b]||0) - (state.wins[a]||0));
+  const rank = ranked.indexOf(pi) + 1;
+
+  document.getElementById('spotlight-content').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+      <div style="background:var(--card);border-radius:10px;padding:14px">
+        <div style="font-size:1.4rem;font-weight:800;color:var(--fg)">${wins}-${ties}-${losses}</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">W–T–L</div>
+      </div>
+      <div style="background:var(--card);border-radius:10px;padding:14px">
+        <div style="font-size:1.4rem;font-weight:800;color:${ptsDiff>=0?'#7DC515':'#FF4D6D'}">${ptsDiffStr}</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Point difference</div>
+      </div>
+      <div style="background:var(--card);border-radius:10px;padding:14px">
+        <div style="font-size:1.4rem;font-weight:800;color:var(--fg)">${avgScored}</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Average scored</div>
+      </div>
+      <div style="background:var(--card);border-radius:10px;padding:14px">
+        <div style="font-size:1.4rem;font-weight:800;color:var(--accent)">${totalPts}</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Total points</div>
+      </div>
+    </div>
+    ${toughestOpp ? `
+    <div style="background:var(--card);border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-weight:700;color:var(--fg)">${toughestOpp} <span style="font-size:0.72rem;color:var(--muted)">ⓘ</span></div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Toughest opponent</div>
+      </div>
+      <div style="font-size:0.78rem;color:var(--muted)">${toughestLosses} loss${toughestLosses!==1?'es':''} against</div>
+    </div>` : ''}
+    <div style="margin-top:12px;display:flex;align-items:center;gap:8px">
+      <span style="font-size:0.75rem;color:var(--muted)">Current rank:</span>
+      <span style="font-weight:800;color:#3A8FFF;font-size:1rem">#${rank}</span>
+    </div>`;
+};
+
+// ===== Cancel last unsubmitted round =====
+window.cancelLastRound = async () => {
+  const t = activeTournament;
+  if (!t) return;
+  const { id, state } = t;
+  const ri = (state.current || 0) - 1;
+  if (ri < 0) return;
+  if (state.submitted && state.submitted[ri]) { showToast('Round already submitted — cannot cancel', 'err'); return; }
+  if (!confirm(`Cancel Round ${ri + 1}? This will remove it so you can regenerate or close the tournament.`)) return;
+  // Remove round from Firebase and decrement current
+  const rounds = [...(state.rounds || [])];
+  rounds[ri] = null;
+  const submitted = [...(state.submitted || [])];
+  submitted[ri] = false;
+  await update(ref(db, `tournaments/${id}/state`), { rounds, submitted, current: ri });
+  showToast(`Round ${ri + 1} cancelled`, 'ok');
+};
+
+// ===== Close tournament early =====
+window.closeTournamentEarly = async () => {
+  const t = activeTournament;
+  if (!t) return;
+  const submittedCount = (t.state?.submitted || []).filter(Boolean).length;
+  if (!confirm(`Close the tournament now and declare a winner based on standings after Round ${submittedCount}?`)) return;
+  const { id } = t;
+  // Save final standings/winner then archive; force status=completed in _meta
+  await saveTournamentMeta(t, t.state?.submitted);
+  await update(ref(db, `tournaments/_meta/${id}`), { status: 'completed' });
+  await update(ref(db, `tournaments/${id}`), {
+    status: 'archived',
+    archivedAt: new Date().toISOString(),
+    closedEarlyAfterRound: submittedCount,
+  });
+  if (activeListener) off(activeListener);
+  activeTournament = null;
+  renderDashboard();
+  renderRoundsTab();
+  renderStandings();
+  renderPerformance();
+  showToast(`Tournament closed after Round ${submittedCount} — winner declared from standings`, 'ok');
+};
+
+// ===== Archive =====
+window.archiveTournament = async () => {
+  if (!activeTournament) return;
+  if (!confirm('Archive this tournament? It will move to archive and you can start a new one.')) return;
+  const { id } = activeTournament;
+  await update(ref(db, `tournaments/${id}`), { status: 'archived', archivedAt: new Date().toISOString() });
+
+  // Mark as completed in _meta
+  await saveTournamentMeta(activeTournament, activeTournament.state?.submitted);
+
+  if (activeListener) off(activeListener);
+  activeTournament = null;
+  renderDashboard();
+  renderRoundsTab();
+  renderStandings();
+  renderPerformance();
+  showToast('Tournament archived', 'ok');
+};
+
+// ===== Tab navigation =====
+window.showTab = (name) => {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  event.target?.classList.add('active');
+  document.getElementById(`tab-${name}`).classList.add('active');
+  if (name === 'performance') renderPerformance();
+};
+
+// ===== Toast =====
+window.showToast = (msg, type='ok', dur=2500) => {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), dur);
 };
 </script>
 </body>
