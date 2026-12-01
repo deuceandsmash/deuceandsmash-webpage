@@ -560,7 +560,12 @@ function calc(e) {
     }
     credit += left;
   }
-  for (const x of per) x.balance = x.charge - x.paid;
+  for (const x of per) x.covered = 0;
+  // Players often settle among themselves: anything paid beyond someone's own tab covers the others (court first, then items)
+  if (credit > 0.5) for (const bucket of ['c', 'i']) { let guard = 0;
+    while (credit > 0.5 && guard++ < 50) { const open = per.filter(x => rem[x.key][bucket] > 0.5); if (!open.length) break; const each = credit / open.length;
+      for (const x of open) { const t = Math.min(each, rem[x.key][bucket]); rem[x.key][bucket] -= t; x.covered += t; credit -= t; } } }
+  for (const x of per) x.balance = x.charge - x.paid - x.covered;
   return { cc, auto, court, share, perPerson, ex, extras, fills, fillLoss, fillByOverride, courtDue, bill, due, paid, remaining: due - paid, expected, nC, isEv, per, byMethod, sharedCost, credit };
 }
 
@@ -790,9 +795,10 @@ function renderTabs() {
         ...its.map(([k, q]) => { const it = itemOf(k, d); return `<div class="bl"><span>${q} × ${esc(it.label)}</span><b>${inr((it.price || 0) * q)}</b></div>`; }),
         p.shared ? `<div class="bl"><span>Share of shared items</span><b>${inr(p.shared)}</b></div>` : '',
         `<div class="bl sum"><span>Total</span><b>${inr(p.charge)}</b></div>`,
-        p.paid ? `<div class="bl paid"><span>Paid</span><b>−${inr(p.paid)}</b></div>` : ''].join('');
+        p.paid ? `<div class="bl paid"><span>Paid</span><b>−${inr(p.paid)}</b></div>` : '',
+        p.covered > 0.5 ? `<div class="bl paid"><span>Covered by the group</span><b>−${inr(p.covered)}</b></div>` : ''].join('');
       return `<div class="prow"><button class="nm" data-openp="${esc(x.id)}" data-p="${esc(p.key)}" title="Open ${esc(p.name)}'s tab">${esc(p.name)}<small>${its.length ? its.reduce((a, [, q]) => a + q, 0) + ' item' + (its.reduce((a, [, q]) => a + q, 0) > 1 ? 's' : '') : 'No items yet'} · tap to open</small></button>
-        <div class="bal ${p.balance > 0.5 ? 'owe' : 'zero'}">${p.balance > 0.5 ? inr(p.balance) : 'Paid ✓'}</div>
+        <div class="bal ${p.balance > 0.5 ? 'owe' : 'zero'}">${p.balance > 0.5 ? inr(p.balance) : p.covered > 0.5 ? 'Covered ✓' : 'Paid ✓'}</div>
         <div class="acts"><button class="btn btn-sm" data-qadd="${esc(x.id)}" data-p="${esc(p.key)}">+ Items</button><button class="btn btn-sm" data-qpay="${esc(x.id)}" data-p="${esc(p.key)}" ${p.balance > 0.5 ? '' : 'disabled'}>Pay</button></div>
         <div class="brk">${lines}</div></div>`;
     }).join('') || `<div class="msg warn" style="margin:0">No players added yet. Open the booking to add who's playing.</div>`;
@@ -877,10 +883,15 @@ function tabRow(e, owner, name) {
       ${EDIT_LOCK ? '' : `<span class="qs"><button data-sub="${k}" data-o="${esc(owner)}" aria-label="Remove one">−</button><b>${q}</b><button data-plus="${k}" data-o="${esc(owner)}" aria-label="Add one">+</button></span>`}
       <span class="amt">${inr((it.price || 0) * q)}</span>${EDIT_LOCK ? '' : `<button class="clr" data-clr="${k}" data-o="${esc(owner)}" aria-label="Remove ${esc(it.label)}">✕</button>`}</div>`; }).join('')}</div>`;
 }
+// Same amount, method and players within 10 minutes of an earlier payment — usually a double tap
+function dupPay(pays, i) {
+  const p = pays[i], t = Date.parse(p.at || '') || 0, who = (p.payers || []).slice().sort().join(',');
+  return pays.some((q, j) => j < i && +q.amount === +p.amount && q.method === p.method && (q.payers || []).slice().sort().join(',') === who && Math.abs((Date.parse(q.at || '') || 0) - t) < 600000);
+}
 function balanceTable(e, c, withButtons = true) {
   if (!c.per.length) return `<div class="msg info">Add players to keep a tab for each of them. Until then, payments count against the whole booking.</div>`;
   return `<table class="tbl"><thead><tr><th>Player</th><th>Court</th><th>Items</th><th>Paid</th><th>Balance</th>${withButtons ? '<th></th>' : ''}</tr></thead><tbody>
-    ${c.per.map(p => `<tr><td>${esc(p.name)}</td><td>${inr(p.court)}</td><td>${inr(p.own + p.shared)}</td><td>${inr(p.paid)}</td><td class="${p.balance > 0.5 ? 'owe' : 'zero'}">${p.balance > 0.5 ? inr(p.balance) : '✓'}</td>
+    ${c.per.map(p => `<tr><td>${esc(p.name)}</td><td>${inr(p.court)}</td><td>${inr(p.own + p.shared)}</td><td>${inr(p.paid)}</td><td class="${p.balance > 0.5 ? 'owe' : 'zero'}">${p.balance > 0.5 ? inr(p.balance) : p.covered > 0.5 ? `✓ <span class="sub">${inr(p.covered)} covered by group</span>` : '✓'}</td>
       ${withButtons ? `<td>${EDIT_LOCK || p.balance <= 0.5 ? '' : `<button class="btn btn-sm" data-payfor="${esc(p.key)}">Pay</button>`}</td>` : ''}</tr>`).join('')}</tbody></table>`;
 }
 function payForm(e, c, quick) {
@@ -982,7 +993,7 @@ function renderEditor() {
     ${e._pay ? payForm(e, c, false) : (EDIT_LOCK ? '' : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <button class="btn btn-sm" data-payfor="*">${P.length > 1 ? 'Pay for everyone' : 'Take payment'}</button>
       ${(CFG.sources[e.source] || {}).aggregator ? `<button class="btn btn-sm" data-act="prepaid">Court prepaid on ${esc(CFG.sources[e.source].label)}</button>` : ''}</div>`)}
-    ${(e.pays || []).length ? `<div class="paylist">${e.pays.map((p, i) => `<div class="p"><b>${inr(p.amount)}</b><span>${esc(methodLabel(p.method))}</span><span>${p.payers && p.payers.length ? 'for ' + esc(p.payers.map(k => (e.players.find(x => x.key === k) || { name: '?' }).name).join(', ')) : 'whole booking'}</span>
+    ${(e.pays || []).length ? `<div class="paylist">${e.pays.map((p, i) => `<div class="p"><b>${inr(p.amount)}</b>${dupPay(e.pays, i) ? '<span class="chip warn">Entered twice?</span>' : ''}<span>${esc(methodLabel(p.method))}</span><span>${p.payers && p.payers.length ? 'for ' + esc(p.payers.map(k => (e.players.find(x => x.key === k) || { name: '?' }).name).join(', ')) : 'whole booking'}</span>
       <span class="sub">${p.at ? new Date(p.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : 'now'}</span><div style="flex:1"></div>${EDIT_LOCK ? '' : `<button class="btn btn-sm btn-danger" data-rmpay="${i}">Remove</button>`}</div>`).join('')}</div>` : ''}</div>`;
 
   h += `<div class="sec"><h4>Status</h4><div class="chips-pick">${STATUSES.map(([k, l]) => `<button class="pick ${e.status === k ? 'on' : ''}" data-status="${k}" ${dis}>${l}</button>`).join('')}</div>
