@@ -307,17 +307,23 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
   .foot-in .tot{width:100%;justify-content:space-between}
   .foot-in .fsp{display:none}
   .foot-in .btn{flex:1}
-  .msg.dupe{margin:10px 0 4px}
-.acc{display:inline-block;margin-left:8px;font-family:var(--ui);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:middle}
-.acc.cr{background:rgba(12,163,12,.16);color:#7fe07f}.acc.ow{background:rgba(235,104,52,.18);color:#ffb08a}
-.accts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.accts .btn{font-size:12px;padding:4px 10px;height:auto;min-height:30px}
-  .dupe-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-  .btn-del{min-width:40px;padding-left:10px;padding-right:10px}
   #saveErr{width:100%;max-width:none!important;order:-1}
   .tabs-grid{grid-template-columns:1fr}
   .thumbs{grid-template-columns:repeat(3,1fr)}
   .owners{top:52px}
 }
+/* booking duplicates, member accounts */
+.msg.dupe{margin:10px 0 4px}
+.acc{display:inline-block;margin-left:8px;font-family:var(--ui);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:middle}
+.acc.cr{background:rgba(12,163,12,.16);color:#7fe07f}.acc.ow{background:rgba(235,104,52,.18);color:#ffb08a}
+.extra{margin:12px 0;padding:12px 14px;border:1px solid rgba(12,163,12,.45);border-radius:14px;background:rgba(12,163,12,.06)}
+.extra-h{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.extra-h b{font-size:16px;color:#7fe07f}
+.extra-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.extra-r{display:flex;align-items:center;gap:8px;font-family:var(--ui);font-size:14px}.extra-r span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.extra .extra-r input{width:96px;flex:none;padding:6px 8px;font-size:15px}
+.accts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.accts .btn{font-size:12px;padding:4px 10px;height:auto;min-height:30px}
+.dupe-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn-del{min-width:40px;padding-left:10px;padding-right:10px}
 </style>
 </head>
 <body>
@@ -571,7 +577,7 @@ function calc(e) {
   }
   for (const x of per) x.covered = 0;
   // Players often settle among themselves: anything paid beyond someone's own tab covers the others (court first, then items)
-  if (credit > 0.5) for (const bucket of ['c', 'i']) { let guard = 0;
+  if (credit > 0.5) for (const bucket of ['c', 'i', 'k']) { let guard = 0;
     while (credit > 0.5 && guard++ < 50) { const open = per.filter(x => rem[x.key][bucket] > 0.5); if (!open.length) break; const each = credit / open.length;
       for (const x of open) { const t = Math.min(each, rem[x.key][bucket]); rem[x.key][bucket] -= t; x.covered += t; credit -= t; } } }
   for (const x of per) { const open = Math.max(0, x.charge - x.paid - x.covered); x.carried = Math.min(av(x.key, 'owed'), Math.round(open)); x.balance = x.charge - x.paid - x.covered - x.carried; }
@@ -913,11 +919,19 @@ function acctActions(e, p) {
   if (p.balance > 0.5 && creditLeft > 0.5) b.push(`<button class="btn btn-sm" data-acc="use" data-k="${esc(p.key)}">Pay ${inr(Math.min(creditLeft, p.balance))} from credit</button>`);
   if (before < -0.5 && !p.prev) b.push(`<button class="btn btn-sm" data-acc="prev" data-k="${esc(p.key)}">Add earlier dues ${inr(-before)}</button>`);
   if (p.prev) b.push(`<button class="btn btn-sm btn-ghost" data-acc="unprev" data-k="${esc(p.key)}">✕ Earlier dues ${inr(p.prev)}</button>`);
-  if (p.excess > 0.5) b.push(`<button class="btn btn-sm" data-acc="keep" data-k="${esc(p.key)}">Keep ${inr(p.excess)} as credit</button>`);
   if (p.keep) b.push(`<button class="btn btn-sm btn-ghost" data-acc="unkeep" data-k="${esc(p.key)}">✕ Credit kept ${inr(p.keep)}</button>`);
   if (p.balance > 0.5 && !p.carried) b.push(`<button class="btn btn-sm" data-acc="carry" data-k="${esc(p.key)}">Carry ${inr(p.balance)} to next visit</button>`);
   if (p.carried) b.push(`<button class="btn btn-sm btn-ghost" data-acc="uncarry" data-k="${esc(p.key)}">✕ Carried ${inr(p.carried)}</button>`);
   return b.length ? `<div class="accts">${b.join('')}</div>` : '';
+}
+// Extra paid by the group (e.g. one member paid the lot and rounded up): split it as credit across members who played
+function extraPanel(e, c) {
+  const mem = c.per.filter(x => x.id), unassigned = Math.max(0, Math.round(-c.remaining)), assignable = unassigned + c.creditKept;
+  if (assignable < 1 || !mem.length) return '';
+  return `<div class="extra"><div class="extra-h"><b>Extra paid ${inr(assignable)}</b><span class="sub">${unassigned >= 1 ? `${inr(unassigned)} not assigned yet. ` : 'All assigned. '}Keep it as credit for members who played — all with one, or split between them.</span></div>
+    <div class="extra-rows">${mem.map(x => `<label class="extra-r"><span>${esc(x.name)}</span><input type="number" inputmode="numeric" min="0" step="1" data-keepamt="${esc(x.key)}" value="${x.keep || ''}" placeholder="0" ${EDIT_LOCK ? 'disabled' : ''}>
+      ${EDIT_LOCK ? '' : `<button class="btn btn-sm btn-ghost" data-keepall="${esc(x.key)}" title="Give all the extra to ${esc(x.name)}">All</button>`}</label>`).join('')}</div>
+    ${EDIT_LOCK ? '' : `<div class="accts"><button class="btn btn-sm" data-act="keepsplit">Split evenly</button>${c.creditKept ? '<button class="btn btn-sm btn-ghost" data-act="keepclear">Clear</button>' : ''}</div>`}</div>`;
 }
 function balanceTable(e, c, withButtons = true) {
   if (!c.per.length) return `<div class="msg info">Add players to keep a tab for each of them. Until then, payments count against the whole booking.</div>`;
@@ -1021,7 +1035,7 @@ function renderEditor() {
 
   // Payment: each player's tab and the payments taken so far
   h += `<div class="sec"><h4>Payment <small>take payment per player as they leave, or all at once</small></h4>
-    <div id="balWrap">${balanceTable(e, c, true)}</div>
+    <div id="balWrap">${balanceTable(e, c, true)}${extraPanel(e, c)}</div>
     ${e._pay ? payForm(e, c, false) : (EDIT_LOCK ? '' : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <button class="btn btn-sm" data-payfor="*">${P.length > 1 ? 'Pay for everyone' : 'Take payment'}</button>
       ${(CFG.sources[e.source] || {}).aggregator ? `<button class="btn btn-sm" data-act="prepaid">Court prepaid on ${esc(CFG.sources[e.source].label)}</button>` : ''}</div>`)}
@@ -1053,7 +1067,7 @@ function refresh() {
     ${c.creditKept ? `<div class="ln"><span>Extra paid, kept as member credit</span><b>+${inr(c.creditKept)}</b></div>` : ''}
     ${c.owedOut ? `<div class="ln minus"><span>Carried to member accounts</span><b>−${inr(c.owedOut)}</b></div>` : ''}
     ${c.prevIn || c.creditKept || c.owedOut ? `<div class="ln total"><span>To collect today</span><b>${inr(c.due + c.prevIn + c.creditKept - c.owedOut)}</b></div>` : ''}`;
-  const bw = $('#balWrap'); if (bw) bw.innerHTML = balanceTable(E, c, true);
+  const bw = $('#balWrap'); if (bw) bw.innerHTML = balanceTable(E, c, true) + extraPanel(E, c);
   const rem = c.remaining, cls = Math.abs(rem) < 1 ? 'zero' : rem < 0 ? 'over' : '';
   const t = $('#tot');
   if (t) t.innerHTML = `<div>Bill<b>${inr(c.bill)}</b></div>${c.fillLoss ? `<div>Due<b>${inr(c.due)}</b></div>` : ''}<div>Paid<b>${inr(c.paid)}</b></div>
@@ -1662,6 +1676,13 @@ $('#sheet').addEventListener('click', async ev => {
   if (d.payfor) { const c = calc(E); E._pay = { payers: d.payfor === '*' ? c.per.map(p => p.key) : [d.payfor], method: 'upi', amount: null }; return renderEditor(); }
   if (d.act === 'prepaid') { const c = calc(E); if (c.courtDue > 0) E.pays.push({ id: uid(), method: E.source, amount: Math.round(c.courtDue), payers: [], at: new Date().toISOString(), by: USER }); return renderEditor(); }
   if (d.rmpay != null) { E.pays.splice(+d.rmpay, 1); return renderEditor(); }
+  if (d.keepall || d.act === 'keepsplit' || d.act === 'keepclear') {
+    const c = calc(E), mem = c.per.filter(x => x.id), total = Math.max(0, Math.round(-c.remaining)) + c.creditKept; E.acct ||= {};
+    for (const x of mem) if (E.acct[x.key]) delete E.acct[x.key].keep;
+    if (d.keepall) (E.acct[d.keepall] ||= {}).keep = total;
+    if (d.act === 'keepsplit') { const each = Math.floor(total / mem.length); mem.forEach((x, i) => { (E.acct[x.key] ||= {}).keep = each + (i === 0 ? total - each * mem.length : 0); }); }
+    return renderEditor();
+  }
   if (d.acc) {
     const c = calc(E), x = c.per.find(y => y.key === d.k); if (!x) return;
     const a = ((E.acct ||= {})[d.k] ||= {});
@@ -1722,6 +1743,12 @@ $('#sheet').addEventListener('input', ev => {
 });
 $('#sheet').addEventListener('change', ev => {
   const t = ev.target; if (!E) return;
+  if (t.dataset.keepamt) {
+    const c = calc(E), cur = (E.acct || {})[t.dataset.keepamt] || {}, assignable = Math.max(0, Math.round(-c.remaining)) + c.creditKept;
+    const others = c.creditKept - (cur.keep || 0), v = Math.max(0, Math.min(Math.round(+t.value || 0), assignable - others));
+    if (Math.round(+t.value || 0) > v) toast(`Only ${inr(assignable - others)} extra is left to assign.`);
+    const a = ((E.acct ||= {})[t.dataset.keepamt] ||= {}); if (v) a.keep = v; else delete a.keep; return renderEditor();
+  }
   if (t.dataset.pp) { const k = t.dataset.pp; if (t.checked) { if (!E._pay.payers.includes(k)) E._pay.payers.push(k); } else E._pay.payers = E._pay.payers.filter(x => x !== k); E._pay.amount = null; return redraw(); }
   if (t.dataset.gk) { const g = E.games.find(x => x.lid === t.closest('tr').dataset.g); if (g) g[t.dataset.gk] = t.value; if (t.type === 'text') return; return renderEditor(); }
   const f = t.dataset.f;
