@@ -845,6 +845,11 @@ body.viewas .bar{top:36px}
 body.viewas .sheet{top:36px}
 @media (min-width:700px){ body.viewas .nav{top:93px} }
 @media (min-width:1024px){ body.viewas .nav{top:36px} }
+.acct{grid-column:1/-1;border:1px solid var(--line2);border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.03)}
+.acct.cr{border-color:rgba(12,163,12,.45)}.acct.ow{border-color:rgba(235,104,52,.55)}
+.acct-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}.acct-h .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.acct-h b{font-size:20px}.acct.cr .acct-h b{color:#7fe07f}.acct.ow .acct-h b{color:#ffb08a}.acct-h .sub{color:var(--muted);font-size:13px;flex-basis:100%}
+.acct details{margin-top:8px;font-size:14px}.acct summary{cursor:pointer;color:var(--muted)}.acct ul{margin:6px 0 0 18px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -1165,6 +1170,8 @@ async function boot(user) {
   _unsubs.push(onValue(ref(db, 'submissions'), snap => { S.subs = snap.val() || {}; S.ready.subs = true; schedule(); }, e => { console.warn('submissions', e); S.subs = {}; S.ready.subs = true; schedule(); }));
   clearInterval(S._tick); S._tick = setInterval(schedule, 5 * 60 * 1000); // pending scores auto-confirm after 24 hours
   get(ref(db, 'clubs')).then(s => { S.clubs = s.val() || {}; schedule(); }).catch(() => {});
+  // Club account (credit / dues), kept up to date by the front desk. Optional: never blocks the app.
+  _unsubs.push(onValue(ref(db, `memberAccounts/${mid}`), snap => { S.acct = snap.val(); if (S.tab === 'profile') schedule(); }, () => { S.acct = null; }));
   // Honours: closed seasons and settings. Optional, so they never hold up the app.
   _unsubs.push(onValue(ref(db, 'seasons'), snap => { S.seasons = snap.val() || {}; S._hb = {}; if (S.tab === 'honours' || S.tab === 'profile') schedule(); }, e => { console.warn('seasons', e); S.seasons = {}; }));
   get(ref(db, 'honoursSettings')).then(s => { S.hset = s.val() || {}; S._hb = {}; }).catch(() => { S.hset = {}; });
@@ -1278,6 +1285,15 @@ function myMatches() {
 }
 const resultFor = (m, me) => { const side = sideOf(m, me), ss = setsOf(m); const w = ss.filter(s => side === 'A' ? s.a > s.b : s.b > s.a).length, l = ss.filter(s => side === 'A' ? s.a < s.b : s.b < s.a).length; return w > l ? 'W' : w < l ? 'L' : 'D'; };
 
+// The member's club account: credit they can play against, or dues to settle on their next visit
+function acctHTML() {
+  const a = S.acct; if (!a || (Math.abs(+a.balance || 0) < 1 && !(a.recent || []).length)) return '';
+  const bal = Math.round(+a.balance || 0), inr = v => '₹' + Math.abs(Math.round(v)).toLocaleString('en-IN');
+  const head = Math.abs(bal) < 1 ? 'All settled' : bal > 0 ? `${inr(bal)} credit` : `${inr(bal)} due`;
+  const sub = Math.abs(bal) < 1 ? 'Nothing owed either way.' : bal > 0 ? 'Used against your play at the front desk.' : 'Settle at the front desk on your next visit.';
+  return `<section class="acct ${bal > 0 ? 'cr' : bal < 0 ? 'ow' : ''}"><div class="acct-h"><span class="lbl">Club account</span><b>${head}</b><span class="sub">${sub}</span></div>
+    ${(a.recent || []).length ? `<details><summary>Recent activity</summary><ul>${(a.recent || []).slice(0, 6).map(t => `<li><b>${t.amount > 0 ? '+' : '−'}${inr(t.amount)}</b> ${esc(t.what || '')}${t.note ? ` <span class="sub">· ${esc(t.note)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}</section>`;
+}
 function profileHTML() {
   const me = myName(), p = playerOf(me), b = bandOf(p.r), prof = S.profiles[S.mid] || {};
   const mine = myMatches(), done = mine.filter(validMatch);
@@ -1297,6 +1313,7 @@ function profileHTML() {
     <div><h2>${esc(me)}</h2><div class="sub">${dexLabel(prof.dexNo || S.mine.dexNo)}</div></div>
     <button class="btn edit" data-open="edit">Edit profile</button>
   </section>
+  ${acctHTML()}
 
   <div class="g-sdx">
   <button class="sdx" data-open="sdx" aria-label="Your SDX rating is ${sdx(p.r)}. Open the explanation.">

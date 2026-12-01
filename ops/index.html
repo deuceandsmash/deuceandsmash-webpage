@@ -255,6 +255,7 @@ select{background:var(--card);border:1px solid var(--line);color:var(--text);bor
       <a href="#players" data-tab="players">Players</a>
       <a href="#close" data-tab="close">Day close</a>
       <a href="#bev" data-tab="bev">Beverages</a>
+      <a href="#accounts" data-tab="accounts">Player accounts</a>
       <a href="#health" data-tab="health">Data health</a>
     </nav>
   </header>
@@ -368,7 +369,7 @@ const SEV_LABEL = { critical: 'Critical', serious: 'Serious', warning: 'Check', 
 const chip = sev => `<span class="chip ${sev}">${ICON[sev]}${SEV_LABEL[sev]}</span>`;
 
 /* ═══════════════════ Data prep ═══════════════════ */
-let BK = [], DAYS = [], DAY = {}, FIRST = null, LAST = null, META = null, FIRST_SEEN = {}, APP = [], ALLAPP = [], CLOSES = {}, CLOSELOG = {}, PENDING = {};
+let BK = [], DAYS = [], DAY = {}, FIRST = null, LAST = null, META = null, FIRST_SEEN = {}, APP = [], ALLAPP = [], CLOSES = {}, CLOSELOG = {}, PENDING = {}, ACCTX = {}, TOPUPDAY = {};
 
 function bookerKey(b) {
   if (!['group', 'individual', 'open_play'].includes(b.category)) return null;
@@ -1352,24 +1353,29 @@ function reconCard(a, b) {
 // Same maths as the front desk's Close day screen (ops/entry) — keep the two in step
 const CASH_TOLERANCE = 100;
 const IST_TODAY = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
-function dayMoney(list) {
+function dayMoney(list, topups = []) {
   const live = list.filter(x => x.status !== 'deleted');
   const exp = { cash: 0, upi: 0, bank: 0, card: 0 }, prepaid = {}, pending = [], overrides = [], fills = [], cancelled = [], noshow = [];
-  let billed = 0, n = 0;
+  let billed = 0, n = 0, overpaid = 0, prevIn = 0, creditKept = 0, owedOut = 0, fromCredit = 0;
   for (const x of live) {
     n++; if (x.status !== 'cancelled') billed += +(x.totals || {}).due || 0; let paid = 0;
-    for (const p of x.pays || []) { const a = +p.amount || 0; paid += a; if (p.method in exp) exp[p.method] += a; else prepaid[p.method] = (prepaid[p.method] || 0) + a; }
+    for (const p of x.pays || []) { const a = +p.amount || 0; paid += a; if (p.method === 'credit') fromCredit += a; else if (p.method in exp) exp[p.method] += a; else prepaid[p.method] = (prepaid[p.method] || 0) + a; }
     if (!Array.isArray(x.pays)) for (const [m, v] of Object.entries(x.payments || {})) { const a = +v || 0; paid += a; if (m in exp) exp[m] += a; else prepaid[m] = (prepaid[m] || 0) + a; }
-    const rem = Math.round((+(x.totals || {}).due || 0) - paid);
+    const T = x.totals || {}; prevIn += +T.prevIn || 0; creditKept += +T.creditKept || 0; owedOut += +T.owedOut || 0;
+    const rem = Math.round((T.collect != null ? +T.collect : +T.due || 0) - paid);
     if (rem > 0 && x.status !== 'cancelled') pending.push({ x, rem });
+    if (rem < 0 || (x.status === 'cancelled' && paid > 0)) overpaid += x.status === 'cancelled' ? paid : -rem;
     const ch = x.charge || {};
     if (ch.override != null && ch.override !== '' && ch.overrideReason !== 'D&S fill-in') overrides.push(x);
     if (+(x.totals || {}).fillLoss > 0) fills.push(x);
     if (x.status === 'cancelled') cancelled.push(x); if (x.status === 'no_show') noshow.push(x);
   }
+  for (const t of topups) if (t.method in exp) exp[t.method] += +t.amount || 0;
+  const topupTotal = Math.round(sum(topups, t => +t.amount || 0));
   const prepaidTotal = sum(Object.values(prepaid)), pendingTotal = sum(pending, p => p.rem);
-  const m = { n, billed: Math.round(billed), exp, prepaid, prepaidTotal, pending, pendingTotal, overrides, fills, fillLoss: sum(fills, x => +x.totals.fillLoss || 0), cancelled, noshow, deleted: list.filter(x => x.status === 'deleted') };
-  m.fp = [m.n, m.billed, exp.cash, exp.upi, exp.bank, exp.card, prepaidTotal, pendingTotal].map(v => Math.round(v)).join('|');
+  const m = { n, topups, topupTotal, prevIn: Math.round(prevIn), creditKept: Math.round(creditKept), owedOut: Math.round(owedOut), fromCredit: Math.round(fromCredit), billed: Math.round(billed), overpaid: Math.round(overpaid), exp, prepaid, prepaidTotal, pending, pendingTotal, overrides, fills, fillLoss: sum(fills, x => +x.totals.fillLoss || 0), cancelled, noshow, deleted: list.filter(x => x.status === 'deleted') };
+  m.fp = [m.n, m.billed, exp.cash, exp.upi, exp.bank, exp.card, prepaidTotal, pendingTotal].map(v => Math.round(v)).join('|')
+    + (m.prevIn || m.creditKept || m.owedOut || m.fromCredit || topupTotal ? '|' + [m.prevIn, m.creditKept, m.owedOut, m.fromCredit, topupTotal].join('|') : '');   // older days keep their fingerprint
   return m;
 }
 const CMETHODS = [['cash', 'Cash'], ['upi', 'UPI'], ['bank', 'Transfer'], ['card', 'Card']];
@@ -1391,7 +1397,8 @@ let closeOpen = null;
 function closeRows() {
   const byDay = {}; for (const x of ALLAPP) (byDay[x.date] ||= []).push(x);
   const days = [...new Set([...Object.keys(byDay), ...Object.keys(CLOSES)])].filter(d => d <= IST_TODAY()).sort().reverse();
-  return days.map(d => { const m = dayMoney(byDay[d] || []), c = CLOSES[d];
+  const days2 = [...new Set([...days, ...Object.keys(TOPUPDAY).filter(d => d <= IST_TODAY())])].sort().reverse();
+  return days2.map(d => { const m = dayMoney(byDay[d] || [], TOPUPDAY[d] || []), c = CLOSES[d];
     const st = !c ? (m.n ? 'open' : 'empty') : c.fp !== m.fp ? 'changed' : c.flag === 'gap' ? 'gap' : 'ok';
     return { d, m, c, st, list: byDay[d] || [] }; }).filter(r => r.st !== 'empty' || r.c);
 }
@@ -1433,6 +1440,11 @@ function closeDetail(r) {
     <tr><td class="l">Billed</td><td>${inr(m.billed)}</td>${c ? `<td>${inr(c.billed)}</td>` : ''}</tr><tr><td class="l">Pending</td><td>${inr(m.pendingTotal)}</td>${c ? `<td>${inr(c.pendingTotal)}</td>` : ''}</tr></tbody></table>
     ${r.st === 'changed' ? `<div class="banner warn" style="margin-top:8px">Payments or charges were changed after this day was closed. The desk needs to close it again.</div>` : ''}</div>`;
   const L = [];
+  if (m.topupTotal) L.push(`Credit received from members: ${m.topups.map(t => esc(t.name || '') + ' ' + inr(t.amount) + ' (' + esc(t.method || '') + ')').join(', ')}`);
+  if (m.fromCredit) L.push(`${inr(m.fromCredit)} paid from member credit (no cash)`);
+  if (m.creditKept) L.push(`${inr(m.creditKept)} extra paid, kept as member credit`);
+  if (m.owedOut) L.push(`${inr(m.owedOut)} carried to member accounts as owed`);
+  if (m.prevIn) L.push(`${inr(m.prevIn)} earlier dues added to today's tabs`);
   if (m.prepaidTotal) L.push(`${inr(m.prepaidTotal)} prepaid on apps: ${Object.entries(m.prepaid).map(([k, v]) => esc(k) + ' ' + inr(v)).join(', ')}`);
   for (const p of m.pending) L.push(`Unpaid: ${esc(whoOf(p.x))} · ${esc((p.x.courts || []).join('+'))} · ${inr(p.rem)} pending`);
   for (const x of m.fills) L.push(`D&S fill-in: ${esc(whoOf(x))} · ${inr(x.totals.fillLoss)} not charged`);
@@ -1450,6 +1462,29 @@ document.addEventListener('click', e => {
   const r = e.target.closest('[data-cl]'); if (!r || tab() !== 'close') return;
   closeOpen = closeOpen === r.dataset.cl ? null : r.dataset.cl; viewClose();
 });
+
+/* ═══════════════════ Player accounts (member credit and dues) ═══════════════════ */
+const AKIND = { credit: 'Extra paid kept as credit', owed: 'Balance carried to next visit', prevDues: 'Earlier dues added to a booking', useCredit: 'Paid from credit', topup: 'Credit received', adjust: 'Adjustment by an owner' };
+let accOpen = null;
+function viewAccounts() {
+  const rows = Object.entries(ACCTX).map(([mid, tx]) => { const L = Object.values(tx || {}).sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+    return { mid, name: (L.find(t => t.name) || {}).name || mid, bal: Math.round(sum(L, t => +t.amount || 0)), last: (L[0] || {}).at || '', L,
+      inn: sum(L.filter(t => t.kind === 'topup'), t => +t.amount || 0) }; }).sort((a, b) => a.bal - b.bal);
+  const live = rows.filter(r => Math.abs(r.bal) >= 1), credit = sum(live.filter(r => r.bal > 0), r => r.bal), owed = -sum(live.filter(r => r.bal < 0), r => r.bal);
+  const old = live.filter(r => r.bal < 0 && r.last && (Date.now() - Date.parse(r.last)) > 30 * 864e5);
+  let h = `<div class="kpis">${kpi('Credit held for members', inr(credit), `<span>${live.filter(r => r.bal > 0).length} member${live.filter(r => r.bal > 0).length === 1 ? '' : 's'} · the club owes this in play</span>`, true)}
+    ${kpi('Owed by members', inr(owed), `<span>${live.filter(r => r.bal < 0).length} member${live.filter(r => r.bal < 0).length === 1 ? '' : 's'}</span>`)}
+    ${kpi('Owed for over 30 days', num(old.length), old.length ? `<span>${old.slice(0, 3).map(r => esc(r.name)).join(', ')}</span>` : '<span>None</span>')}
+    ${kpi('Credit received (all time)', inr(sum(rows, r => r.inn)), '<span>upfront payments added by owners</span>')}</div>`;
+  h += `<div class="grid"><div class="card c12"><div class="card-h"><div><h3>Member balances</h3><div class="sub">Credit (the club owes play) and dues (the member owes the club), carried between visits. Owners add upfront credit and adjustments in the front-desk app under Accounts. Tap a member for their history.</div></div></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Member</th><th>Balance</th><th class="l">Status</th><th class="l">Last change</th><th>Entries</th></tr></thead><tbody>
+    ${rows.length ? rows.map(r => `<tr data-acc="${esc(r.mid)}" style="cursor:pointer" class="${accOpen === r.mid ? 'sel' : ''}"><td class="l"><b>${esc(r.name)}</b></td><td>${inr(Math.abs(r.bal))}</td>
+      <td class="l">${Math.abs(r.bal) < 1 ? chip0('info', 'Settled') : r.bal > 0 ? chip0('ok', 'Credit') : chip0('warning', 'Owes')}</td><td class="l">${r.last ? new Date(r.last).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}</td><td>${r.L.length}</td></tr>
+      ${accOpen === r.mid ? `<tr><td colspan="5" class="l" style="background:var(--card2);white-space:normal"><ul style="margin:6px 0 6px 18px;font-family:var(--ui);font-size:14px;line-height:1.7">${r.L.map(t => `<li><b>${t.amount > 0 ? '+' : '−'}${inr(Math.abs(t.amount))}</b> · ${esc(AKIND[t.kind] || t.kind)}${t.note ? ' · ' + esc(t.note) : ''} <span style="color:var(--muted)">· ${t.at ? new Date(t.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''} · ${esc((t.by || '').split('@')[0])}</span></li>`).join('')}</ul></td></tr>` : ''}`).join('')
+      : '<tr><td colspan="5" class="l"><div class="empty">No member accounts yet.</div></td></tr>'}</tbody></table></div></div></div>`;
+  $('#view').innerHTML = h;
+}
+document.addEventListener('click', e => { const r = e.target.closest('[data-acc]'); if (!r || tab() !== 'accounts') return; accOpen = accOpen === r.dataset.acc ? null : r.dataset.acc; viewAccounts(); });
 
 /* ═══════════════════ Beverages (from front-desk tabs) ═══════════════════ */
 let bevRange = store.get('bevRange', '30d'), bevBucket = store.get('bevBucket', 'week');
@@ -1510,8 +1545,8 @@ document.addEventListener('click', e => {
 });
 
 /* ═══════════════════ Router & render ═══════════════════ */
-const VIEWS = { today: viewDay, utilisation: viewUtil, revenue: viewRevenue, weekly: viewWeekly, monthly: viewMonthly, players: viewPlayers, close: viewClose, bev: viewBev, health: viewHealth };
-const NO_FILTER = new Set(['today', 'weekly', 'monthly', 'close', 'bev']);
+const VIEWS = { today: viewDay, utilisation: viewUtil, revenue: viewRevenue, weekly: viewWeekly, monthly: viewMonthly, players: viewPlayers, close: viewClose, bev: viewBev, accounts: viewAccounts, health: viewHealth };
+const NO_FILTER = new Set(['today', 'weekly', 'monthly', 'close', 'bev', 'accounts']);
 function tab() { const t = location.hash.slice(1); return VIEWS[t] ? t : 'today'; }
 function render() {
   if (!BK.length) { $('#view').innerHTML = '<div class="empty">No bookings in the database yet. Run the sync script once.</div>'; return; }
@@ -1558,12 +1593,14 @@ getRedirectResult(auth).catch(err => { $('#gateMsg').textContent = 'Sign-in fail
 async function load(isRefresh) {
   if (isRefresh) { $('#refreshBtn').textContent = 'Loading…'; $('#view').style.opacity = '.5'; }
   try {
-    const [bs, ms, es, cs, cl, ps] = await Promise.all([get(ref(db, 'sheetBookings')), get(ref(db, 'meta/sync')), get(ref(db, 'entries')).catch(() => null),
-      get(ref(db, 'closes')).catch(() => null), get(ref(db, 'closeLog')).catch(() => null), get(ref(db, 'pending')).catch(() => null)]);
+    const [bs, ms, es, cs, cl, ps, ax] = await Promise.all([get(ref(db, 'sheetBookings')), get(ref(db, 'meta/sync')), get(ref(db, 'entries')).catch(() => null),
+      get(ref(db, 'closes')).catch(() => null), get(ref(db, 'closeLog')).catch(() => null), get(ref(db, 'pending')).catch(() => null), get(ref(db, 'accountTx')).catch(() => null)]);
     META = ms.val(); prep(bs.val());
     ALLAPP = Object.values((es && es.val()) || {}).filter(x => x && x.date);
     APP = ALLAPP.filter(x => x.status !== 'deleted');
     CLOSES = (cs && cs.val()) || {}; CLOSELOG = (cl && cl.val()) || {}; PENDING = (ps && ps.val()) || {};
+    ACCTX = (ax && ax.val()) || {}; TOPUPDAY = {};
+    for (const [mid, tx] of Object.entries(ACCTX)) for (const t of Object.values(tx || {})) if (t.kind === 'topup') (TOPUPDAY[t.date] ||= []).push({ ...t, mid });
     syncPendingList();
     dayISO = store.get('day', null); if (!isRefresh || !dayISO) dayISO = LAST;
     $('#gate').classList.add('hidden'); $('#app').classList.remove('hidden');

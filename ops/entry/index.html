@@ -308,6 +308,9 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
   .foot-in .fsp{display:none}
   .foot-in .btn{flex:1}
   .msg.dupe{margin:10px 0 4px}
+.acc{display:inline-block;margin-left:8px;font-family:var(--ui);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:middle}
+.acc.cr{background:rgba(12,163,12,.16);color:#7fe07f}.acc.ow{background:rgba(235,104,52,.18);color:#ffb08a}
+.accts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.accts .btn{font-size:12px;padding:4px 10px;height:auto;min-height:30px}
   .dupe-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
   .btn-del{min-width:40px;padding-left:10px;padding-right:10px}
   #saveErr{width:100%;max-width:none!important;order:-1}
@@ -346,9 +349,10 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
   </div></header>
   <main>
     <div id="offline" class="msg warn hidden">You're offline. Changes are saved on this device and will upload when the connection returns. Don't close this tab.</div>
-    <div class="viewseg"><div class="seg" style="margin:0"><button data-view="tabs" id="vTabs">Open tabs</button><button data-view="board" id="vBoard">Courts</button><button data-view="close" id="vClose">Close day</button></div><span class="sub" id="viewHint"></span></div>
+    <div class="viewseg"><div class="seg" style="margin:0"><button data-view="tabs" id="vTabs">Open tabs</button><button data-view="board" id="vBoard">Courts</button><button data-view="close" id="vClose">Close day</button><button data-view="accounts" id="vAcc" class="hidden">Accounts</button></div><span class="sub" id="viewHint"></span></div>
     <div id="viewTabs"></div>
     <div id="viewClose" class="hidden"></div>
+    <div id="viewAcc" class="hidden"></div>
     <div id="viewBoard" class="hidden">
       <div class="card"><div class="card-h"><h3>Courts</h3><span class="sub">Tap an empty slot to book it · tap a booking to open it</span></div>
         <div class="tl-wrap"><div class="tl" id="board"></div></div>
@@ -419,7 +423,8 @@ const OP_LEVELS = ['Beginner', 'Beginner / Beginner+', 'Beginner+', 'Beginner+ /
 const OP_GROUPS = ['Community', 'Team Smash'];
 const OVERRIDE_REASONS = ['D&S fill-in', 'Discount', 'Member rate', 'Complimentary', 'Launch / promo price', 'Other'];
 const BASE_METHODS = [['upi', 'UPI'], ['cash', 'Cash'], ['bank', 'Bank transfer']];
-const LEGACY_METHODS = { card: 'Card' };   // older entries only
+const LEGACY_METHODS = { card: 'Card', credit: 'Member credit' };
+const ACCT_DESK_LIMIT = 1000;   // front desk can take a member's account to ₹1,000 credit or ₹1,000 owed; beyond that needs an owner   // older entries only
 const WINDOW_DAYS = 5;                     // front desk can change money on today + the 5 days before
 const CATS = [['beverage', 'Drinks'], ['racquet', 'Racquets & paddles'], ['balls', 'Balls'], ['other', 'Other']];
 const DEFAULT_CONFIG = {
@@ -492,7 +497,7 @@ const itemPic = (k, it) => it && it.img ? `<img src="${esc(it.img)}" alt="" load
 
 /* ── State ── */
 let USER = null, IS_OWNER = false, CFG = clone(DEFAULT_CONFIG), MEMBERS = {}, DAYISO = todayISO(), ENTRIES = {}, unsub = null;
-let RAWDAY = {}, CL = null, CLOSE = undefined, PENDING = {}, STRIP = null, closeUnsub = null, pendUnsub = null;
+let TOPUPS = [], topUnsub = null, RAWDAY = {}, CL = null, CLOSE = undefined, PENDING = {}, STRIP = null, closeUnsub = null, pendUnsub = null;
 let E = null, EDIT_LOCK = false, SAVING = false, VIEW = store.get('view', 'tabs');
 
 const sorted = obj => Object.entries(obj || {}).filter(([, v]) => v && v.active !== false).sort((a, b) => (a[1].order || 0) - (b[1].order || 0));
@@ -544,9 +549,12 @@ function calc(e) {
   const extras = ex.racquet + ex.balls + ex.beverage + ex.other;
   const bill = court + extras, due = Math.max(0, bill - fillLoss);
   const n = P.length, courtEach = n ? courtDue / n : 0, sharedEach = n ? sharedCost / n : 0;
-  const per = P.map(p => ({ key: p.key, name: p.name, court: courtEach, own: own[p.key] || 0, shared: sharedEach, charge: courtEach + (own[p.key] || 0) + sharedEach, paid: 0 }));
+  // Member accounts on this booking: prev = earlier dues added to today's tab; keep = extra paid kept as credit; owed = shortfall carried to their account
+  const A = e.acct || {}, av = (k, f) => Math.max(0, Math.round(+((A[k] || {})[f]) || 0));
+  const per = P.map(p => { const prev = av(p.key, 'prev'), keep = av(p.key, 'keep');
+    return { key: p.key, id: p.id || '', name: p.name, court: courtEach, own: own[p.key] || 0, shared: sharedEach, prev, keep, charge: courtEach + (own[p.key] || 0) + sharedEach + prev + keep, paid: 0, excess: 0, fromCredit: 0 }; });
   const byKey = Object.fromEntries(per.map(x => [x.key, x]));
-  const rem = Object.fromEntries(per.map(x => [x.key, { c: x.court, i: x.own + x.shared }]));
+  const rem = Object.fromEntries(per.map(x => [x.key, { c: x.court, i: x.own + x.shared + x.prev, k: x.keep }]));
   const take = (k, amt, bucket) => { const r = rem[k]; if (!r) return amt; const t = Math.min(amt, r[bucket]); r[bucket] -= t; byKey[k].paid += t; return amt - t; };
   const byMethod = {}; let paid = 0, credit = 0;
   for (const p of e.pays || []) {
@@ -554,9 +562,10 @@ function calc(e) {
     paid += amt; byMethod[p.method] = (byMethod[p.method] || 0) + amt;
     let left = amt;
     const targets = (p.payers || []).filter(k => rem[k]);
-    if (targets.length) { for (const k of targets) { left = take(k, left, 'c'); left = take(k, left, 'i'); } }
+    if (p.method === 'credit') for (const k of targets) byKey[k].fromCredit += amt / targets.length;
+    if (targets.length) { for (const k of targets) { left = take(k, left, 'c'); left = take(k, left, 'i'); left = take(k, left, 'k'); } if (left > 0.5) byKey[targets[0]].excess += left; }
     else if (n) { // whole-booking payment: court shares first, then items, spread evenly
-      for (const bucket of ['c', 'i']) { let guard = 0; while (left > 0.5 && guard++ < 50) { const open = per.filter(x => rem[x.key][bucket] > 0.5); if (!open.length) break; const each = left / open.length; for (const x of open) left = left - each + take(x.key, each, bucket); } }
+      for (const bucket of ['c', 'i', 'k']) { let guard = 0; while (left > 0.5 && guard++ < 50) { const open = per.filter(x => rem[x.key][bucket] > 0.5); if (!open.length) break; const each = left / open.length; for (const x of open) left = left - each + take(x.key, each, bucket); } }
     }
     credit += left;
   }
@@ -565,8 +574,11 @@ function calc(e) {
   if (credit > 0.5) for (const bucket of ['c', 'i']) { let guard = 0;
     while (credit > 0.5 && guard++ < 50) { const open = per.filter(x => rem[x.key][bucket] > 0.5); if (!open.length) break; const each = credit / open.length;
       for (const x of open) { const t = Math.min(each, rem[x.key][bucket]); rem[x.key][bucket] -= t; x.covered += t; credit -= t; } } }
-  for (const x of per) x.balance = x.charge - x.paid - x.covered;
-  return { cc, auto, court, share, perPerson, ex, extras, fills, fillLoss, fillByOverride, courtDue, bill, due, paid, remaining: due - paid, expected, nC, isEv, per, byMethod, sharedCost, credit };
+  for (const x of per) { const open = Math.max(0, x.charge - x.paid - x.covered); x.carried = Math.min(av(x.key, 'owed'), Math.round(open)); x.balance = x.charge - x.paid - x.covered - x.carried; }
+  // What each player paid beyond their own tab. The desk can keep it as their credit instead of letting it cover the group.
+  for (const x of per) x.excess = Math.floor(x.excess);
+  const prevIn = sum(per, x => x.prev), creditKept = sum(per, x => x.keep), owedOut = sum(per, x => x.carried), fromCredit = Math.round(sum(per, x => x.fromCredit));
+  return { cc, auto, court, share, perPerson, ex, extras, fills, fillLoss, fillByOverride, courtDue, bill, due, paid, remaining: due + prevIn + creditKept - owedOut - paid, prevIn, creditKept, owedOut, fromCredit, expected, nC, isEv, per, byMethod, sharedCost, credit };
 }
 
 /* ── Conflicts ── */
@@ -618,7 +630,9 @@ function buildDoc(e, id, now) {
     charge: { mode: c.isEv ? 'event' : e.charge.mode || 'court', rateCard: c.auto, peakMin: c.cc.peak, offMin: c.cc.off, override: e.charge.override === '' ? null : e.charge.override ?? null,
       overrideReason: e.charge.overrideReason || '', perPerson: c.perPerson, eventFee: c.isEv ? +e.charge.eventFee || 0 : null },
     items: cleanItems, itemsDetail, itemSnap: snap,
-    totals: { court: c.court, racquet: c.ex.racquet, balls: c.ex.balls, beverage: c.ex.beverage, other: c.ex.other, bill: c.bill, fills: c.fills, fillLoss: c.fillLoss, share: Math.round(c.share), due: c.due },
+    totals: { court: c.court, racquet: c.ex.racquet, balls: c.ex.balls, beverage: c.ex.beverage, other: c.ex.other, bill: c.bill, fills: c.fills, fillLoss: c.fillLoss, share: Math.round(c.share), due: c.due,
+      ...(c.prevIn || c.creditKept || c.owedOut || c.fromCredit ? { prevIn: c.prevIn, creditKept: c.creditKept, owedOut: c.owedOut, fromCredit: c.fromCredit, collect: c.due + c.prevIn + c.creditKept - c.owedOut } : {}) },
+    acct: Object.fromEntries(c.per.filter(x => x.id && (x.prev || x.keep || x.carried)).map(x => [x.key, { mid: x.id, prev: x.prev, keep: x.keep, owed: x.carried }])),
     tabs: Object.fromEntries(c.per.map(x => [x.key, { name: x.name, charge: Math.round(x.charge), paid: Math.round(x.paid), balance: Math.round(x.balance), items: Math.round(x.own + x.shared) }])),
     pays: (e.pays || []).map(p => ({ id: p.id, method: p.method, amount: +p.amount || 0, payers: p.payers || [], at: p.at || now, by: p.by || USER })),
     payments: c.byMethod, paid: c.paid, status: e.status, notes: e.notes || '',
@@ -633,7 +647,7 @@ async function commit(e, action = 'update', peopleOnly = false) {
   e.id = id;
   const doc = buildDoc(e, id, now);
   if (peopleOnly) await update(ref(db, `entries/${id}`), { players: doc.players, games: doc.games, notes: doc.notes, updatedBy: doc.updatedBy, updatedAt: doc.updatedAt });
-  else { await set(ref(db, `entries/${id}`), doc); syncPending(doc); }
+  else { await set(ref(db, `entries/${id}`), doc); syncPending(doc); await writeAccounts(doc, e._acctMids || {}).catch(err => toast('Member account not updated: ' + err.message, 5000)); }
   e.createdAt = doc.createdAt; e.createdBy = doc.createdBy;
   push(ref(db, `entryLog/${id}`), { at: now, by: USER, action: isNew ? 'create' : action, summary: `${doc.startTime} ${doc.courts.join(',')} · due ${doc.totals.due} · paid ${doc.paid} · ${doc.status}` }).catch(() => {});
   const mids = doc.players.filter(p => p.id).map(p => p.id);
@@ -652,7 +666,7 @@ async function commit(e, action = 'update', peopleOnly = false) {
 
 // Unpaid balances, kept in one small list so pending tabs from any day show up at day close
 function syncPending(doc) {
-  const rem = Math.round((doc.totals.due || 0) - (doc.paid || 0)), r = ref(db, `pending/${doc.id}`);
+  const rem = Math.round((doc.totals.collect ?? doc.totals.due ?? 0) - (doc.paid || 0)), r = ref(db, `pending/${doc.id}`);
   if (rem > 0 && !['deleted', 'cancelled'].includes(doc.status)) {
     const bk = (doc.players || []).find(p => p.booker) || (doc.players || [])[0] || {};
     return update(r, { id: doc.id, date: doc.date, dateMs: doc.dateMs, start: doc.start, courts: doc.courts, sport: doc.sport, who: bk.name || '', players: (doc.players || []).filter(p => !p.fill).map(p => p.name),
@@ -700,7 +714,7 @@ onAuthStateChanged(auth, async user => {
     MEMBERS = (memSnap && memSnap.val()) || {};
     $('#gate').classList.add('hidden'); $('#app').classList.remove('hidden');
     $('#who').textContent = email; $('#role').textContent = IS_OWNER ? 'Owner' : 'Front desk'; $('#role').className = 'role' + (IS_OWNER ? ' owner' : '');
-    $('#dashLink').classList.toggle('hidden', !IS_OWNER); $('#settingsBtn').classList.toggle('hidden', !IS_OWNER);
+    $('#dashLink').classList.toggle('hidden', !IS_OWNER); $('#settingsBtn').classList.toggle('hidden', !IS_OWNER); $('#vAcc').classList.toggle('hidden', !IS_OWNER);
     if (!memSnap) toast('Couldn\'t load the members list. Players can still be typed in.', 4000);
     setView(VIEW); setDay(todayISO());
   } catch (err) {
@@ -712,9 +726,11 @@ addEventListener('offline', () => $('#offline').classList.remove('hidden'));
 
 /* ── Day & views ── */
 function setView(v) {
+  if (v === 'accounts' && !IS_OWNER) v = 'tabs';
   VIEW = v; store.set('view', v);
   $('#viewTabs').classList.toggle('hidden', v !== 'tabs'); $('#viewBoard').classList.toggle('hidden', v !== 'board'); $('#viewClose').classList.toggle('hidden', v !== 'close');
   $('#vTabs').classList.toggle('on', v === 'tabs'); $('#vBoard').classList.toggle('on', v === 'board'); $('#vClose').classList.toggle('on', v === 'close');
+  $('#viewAcc').classList.toggle('hidden', v !== 'accounts'); $('#vAcc').classList.toggle('on', v === 'accounts'); if (v === 'accounts') loadAllAccts();
   if (v === 'close') closeWatch(); renderDay();
 }
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -761,7 +777,7 @@ function renderBoard() {
     openEditor(null, { court: lane.dataset.court, start: Math.max(t0, Math.floor(m / 30) * 30) });
   };
   $('#list').innerHTML = list.length ? list.map(x => {
-    const t = x.totals || {}, rem = (t.due || 0) - (x.paid || 0), booker = (x.players || []).find(p => p.booker) || (x.players || [])[0] || {};
+    const t = x.totals || {}, rem = (t.collect ?? t.due ?? 0) - (x.paid || 0), booker = (x.players || []).find(p => p.booker) || (x.players || [])[0] || {};
     const stat = x.status === 'cancelled' ? '<span class="chip info">Cancelled</span>' : x.status === 'no_show' ? '<span class="chip info">No-show</span>'
       : rem > 0.5 ? `<span class="chip due">${inr(rem)} due</span>` : rem < -0.5 ? `<span class="chip warn">${inr(-rem)} overpaid</span>` : '<span class="chip ok">Paid ✓</span>';
     const pc = (x.players || []).length, exp = PLAYERS_PER_COURT[x.sport] * Math.max(1, (x.courts || []).length);
@@ -775,11 +791,12 @@ function renderBoard() {
 
 /* ── Open tabs: every live booking with each player's running balance ── */
 function openTabsList() {
-  return Object.values(ENTRIES).filter(x => x && x.status !== 'cancelled' && x.status !== 'no_show' && (x.status === 'booked' || ((x.totals || {}).due || 0) - (x.paid || 0) > 0.5))
+  return Object.values(ENTRIES).filter(x => x && x.status !== 'cancelled' && x.status !== 'no_show' && (x.status === 'booked' || ((x.totals || {}).collect ?? (x.totals || {}).due ?? 0) - (x.paid || 0) > 0.5))
     .sort((a, b) => a.start - b.start);
 }
 function renderTabs() {
   const list = openTabsList();
+  warmAccts(list.flatMap(x => x.players || []));
   $('#vTabs').textContent = `Open tabs${list.length ? ' (' + list.length + ')' : ''}`;
   $('#viewHint').textContent = VIEW === 'tabs' ? 'Sessions in play or with money still due. Add items to a player as they take them; take payment when they leave.' : '';
   if (!list.length) {
@@ -796,8 +813,10 @@ function renderTabs() {
         p.shared ? `<div class="bl"><span>Share of shared items</span><b>${inr(p.shared)}</b></div>` : '',
         `<div class="bl sum"><span>Total</span><b>${inr(p.charge)}</b></div>`,
         p.paid ? `<div class="bl paid"><span>Paid</span><b>−${inr(p.paid)}</b></div>` : '',
-        p.covered > 0.5 ? `<div class="bl paid"><span>Covered by the group</span><b>−${inr(p.covered)}</b></div>` : ''].join('');
-      return `<div class="prow"><button class="nm" data-openp="${esc(x.id)}" data-p="${esc(p.key)}" title="Open ${esc(p.name)}'s tab">${esc(p.name)}<small>${its.length ? its.reduce((a, [, q]) => a + q, 0) + ' item' + (its.reduce((a, [, q]) => a + q, 0) > 1 ? 's' : '') : 'No items yet'} · tap to open</small></button>
+        p.covered > 0.5 ? `<div class="bl paid"><span>Covered by the group</span><b>−${inr(p.covered)}</b></div>` : '',
+        p.prev ? `<div class="bl"><span>Earlier dues added</span><b>${inr(p.prev)}</b></div>` : '', p.keep ? `<div class="bl"><span>Kept as credit</span><b>${inr(p.keep)}</b></div>` : '',
+        p.carried ? `<div class="bl paid"><span>Carried to their account</span><b>−${inr(p.carried)}</b></div>` : ''].join('');
+      return `<div class="prow"><button class="nm" data-openp="${esc(x.id)}" data-p="${esc(p.key)}" title="Open ${esc(p.name)}'s tab">${esc(p.name)}${p.id && ACCT[p.id] ? acctChip(ACCT[p.id].bal || 0) : ''}<small>${its.length ? its.reduce((a, [, q]) => a + q, 0) + ' item' + (its.reduce((a, [, q]) => a + q, 0) > 1 ? 's' : '') : 'No items yet'} · tap to open</small></button>
         <div class="bal ${p.balance > 0.5 ? 'owe' : 'zero'}">${p.balance > 0.5 ? inr(p.balance) : p.covered > 0.5 ? 'Covered ✓' : 'Paid ✓'}</div>
         <div class="acts"><button class="btn btn-sm" data-qadd="${esc(x.id)}" data-p="${esc(p.key)}">+ Items</button><button class="btn btn-sm" data-qpay="${esc(x.id)}" data-p="${esc(p.key)}" ${p.balance > 0.5 ? '' : 'disabled'}>Pay</button></div>
         <div class="brk">${lines}</div></div>`;
@@ -888,10 +907,22 @@ function dupPay(pays, i) {
   const p = pays[i], t = Date.parse(p.at || '') || 0, who = (p.payers || []).slice().sort().join(',');
   return pays.some((q, j) => j < i && +q.amount === +p.amount && q.method === p.method && (q.payers || []).slice().sort().join(',') === who && Math.abs((Date.parse(q.at || '') || 0) - t) < 600000);
 }
+function acctActions(e, p) {
+  const before = balEx(p.id, e.id), b = [];
+  const creditLeft = Math.max(0, before + p.keep - p.fromCredit);
+  if (p.balance > 0.5 && creditLeft > 0.5) b.push(`<button class="btn btn-sm" data-acc="use" data-k="${esc(p.key)}">Pay ${inr(Math.min(creditLeft, p.balance))} from credit</button>`);
+  if (before < -0.5 && !p.prev) b.push(`<button class="btn btn-sm" data-acc="prev" data-k="${esc(p.key)}">Add earlier dues ${inr(-before)}</button>`);
+  if (p.prev) b.push(`<button class="btn btn-sm btn-ghost" data-acc="unprev" data-k="${esc(p.key)}">✕ Earlier dues ${inr(p.prev)}</button>`);
+  if (p.excess > 0.5) b.push(`<button class="btn btn-sm" data-acc="keep" data-k="${esc(p.key)}">Keep ${inr(p.excess)} as credit</button>`);
+  if (p.keep) b.push(`<button class="btn btn-sm btn-ghost" data-acc="unkeep" data-k="${esc(p.key)}">✕ Credit kept ${inr(p.keep)}</button>`);
+  if (p.balance > 0.5 && !p.carried) b.push(`<button class="btn btn-sm" data-acc="carry" data-k="${esc(p.key)}">Carry ${inr(p.balance)} to next visit</button>`);
+  if (p.carried) b.push(`<button class="btn btn-sm btn-ghost" data-acc="uncarry" data-k="${esc(p.key)}">✕ Carried ${inr(p.carried)}</button>`);
+  return b.length ? `<div class="accts">${b.join('')}</div>` : '';
+}
 function balanceTable(e, c, withButtons = true) {
   if (!c.per.length) return `<div class="msg info">Add players to keep a tab for each of them. Until then, payments count against the whole booking.</div>`;
   return `<table class="tbl"><thead><tr><th>Player</th><th>Court</th><th>Items</th><th>Paid</th><th>Balance</th>${withButtons ? '<th></th>' : ''}</tr></thead><tbody>
-    ${c.per.map(p => `<tr><td>${esc(p.name)}</td><td>${inr(p.court)}</td><td>${inr(p.own + p.shared)}</td><td>${inr(p.paid)}</td><td class="${p.balance > 0.5 ? 'owe' : 'zero'}">${p.balance > 0.5 ? inr(p.balance) : p.covered > 0.5 ? `✓ <span class="sub">${inr(p.covered)} covered by group</span>` : '✓'}</td>
+    ${c.per.map(p => `<tr><td>${esc(p.name)}${p.id ? accAfter(e, p.id, p.key) : ''}${withButtons && !EDIT_LOCK && p.id ? acctActions(e, p) : ''}</td><td>${inr(p.court)}</td><td>${inr(p.own + p.shared)}${p.prev ? `<div class="sub">+${inr(p.prev)} earlier dues</div>` : ''}${p.keep ? `<div class="sub">+${inr(p.keep)} to credit</div>` : ''}</td><td>${inr(p.paid)}</td><td class="${p.balance > 0.5 ? 'owe' : 'zero'}">${p.balance > 0.5 ? inr(p.balance) : p.carried ? `✓ <span class="sub">${inr(p.carried)} carried to account</span>` : p.covered > 0.5 ? `✓ <span class="sub">${inr(p.covered)} covered by group</span>` : '✓'}</td>
       ${withButtons ? `<td>${EDIT_LOCK || p.balance <= 0.5 ? '' : `<button class="btn btn-sm" data-payfor="${esc(p.key)}">Pay</button>`}</td>` : ''}</tr>`).join('')}</tbody></table>`;
 }
 function payForm(e, c, quick) {
@@ -920,9 +951,10 @@ function blank(pre) {
 function openEditor(entry, pre = {}, owner) {
   E = entry ? toDraft(entry) : blank(pre);
   E._removedGames = [];
+  E._acctMids = Object.fromEntries(Object.entries((entry && entry.acct) || {}).map(([k, a]) => [k, a.mid]).filter(([, m]) => m));
   EDIT_LOCK = !!entry && lockedFor(E);
   const b = bookerOf(E); E._owner = owner || (b && !b.fill ? b.key : 'shared');
-  openSheet(); renderEditor();
+  openSheet(); renderEditor(); warmAccts(E.players);
   if (owner) { const s = $('#itemsSec'); if (s) $('#sheet').scrollTop = s.offsetTop - 70; }
 }
 function closeEditor() { E = null; EDIT_LOCK = false; $('#sheet').classList.add('hidden'); $('#sheet').innerHTML = ''; $('#footHost').innerHTML = ''; document.body.style.overflow = ''; }
@@ -956,7 +988,7 @@ function renderEditor() {
     <div class="chips-pick">${sorted(CFG.sources).map(([k, s]) => `<button class="pick ${e.source === k ? 'on' : ''}" data-source="${k}" ${dis}>${esc(s.label)}</button>`).join('')}</div></div>`;
 
   h += `<div class="sec"><h4>Players <small>${e.players.length} of ${c.expected} · can be completed during play · ★ = who booked</small></h4>
-    <div class="players">${e.players.map((p, i) => `<span class="pl ${p.fill ? 'fill' : ''}"><button class="star ${p.booker ? 'on' : ''}" data-booker="${i}" title="Booked by" ${pdis}>★</button>${esc(p.name)}${p.fill ? ' <small>D&S fill-in</small>' : p.id ? '' : ' <small>not a member</small>'}${e.type === 'event' || e.type === 'party' ? '' : `<button class="fi ${p.fill ? 'on' : ''}" data-fillp="${i}" title="${p.fill ? 'Charge this player again' : 'Mark as D&S fill-in (court share not charged)'}" ${dis}>D&S</button>`}<button class="x" data-rmp="${i}" aria-label="Remove" ${pdis}>✕</button></span>`).join('') || '<span class="sub">No players yet. Add at least who booked.</span>'}</div>
+    <div class="players">${e.players.map((p, i) => `<span class="pl ${p.fill ? 'fill' : ''}"><button class="star ${p.booker ? 'on' : ''}" data-booker="${i}" title="Booked by" ${pdis}>★</button>${esc(p.name)}${p.fill ? ' <small>D&S fill-in</small>' : p.id ? accAfter(e, p.id, p.key) : ' <small>not a member</small>'}${e.type === 'event' || e.type === 'party' ? '' : `<button class="fi ${p.fill ? 'on' : ''}" data-fillp="${i}" title="${p.fill ? 'Charge this player again' : 'Mark as D&S fill-in (court share not charged)'}" ${dis}>D&S</button>`}<button class="x" data-rmp="${i}" aria-label="Remove" ${pdis}>✕</button></span>`).join('') || '<span class="sub">No players yet. Add at least who booked.</span>'}</div>
     <div class="search"><input id="pq" placeholder="Search members by name or phone…" autocomplete="off"><div class="dd hidden" id="pdd"></div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${EDIT_LOCK ? '' : '<button class="btn btn-sm" data-act="fill">+ D&S fill-in player</button>'}<button class="btn btn-sm" data-act="newmember">+ New member</button></div>
     <div id="nmForm"></div></div>`;
@@ -1016,7 +1048,11 @@ function refresh() {
   if (bl) bl.innerHTML = `<div class="ln"><span>${c.isEv ? (E.type === 'party' ? 'Party fee' : 'Event fee') : E.charge.mode === 'player' ? `Court · ${inr(c.perPerson)} × ${Math.max(E.players.length, 1)} players` : 'Court charge' + (E.charge.override !== '' && E.charge.override != null && !c.fillByOverride ? ' (overridden)' : '')}</span><b>${inr(c.court)}</b></div>
     ${CATS.map(([k, l]) => c.ex[k] ? `<div class="ln"><span>${l}</span><b>${inr(c.ex[k])}</b></div>` : '').join('')}
     ${c.fillByOverride ? `<div class="ln minus"><span>D&S fill-in · court charge set to ${inr(c.courtDue)}</span><b>−${inr(c.fillLoss)}</b></div>` : c.fills ? `<div class="ln minus"><span>D&S fill-in · ${c.fills} player${c.fills > 1 ? 's' : ''} × ${inr(c.share)} not charged</span><b>−${inr(c.fillLoss)}</b></div>` : ''}
-    <div class="ln total"><span>Amount due</span><b>${inr(c.due)}</b></div>`;
+    <div class="ln total"><span>Amount due</span><b>${inr(c.due)}</b></div>
+    ${c.prevIn ? `<div class="ln"><span>Earlier dues added from member accounts</span><b>+${inr(c.prevIn)}</b></div>` : ''}
+    ${c.creditKept ? `<div class="ln"><span>Extra paid, kept as member credit</span><b>+${inr(c.creditKept)}</b></div>` : ''}
+    ${c.owedOut ? `<div class="ln minus"><span>Carried to member accounts</span><b>−${inr(c.owedOut)}</b></div>` : ''}
+    ${c.prevIn || c.creditKept || c.owedOut ? `<div class="ln total"><span>To collect today</span><b>${inr(c.due + c.prevIn + c.creditKept - c.owedOut)}</b></div>` : ''}`;
   const bw = $('#balWrap'); if (bw) bw.innerHTML = balanceTable(E, c, true);
   const rem = c.remaining, cls = Math.abs(rem) < 1 ? 'zero' : rem < 0 ? 'over' : '';
   const t = $('#tot');
@@ -1208,15 +1244,16 @@ async function writeGames(e, id) {
 /* ── Close the day: blind count of cash / UPI / bank transfer against the day's recorded payments ── */
 const COUNT_METHODS = [['cash', 'Cash'], ['upi', 'UPI'], ['bank', 'Bank transfer'], ['card', 'Card']];
 const CASH_TOLERANCE = 100;   // small change; UPI and transfers must match to the rupee
-function dayMoney(raw) {
+function dayMoney(raw, topups = []) {
   const all = Object.values(raw || {}).filter(x => x && x.date), live = all.filter(x => x.status !== 'deleted');
   const exp = { cash: 0, upi: 0, bank: 0, card: 0 }, prepaid = {}, pending = [], overrides = [], fills = [], cancelled = [], noshow = [];
-  let billed = 0, n = 0, overpaid = 0;
+  let billed = 0, n = 0, overpaid = 0, prevIn = 0, creditKept = 0, owedOut = 0, fromCredit = 0;
   for (const x of live) {
     n++; if (x.status !== 'cancelled') billed += +(x.totals || {}).due || 0; let paid = 0;
-    for (const p of x.pays || []) { const a = +p.amount || 0; paid += a; if (p.method in exp) exp[p.method] += a; else prepaid[p.method] = (prepaid[p.method] || 0) + a; }
+    for (const p of x.pays || []) { const a = +p.amount || 0; paid += a; if (p.method === 'credit') fromCredit += a; else if (p.method in exp) exp[p.method] += a; else prepaid[p.method] = (prepaid[p.method] || 0) + a; }
     if (!Array.isArray(x.pays)) for (const [m, v] of Object.entries(x.payments || {})) { const a = +v || 0; paid += a; if (m in exp) exp[m] += a; else prepaid[m] = (prepaid[m] || 0) + a; }
-    const rem = Math.round((+(x.totals || {}).due || 0) - paid);
+    const T = x.totals || {}; prevIn += +T.prevIn || 0; creditKept += +T.creditKept || 0; owedOut += +T.owedOut || 0;
+    const rem = Math.round((T.collect != null ? +T.collect : +T.due || 0) - paid);
     if (rem > 0 && x.status !== 'cancelled') pending.push({ x, rem });
     if (rem < 0 || (x.status === 'cancelled' && paid > 0)) overpaid += x.status === 'cancelled' ? paid : -rem;
     const ch = x.charge || {};
@@ -1224,9 +1261,12 @@ function dayMoney(raw) {
     if (+(x.totals || {}).fillLoss > 0) fills.push(x);
     if (x.status === 'cancelled') cancelled.push(x); if (x.status === 'no_show') noshow.push(x);
   }
+  for (const t of topups) if (t.method in exp) exp[t.method] += +t.amount || 0;
+  const topupTotal = Math.round(sum(topups, t => +t.amount || 0));
   const prepaidTotal = sum(Object.values(prepaid)), pendingTotal = sum(pending, p => p.rem);
-  const m = { n, billed: Math.round(billed), overpaid: Math.round(overpaid), exp, prepaid, prepaidTotal, pending, pendingTotal, overrides, fills, fillLoss: sum(fills, x => +x.totals.fillLoss || 0), cancelled, noshow, deleted: all.filter(x => x.status === 'deleted') };
-  m.fp = [m.n, m.billed, exp.cash, exp.upi, exp.bank, exp.card, prepaidTotal, pendingTotal].map(v => Math.round(v)).join('|');
+  const m = { n, topups, topupTotal, prevIn: Math.round(prevIn), creditKept: Math.round(creditKept), owedOut: Math.round(owedOut), fromCredit: Math.round(fromCredit), billed: Math.round(billed), overpaid: Math.round(overpaid), exp, prepaid, prepaidTotal, pending, pendingTotal, overrides, fills, fillLoss: sum(fills, x => +x.totals.fillLoss || 0), cancelled, noshow, deleted: all.filter(x => x.status === 'deleted') };
+  m.fp = [m.n, m.billed, exp.cash, exp.upi, exp.bank, exp.card, prepaidTotal, pendingTotal].map(v => Math.round(v)).join('|')
+    + (m.prevIn || m.creditKept || m.owedOut || m.fromCredit || topupTotal ? '|' + [m.prevIn, m.creditKept, m.owedOut, m.fromCredit, topupTotal].join('|') : '');   // older days keep their fingerprint
   return m;
 }
 const methodsFor = m => COUNT_METHODS.filter(([k]) => k !== 'card' || m.exp.card > 0);
@@ -1237,6 +1277,8 @@ function closeWatch() {
   if (closeUnsub) closeUnsub(); CLOSE = undefined;
   if (canCloseDay(DAYISO)) closeUnsub = onValue(ref(db, `closes/${DAYISO}`), sn => { CLOSE = sn.val(); renderClose(); }, () => { CLOSE = null; renderClose(); });
   else { closeUnsub = null; CLOSE = null; }
+  if (topUnsub) topUnsub(); TOPUPS = [];
+  topUnsub = onValue(query(ref(db, 'topups'), orderByChild('date'), equalTo(DAYISO)), sn => { TOPUPS = Object.values(sn.val() || {}); renderClose(); }, () => { TOPUPS = []; });
   if (!pendUnsub) pendUnsub = onValue(ref(db, 'pending'), sn => { PENDING = sn.val() || {}; if (VIEW === 'close') renderClose(); }, () => {});
   loadStrip();
 }
@@ -1244,8 +1286,9 @@ async function loadStrip() {
   const days = []; for (let i = 0; i <= WINDOW_DAYS; i++) days.push(addDays(todayISO(), -i));
   try {
     STRIP = await Promise.all(days.map(async iso => {
-      const [es, cs] = await Promise.all([get(query(ref(db, 'entries'), orderByChild('date'), equalTo(iso))), get(ref(db, `closes/${iso}`)).catch(() => null)]);
-      const m = dayMoney(es.val()), c = cs && cs.val();
+      const [es, cs, ts] = await Promise.all([get(query(ref(db, 'entries'), orderByChild('date'), equalTo(iso))), get(ref(db, `closes/${iso}`)).catch(() => null),
+        get(query(ref(db, 'topups'), orderByChild('date'), equalTo(iso))).catch(() => null)]);
+      const m = dayMoney(es.val(), Object.values((ts && ts.val()) || {})), c = cs && cs.val();
       return { iso, n: m.n, pend: m.pending, st: !c ? (m.n ? 'open' : 'empty') : c.fp !== m.fp ? 'changed' : c.flag === 'gap' ? 'gap' : 'ok' };
     }));
   } catch { STRIP = null; }
@@ -1254,7 +1297,7 @@ async function loadStrip() {
 const STRIP_LBL = { open: ['due', 'Not closed'], empty: ['info', 'No bookings'], changed: ['warn', 'Changed since close'], gap: ['warn', 'Closed · gap'], ok: ['ok', 'Closed ✓'] };   // 'gap' only on closes made with the old counted version
 function renderClose() {
   const host = $('#viewClose'); if (!host || VIEW !== 'close') return;
-  const iso = DAYISO, m = dayMoney(RAWDAY), mets = methodsFor(m);
+  const iso = DAYISO, m = dayMoney(RAWDAY, TOPUPS), mets = methodsFor(m);
   let h = '';
   const sd = STRIP && STRIP.find(d => d.iso === iso);   // keep the chip for the day on screen live
   if (sd && CLOSE !== undefined) sd.st = !CLOSE ? (m.n ? 'open' : 'empty') : CLOSE.fp !== m.fp ? 'changed' : CLOSE.flag === 'gap' ? 'gap' : 'ok';
@@ -1281,20 +1324,26 @@ function closedCard(c, m) {
 // End-of-day reconciliation: everything billed is either collected (by method), prepaid on an app, or pending
 function reportBody(m) {
   const mets = methodsFor(m), coll = sum(mets, ([k]) => m.exp[k]);
-  const check = Math.round(m.billed - coll - m.prepaidTotal - m.pendingTotal + m.overpaid);
+  const check = Math.round(m.billed + m.prevIn + m.creditKept + m.topupTotal - m.owedOut - coll - m.prepaidTotal - m.fromCredit - m.pendingTotal + m.overpaid);
   const live = Object.values(RAWDAY).filter(x => x && x.date && x.status !== 'deleted').sort((a, b) => a.start - b.start);
   let h = `<div class="lines">
     <div class="ln"><span>Billed · ${m.n} booking${m.n === 1 ? '' : 's'}</span><b>${inr(m.billed)}</b></div>
+    ${m.prevIn ? `<div class="ln"><span>Earlier dues added from member accounts</span><b>+${inr(m.prevIn)}</b></div>` : ''}
+    ${m.creditKept ? `<div class="ln"><span>Extra paid, kept as member credit</span><b>+${inr(m.creditKept)}</b></div>` : ''}
+    ${m.topupTotal ? `<div class="ln"><span>Credit received from members (${m.topups.map(t => esc(t.name || '') + ' ' + inr(t.amount) + ' ' + esc(methodLabel(t.method))).join(', ')})</span><b>+${inr(m.topupTotal)}</b></div>` : ''}
+    ${m.owedOut ? `<div class="ln minus"><span>Carried to member accounts (owed)</span><b>−${inr(m.owedOut)}</b></div>` : ''}
     ${mets.map(([k, l]) => `<div class="ln"><span>Collected · ${l}</span><b>${inr(m.exp[k])}</b></div>`).join('')}
+    ${m.fromCredit ? `<div class="ln"><span>Paid from member credit (no cash)</span><b>${inr(m.fromCredit)}</b></div>` : ''}
     ${m.prepaidTotal ? `<div class="ln"><span>Prepaid on apps · ${Object.entries(m.prepaid).map(([k, v]) => esc(methodLabel(k)) + ' ' + inr(v)).join(', ')}</span><b>${inr(m.prepaidTotal)}</b></div>` : ''}
     <div class="ln"><span>Pending (unpaid)</span><b style="color:${m.pendingTotal ? '#ff9d9d' : 'inherit'}">${inr(m.pendingTotal)}</b></div>
     ${m.overpaid ? `<div class="ln"><span>Paid more than the bill</span><b style="color:#ffd27a">${inr(m.overpaid)}</b></div>` : ''}
     <div class="ln"><span><b>Total collected at the desk</b></span><b>${inr(coll)}</b></div></div>`;
   h += check === 0 ? `<div class="msg ok">Reconciled: everything billed is collected, prepaid on an app, or listed as pending.</div>`
     : `<div class="msg err">${inr(Math.abs(check))} doesn't add up. Check the bookings below.</div>`;
+  // (billed + earlier dues + credit kept + credit received − carried) = collected + prepaid + paid from credit + pending − overpaid
   if (live.length) h += `<div style="overflow-x:auto"><table class="tbl cl-res"><thead><tr><th>Booking</th><th>Bill</th><th>Paid</th><th>Pending</th></tr></thead><tbody>
     ${live.map(x => { const pays = {}; for (const p of x.pays || []) pays[p.method] = (pays[p.method] || 0) + (+p.amount || 0);
-      const paid = sum(Object.values(pays)), due = Math.round(+(x.totals || {}).due || 0), rem = x.status === 'cancelled' ? 0 : Math.max(0, due - paid);
+      const paid = sum(Object.values(pays)), due = Math.round(+((x.totals || {}).collect ?? (x.totals || {}).due) || 0), rem = x.status === 'cancelled' ? 0 : Math.max(0, due - paid);
       return `<tr><td>${hhmm(x.start)} · ${esc((x.courts || []).join('+'))} · ${esc(whoOf(x))}${x.status === 'cancelled' ? ' <span class="chip info">cancelled</span>' : x.status === 'no_show' ? ' <span class="chip info">no-show</span>' : ''}</td><td>${inr(due)}</td>
         <td>${Object.entries(pays).map(([k, v]) => `${inr(v)} <span class="sub">${esc(methodLabel(k))}</span>`).join('<br>') || '—'}</td><td class="${rem ? 'gap' : ''}">${rem ? inr(rem) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
   return h + exceptionsList(m);
@@ -1325,7 +1374,7 @@ function openCard(m, prev) {
 function pendingCard() {
   // the shared pending list, plus anything unpaid seen in the last few days' bookings (covers tabs saved before the list existed)
   const map = {}; for (const x of Object.values(PENDING)) if (x && x.id) map[x.id] = x;
-  const seen = [...(STRIP || []).filter(d => d.iso !== DAYISO).flatMap(d => d.pend || []), ...dayMoney(RAWDAY).pending];
+  const seen = [...(STRIP || []).filter(d => d.iso !== DAYISO).flatMap(d => d.pend || []), ...dayMoney(RAWDAY, TOPUPS).pending];
   for (const { x, rem } of seen) map[x.id] = { ...(map[x.id] || {}), id: x.id, date: x.date, start: x.start, courts: x.courts, who: whoOf(x), remaining: rem };
   for (const d of [...(STRIP || []).map(d => d.iso), DAYISO]) for (const [id, x] of Object.entries(map)) if (x.date === d && !seen.some(s => s.x.id === id)) delete map[id];   // paid since
   const list = Object.values(map).filter(x => x && x.date <= todayISO()).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
@@ -1337,7 +1386,7 @@ function pendingCard() {
         <input data-fu="${esc(x.id)}" value="${esc(x.followUp || '')}" placeholder="Follow-up note (who, when)"><button class="btn btn-sm" data-popen="${esc(x.id)}" data-pdate="${x.date}">Open</button></div>`; }).join('') : '<div class="msg ok">No unpaid tabs.</div>'}</div>`;
 }
 async function doCloseDay() {
-  const iso = DAYISO, m = dayMoney(RAWDAY), mets = methodsFor(m);
+  const iso = DAYISO, m = dayMoney(RAWDAY, TOPUPS), mets = methodsFor(m);
   const note = (($('#clNote') || {}).value || '').trim();
   const now = new Date().toISOString(), collected = Object.fromEntries(mets.map(([k]) => [k, Math.round(m.exp[k])]));
   const rec = { date: iso, dateMs: dateMsIST(iso), closedBy: USER, closedAt: now, mode: 'report', expected: collected, counted: collected, prepaid: m.prepaid, prepaidTotal: Math.round(m.prepaidTotal), billed: m.billed,
@@ -1366,6 +1415,60 @@ $('#viewClose').addEventListener('change', ev => {
 });
 $('#viewClose').addEventListener('input', ev => { const t = ev.target; if (t.id === 'clNote' && CL) CL.note = t.value; });
 
+/* ── Owners: member accounts (credit received upfront, adjustments) ── */
+let ALLACCT = null, ACC_SEL = null, ACC_Q = '';
+async function loadAllAccts() {
+  if (!IS_OWNER) return;
+  try { const all = (await get(ref(db, 'accountTx'))).val() || {}; ALLACCT = all; for (const [mid, tx] of Object.entries(all)) ACCT[mid] = { tx, bal: Math.round(sum(Object.values(tx), t => +t.amount || 0)) }; }
+  catch (err) { ALLACCT = {}; toast('Couldn\'t load accounts: ' + err.message, 4000); }
+  renderAccounts();
+}
+function renderAccounts() {
+  const host = $('#viewAcc'); if (!host || VIEW !== 'accounts') return;
+  if (!ALLACCT) { host.innerHTML = '<div class="card"><div class="spinner"></div></div>'; return; }
+  const rows = Object.keys(ALLACCT).map(mid => ({ mid, name: (MEMBERS[mid] || {}).name || Object.values(ALLACCT[mid])[0]?.name || mid, bal: (ACCT[mid] || {}).bal || 0 })).filter(r => Math.abs(r.bal) >= 1).sort((a, b) => a.bal - b.bal);
+  const credit = sum(rows.filter(r => r.bal > 0), r => r.bal), owed = -sum(rows.filter(r => r.bal < 0), r => r.bal);
+  const q = ACC_Q.trim().toLowerCase(), hits = q.length >= 2 ? Object.entries(MEMBERS).filter(([, m]) => (m.name || '').toLowerCase().includes(q) || String(m.phone || '').includes(q)).slice(0, 8) : [];
+  const sel = ACC_SEL && { mid: ACC_SEL, name: (MEMBERS[ACC_SEL] || {}).name || ACC_SEL, a: ACCT[ACC_SEL] || { tx: {}, bal: 0 } };
+  let h = `<div class="cl-grid"><div>`;
+  h += `<div class="card"><div class="card-h"><h3>MEMBER ACCOUNT</h3><span class="sub">add credit a member paid upfront, or correct a balance</span></div>
+    <div class="search"><input id="accQ" placeholder="Search members by name or phone…" autocomplete="off" value="${esc(ACC_Q)}"></div>
+    ${hits.length ? `<div class="accts" style="margin:8px 0">${hits.map(([mid, m]) => `<button class="btn btn-sm" data-asel="${esc(mid)}">${esc(m.name)}</button>`).join('')}</div>` : ''}`;
+  if (sel) {
+    const tx = Object.entries(sel.a.tx || {}).sort((a, b) => (b[1].at || '').localeCompare(a[1].at || ''));
+    h += `<div style="margin-top:12px"><b style="font-size:18px">${esc(sel.name)}</b> ${acctChip(sel.a.bal) || '<span class="sub">no balance</span>'}</div>
+      <div class="cl-count" style="margin-top:12px">
+        <label class="f">Amount<input type="number" inputmode="numeric" id="accAmt" placeholder="e.g. 5000"></label>
+        <label class="f">How it was paid<select id="accMeth">${methods().map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+        <label class="f">Note<input id="accNote" maxlength="120" placeholder="e.g. Advance for December play"></label></div>
+      <div class="accts"><button class="btn btn-primary btn-sm" data-aact="topup">Add credit received</button><button class="btn btn-sm" data-aact="adjust">Adjust balance (+ or −, no money)</button></div>
+      <div style="margin-top:14px">${tx.length ? tx.slice(0, 25).map(([id, t]) => `<div class="excl"><b>${t.amount > 0 ? '+' : '−'}${inr(Math.abs(t.amount))}</b> · ${esc(KIND_LABEL[t.kind] || t.kind)} · ${esc(t.note || '')}
+        <span class="sub">${t.at ? new Date(t.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''} · ${esc((t.by || '').split('@')[0])}</span></div>`).join('') : '<div class="sub">No account history yet.</div>'}</div>`;
+  }
+  h += `</div></div><div><div class="card"><div class="card-h"><h3>BALANCES</h3><span class="chip ok">${inr(credit)} credit held</span><span class="chip due">${inr(owed)} owed</span></div>
+    ${rows.length ? rows.map(r => `<div class="pend"><div class="who"><b>${esc(r.name)}</b> ${acctChip(r.bal)}</div><button class="btn btn-sm" data-asel="${esc(r.mid)}">Open</button></div>`).join('') : '<div class="msg info">No member balances yet.</div>'}</div></div></div>`;
+  host.innerHTML = h;
+}
+$('#viewAcc').addEventListener('input', ev => { if (ev.target.id === 'accQ') { ACC_Q = ev.target.value; const pos = ev.target.selectionStart; renderAccounts(); const i = $('#accQ'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
+$('#viewAcc').addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.asel) { ACC_SEL = b.dataset.asel; ACC_Q = ''; await loadAcct(ACC_SEL, true); return renderAccounts(); }
+  if (b.dataset.aact && ACC_SEL && IS_OWNER) {
+    const amt = Math.round(+($('#accAmt') || {}).value || 0), method = ($('#accMeth') || {}).value, note = (($('#accNote') || {}).value || '').trim();
+    if (!amt || (b.dataset.aact === 'topup' && amt < 0)) return toast('Enter an amount.');
+    if (b.dataset.aact === 'adjust' && !note) return toast('Add a note saying why the balance is being adjusted.');
+    const iso = todayISO(), at = new Date().toISOString(), name = (MEMBERS[ACC_SEL] || {}).name || '';
+    const tx = { amount: amt, kind: b.dataset.aact, date: iso, dateMs: dateMsIST(iso), at, by: USER, name, note: note || (b.dataset.aact === 'topup' ? 'Credit received · ' + methodLabel(method) : ''), ...(b.dataset.aact === 'topup' ? { method } : {}) };
+    b.disabled = true;
+    try {
+      const r = push(ref(db, `accountTx/${ACC_SEL}`)); await set(r, tx);
+      if (tx.kind === 'topup') await set(ref(db, `topups/${ACC_SEL}_${r.key}`), { date: iso, dateMs: tx.dateMs, mid: ACC_SEL, name, amount: amt, method, by: USER, at });
+      await mirrorAcct(ACC_SEL); toast(tx.kind === 'topup' ? `${inr(amt)} credit added for ${name}` : 'Balance adjusted');
+      await loadAllAccts();
+    } catch (err) { b.disabled = false; toast('Couldn\'t save: ' + err.message, 4500); }
+  }
+});
+
 /* ── Validation & save ── */
 function validate() {
   const e = E, c = calc(e), cf = conflicts(e), errs = [];
@@ -1392,6 +1495,7 @@ async function save() {
         DAYCACHE[e.date] = { map: fresh };
         throw new Error(`${hit.join(', ')} is already booked ${hhmm(x.start)}–${hhmm(x.start + x.minutes)} (${who}). Change the time or court, or open that booking instead.`); }
     }
+    await checkAccounts(e);
     if (!e.id) e.id = push(ref(db, 'entries')).key;
     let games = 0;
     if (e.sport === 'padel') { try { games = await writeGames(e, e.id); } catch (err) { toast('Games couldn\'t be saved to ratings: ' + err.message, 5000); } }
@@ -1403,8 +1507,73 @@ async function save() {
     closeEditor();
   } catch (err) {
     if (/already booked/.test(err.message)) renderEditor();
-    $('#saveErr').textContent = /permission/i.test(err.message) ? 'Not allowed: payments and items on bookings more than 5 days old can only be changed by an owner.' : /already booked/.test(err.message) ? err.message : 'Couldn\'t save: ' + err.message;
+    $('#saveErr').textContent = /permission/i.test(err.message) ? (lockedFor(e) ? 'Not allowed: payments and items on bookings more than 5 days old can only be changed by an owner.' : 'The database refused this save. Reload the page and try again; if it keeps happening, tell an owner.') : /already booked|needs an owner|credit\./.test(err.message) ? err.message : 'Couldn\'t save: ' + err.message;
   } finally { SAVING = false; const b = $('#saveBtn'); if (b) { b.disabled = false; b.textContent = E ? saveLabel(calc(E)) : ''; } }
+}
+
+/* ── Member accounts: credit and dues carried between visits ──
+   accountTx/{memberId}/{id}: +amount = credit for the member, −amount = owed to the club. Balance = sum of entries.
+   Booking-linked entries use fixed ids ({bookingId}_{playerKey}_{kind}) so re-saving a booking replaces them instead of adding again. */
+const ACCT = {};
+async function loadAcct(mid, force) {
+  if (!mid) return null;
+  if (ACCT[mid] && !force && !ACCT[mid].loading) return ACCT[mid];
+  ACCT[mid] = { ...(ACCT[mid] || {}), loading: true };
+  try { const tx = (await get(ref(db, `accountTx/${mid}`))).val() || {}; ACCT[mid] = { tx, bal: Math.round(sum(Object.values(tx), t => +t.amount || 0)) }; }
+  catch { ACCT[mid] = { tx: {}, bal: 0, err: true }; }
+  return ACCT[mid];
+}
+function warmAccts(players) { const need = (players || []).filter(p => p.id && !ACCT[p.id]); if (!need.length) return; Promise.all(need.map(p => loadAcct(p.id))).then(() => { if (E && !E._quick) renderEditor(); else renderTabs(); }); }
+const balEx = (mid, bookingId) => { const a = ACCT[mid]; if (!a || !a.tx) return 0; return Math.round(sum(Object.entries(a.tx).filter(([id]) => !bookingId || !id.startsWith(bookingId + '_')), ([, t]) => +t.amount || 0)); };
+// A member's balance once this booking is saved (earlier balance + credit kept − carried + earlier dues settled − credit used)
+function accAfter(e, mid, key) {
+  const before = balEx(mid, e.id), x = calc(e).per.find(y => y.key === key);
+  const after = x ? before + x.keep - x.carried + x.prev - Math.round(x.fromCredit) : before;
+  return Math.round(after) === Math.round(before) ? acctChip(before) : acctChip(after) + `<span class="sub" style="margin-left:6px">was ${Math.abs(before) < 1 ? '₹0' : (before > 0 ? inr(before) + ' credit' : 'owed ' + inr(-before))}</span>`;
+}
+const acctChip = bal => Math.abs(bal) < 1 ? '' : bal > 0 ? `<span class="acc cr">${inr(bal)} credit</span>` : `<span class="acc ow">owes ${inr(-bal)}</span>`;
+function wantedTx(doc, key) {
+  const a = (doc.acct || {})[key] || {}, w = {};
+  if (doc.status === 'deleted') return w;
+  if (a.keep) w.credit = +a.keep; if (a.owed) w.owed = -a.owed; if (a.prev) w.prevDues = +a.prev;
+  const used = sum((doc.pays || []).filter(p => p.method === 'credit' && (p.payers || []).includes(key)), p => (+p.amount || 0) / Math.max(1, (p.payers || []).length));
+  if (used) w.useCredit = -Math.round(used);
+  return w;
+}
+// Checked before saving: the desk can't take an account past ₹1,000 either way, and can't use more credit than the member has
+async function checkAccounts(e) {
+  const doc = buildDoc(e, e.id || 'new', new Date().toISOString());
+  for (const p of doc.players.filter(p => p.id)) {
+    await loadAcct(p.id); const before = balEx(p.id, e.id), w = wantedTx(doc, p.key), after = before + sum(Object.values(w));
+    const usedCredit = -(w.useCredit || 0), avail = Math.max(0, before + (w.credit || 0));
+    if (usedCredit > avail + 0.5) throw new Error(`${p.name} only has ${inr(avail)} credit.`);
+    const was = sum(Object.entries((ACCT[p.id] || {}).tx || {}).filter(([id]) => e.id && id.startsWith(e.id + '_')), ([, t]) => +t.amount || 0);
+    if (!IS_OWNER && Math.abs(after) > ACCT_DESK_LIMIT && Math.round(after) !== Math.round(before + was))
+      throw new Error(`${p.name}'s account would be ${after > 0 ? inr(after) + ' in credit' : inr(-after) + ' owed'}. Above ${inr(ACCT_DESK_LIMIT)} needs an owner.`);
+  }
+}
+async function writeAccounts(doc, oldMids) {
+  const keys = new Map(); for (const p of doc.players || []) if (p.id && !p.fill) keys.set(p.key, p.id);
+  for (const [k, mid] of Object.entries(oldMids)) if (!keys.has(k)) keys.set(k, mid);
+  const touched = new Set();
+  for (const [key, mid] of keys) {
+    const a = await loadAcct(mid, true), w = keys.has(key) && (doc.players || []).some(p => p.key === key && p.id) ? wantedTx(doc, key) : {};
+    const pname = ((doc.players || []).find(p => p.key === key) || {}).name || (doc.tabs && doc.tabs[key] && doc.tabs[key].name) || '';
+    for (const kind of ['credit', 'owed', 'prevDues', 'useCredit']) {
+      const id = `${doc.id}_${key}_${kind}`, cur = (a.tx || {})[id];
+      if (w[kind]) { if (!cur || Math.round(cur.amount) !== Math.round(w[kind])) { await set(ref(db, `accountTx/${mid}/${id}`), { amount: Math.round(w[kind]), kind, bookingId: doc.id, date: doc.date, dateMs: doc.dateMs, at: new Date().toISOString(), by: USER, name: pname,
+          note: `${fdw(doc.date)} · ${(doc.courts || []).join('+')} ${hhmm(doc.start)}` }); touched.add(mid); } }
+      else if (cur) { await remove(ref(db, `accountTx/${mid}/${id}`)); touched.add(mid); }
+    }
+  }
+  for (const mid of touched) await mirrorAcct(mid);
+}
+const KIND_LABEL = { credit: 'Extra paid kept as credit', owed: 'Balance carried to next visit', prevDues: 'Earlier dues added to a booking', useCredit: 'Paid from credit', topup: 'Credit received', adjust: 'Adjustment by an owner' };
+// Members see their own balance in SmashDex: keep a small copy in the club database
+async function mirrorAcct(mid) {
+  const a = await loadAcct(mid, true), tx = Object.values(a.tx || {}).sort((x, y) => (y.at || '').localeCompare(x.at || ''));
+  await set(ref(clubDb, `memberAccounts/${mid}`), { balance: a.bal, updatedAt: new Date().toISOString(),
+    recent: tx.slice(0, 10).map(t => ({ at: t.at || '', amount: Math.round(+t.amount || 0), what: KIND_LABEL[t.kind] || t.kind, note: t.note || '' })) }).catch(() => {});
 }
 
 // Older bookings (beyond the 5-day window): the desk can still correct players, games and notes — money stays as it was
@@ -1493,6 +1662,19 @@ $('#sheet').addEventListener('click', async ev => {
   if (d.payfor) { const c = calc(E); E._pay = { payers: d.payfor === '*' ? c.per.map(p => p.key) : [d.payfor], method: 'upi', amount: null }; return renderEditor(); }
   if (d.act === 'prepaid') { const c = calc(E); if (c.courtDue > 0) E.pays.push({ id: uid(), method: E.source, amount: Math.round(c.courtDue), payers: [], at: new Date().toISOString(), by: USER }); return renderEditor(); }
   if (d.rmpay != null) { E.pays.splice(+d.rmpay, 1); return renderEditor(); }
+  if (d.acc) {
+    const c = calc(E), x = c.per.find(y => y.key === d.k); if (!x) return;
+    const a = ((E.acct ||= {})[d.k] ||= {});
+    if (d.acc === 'use') { const left = Math.max(0, balEx(x.id, E.id) + x.keep - x.fromCredit), amt = Math.round(Math.min(left, x.balance));
+      if (amt > 0) E.pays.push({ id: uid(), method: 'credit', amount: amt, payers: [d.k], at: new Date().toISOString(), by: USER }); }
+    if (d.acc === 'prev') a.prev = Math.max(0, -balEx(x.id, E.id));
+    if (d.acc === 'unprev') delete a.prev;
+    if (d.acc === 'keep') a.keep = Math.round((a.keep || 0) + x.excess);
+    if (d.acc === 'unkeep') delete a.keep;
+    if (d.acc === 'carry') a.owed = Math.round(x.balance);
+    if (d.acc === 'uncarry') delete a.owed;
+    return renderEditor();
+  }
   if (d.fillp != null) { const p = E.players[+d.fillp]; if (!p) return;
     if (!p.fill && p.booker) { const o = E.players.find(x => x !== p && !x.fill); if (!o) return toast('The player who booked can\'t be the D&S fill-in. Mark someone else as booker first.'); p.booker = false; o.booker = true; }
     p.fill = !p.fill; if (p.fill && E._owner === p.key) E._owner = 'shared';
@@ -1577,7 +1759,7 @@ function searchMembers(q) {
 }
 function addPlayer(p) {
   if (!E.players.some(x => x.booker)) p.booker = true;
-  const before = calc(E).due; E.players.push(p);
+  const before = calc(E).due; E.players.push(p); warmAccts([p]);
   if (EDIT_LOCK && Math.round(calc(E).due) !== Math.round(before)) { E.players.pop(); return toast('Adding a player here would change the bill. Only an owner can do that now.', 4000); }
   if (!p.fill && E._owner === 'shared' && !Object.keys(E.items || {}).length) E._owner = p.key;
   renderEditor();

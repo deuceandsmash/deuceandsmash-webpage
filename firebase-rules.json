@@ -18,6 +18,11 @@
     "tournaments":     { ".read": true },
     "openPlayMatches": { ".read": true },
 
+    // Club account balance (credit / dues), copied here by the front desk. A linked member reads only their own; staff write via the root rule.
+    "memberAccounts": {
+      "$mid": { ".read": "auth != null && root.child('links').child(auth.uid).val() === $mid" }
+    },
+
     // Which member a login belongs to (written by staff when approving a request)
     "links": {
       "$uid": { ".read": "auth != null && auth.uid === $uid" }
