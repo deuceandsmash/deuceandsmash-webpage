@@ -614,6 +614,15 @@ select.fchip option,.clubrow select option{background:var(--deep);color:var(--te
 .hn-wr .need{text-align:right}.hn-wr .need small{display:block;font-size:11px;color:var(--faint)}.hn-wr .need b{font-size:13px;color:var(--text);font-weight:600}
 .hn-wr.me{background:rgba(245,214,40,.07);border-radius:10px}.hn-wr.me .need b{color:var(--yellow)}
 .hn-warm>.linkish{margin-top:8px}
+.hn-wr{grid-template-columns:28px 34px minmax(0,1fr) auto;grid-template-areas:"rk av nm sc" "rk av l5 nd"}
+.hn-wr .rk{grid-area:rk;font-family:var(--head);font-size:20px;line-height:1;color:var(--faint);text-align:center}
+.hn-wr.me .rk{color:var(--yellow)}
+@media (min-width:700px){.hn-wr{grid-template-columns:40px 36px minmax(170px,1.4fr) 100px minmax(150px,auto) minmax(110px,auto);grid-template-areas:"rk av nm l5 sc nd"}.hn-wr .rk{font-size:24px}}
+.hn-act{display:flex;align-items:center;gap:14px;border:1px solid var(--line);background:rgba(23,23,63,.6);border-radius:16px;padding:12px 16px;margin-bottom:14px}
+.hn-act .st{--sh:40px}.hn-act .t{display:flex;flex-direction:column;gap:2px;min-width:0}.hn-act .t b{font-size:16px}.hn-act .t small{font-size:13px;color:var(--muted)}
+.hn-tsep{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:18px 4px 8px;border-bottom:1px solid var(--line)}.hn-tsep b{font-size:15px}.hn-tsep span{font-size:13px;color:var(--muted)}
+.hn-tr.wu{opacity:.66}.hn-tr.wu.me{opacity:1}.hn-tr.wu .ps .st i{color:rgba(237,237,247,.55)}.hn-tr .wneed{font-style:normal;color:var(--text)}.hn-tr.wu.me .wneed{color:var(--yellow)}
+.hn-wmore{margin-top:10px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .card-ish{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:rgba(23,23,63,.6)}
 .card-ish h3{font-size:16px;margin-bottom:8px}
@@ -1757,7 +1766,9 @@ function hList() {
   list.forEach(x => { x.mv = prev[x.id] ? prev[x.id] - x.pos : 0; });
   saveRanks(key, list);
   const maxN = Math.max(1, ...list.map(x => x.sets));
-  const warm = (b.warming || []).filter(x => x && (h.lv === 'all' || x.level === h.lv));
+  // Warming up players continue the numbering after the board, best score first, so every active player has a number
+  const warm = (b.warming || []).filter(x => x && (h.lv === 'all' || x.level === h.lv)).sort((a, c) => (c.score - a.score) || (c.sets - a.sets))
+    .map((x, i) => ({ ...x, pos: list.length + i + 1, wu: true }));
   return { b, list, warm, me: list.find(x => x.id === S.mid) || null, mine: b.all[S.mid] || null, maxN, key, first };
 }
 // What someone still needs to qualify, in words
@@ -1776,12 +1787,12 @@ function warmHTML(warm, b, list = []) {
   let shown = h.warmAll ? warm : warm.slice(0, cap);
   if (mine && !shown.includes(mine)) shown = [mine, ...shown.slice(0, cap - 1)];
   const sub = b.provisional ? `Play ${HONOURS.PROV_MIN} sets to appear on the provisional board. To qualify: ${ruleTxt(b)}.` : `Not on the board yet. To qualify: ${ruleTxt(b)}.`;
-  return `<section class="hn-warm" aria-label="Warming up"><div class="hn-lh"><h2>Warming up</h2><small>${warm.length}</small></div><p class="hn-note" style="margin:0 0 8px">${sub}</p>
+  return `<section class="hn-warm" aria-label="Warming up"><div class="hn-lh"><h2>Warming up</h2><small>${warm.length} · #${warm[0].pos}–${warm[warm.length - 1].pos}</small></div><p class="hn-note" style="margin:0 0 8px">${sub}</p>
     ${shown.map(x => { const n = b.provisional && x.sets < HONOURS.PROV_MIN ? { sets: HONOURS.PROV_MIN - x.sets, days: 0 } : x.need;
       // Where their current score would sit on the board if they qualified today
       const would = list.length ? 1 + list.filter(y => y.score > x.score).length : null;
       const pct = x.sets ? Math.round(x.w / x.sets * 100) : 0;
-      return `<div class="hn-wr${x.id === S.mid ? ' me' : ''}">${hav(x.id)}<span class="nm"><b>${x.id === S.mid ? 'You' : esc(pnm(x.id))}</b><small>${x.w}–${x.l}${x.t ? '–' + x.t : ''} · ${pct}% · ${plural(x.sets, 'set')} · ${plural(x.days, 'day')}</small></span>
+      return `<div class="hn-wr${x.id === S.mid ? ' me' : ''}"><span class="rk" aria-label="Number ${x.pos}">${x.pos}</span>${hav(x.id)}<span class="nm"><b>${x.id === S.mid ? 'You' : esc(pnm(x.id))}</b><small>${x.w}–${x.l}${x.t ? '–' + x.t : ''} · ${pct}% · ${plural(x.sets, 'set')} · ${plural(x.days, 'day')}</small></span>
       ${l5HTML(x.l5 || [])}<span class="wsc">${hTiles(x.score)}${would ? `<small class="${would <= 5 ? 'top' : ''}">Would be ${ordn(would)}</small>` : ''}</span>
       <span class="need" aria-label="${b.provisional && x.sets < HONOURS.PROV_MIN ? 'To appear' : 'To qualify'}: ${needTxt(n)}"><small>${b.provisional && x.sets < HONOURS.PROV_MIN ? 'To appear' : 'Still needs'}</small><b>${needShort(n)}</b></span></div>`; }).join('')}
     ${warm.length > cap ? `<button class="linkish" data-hn="warmall">${h.warmAll ? 'Show fewer' : `Show all ${warm.length}`}</button>` : ''}</section>`;
@@ -1849,17 +1860,24 @@ function seasonHTML() {
     </div>
     <div class="hn-sum"><span>${h.lv !== 'all' ? `${esc(lvLabel(h.lv))} · ${esc((LEVELS.find(l => l.id === h.lv) || {}).range)} · ` : ''}${season ? (isLive() ? `Closes ${fmtShort(H.monthBounds(curMonth()).to)} · Deuce &amp; Smash matches` : isPending(curMonth()) ? 'Finalising… late scores still count until the season closes on the 2nd' : `Final · closed ${b.closed?.meta?.closedAt ? new Date(b.closed.meta.closedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'automatically'} · seals awarded`) : (h.club === 'all' ? 'Every counted set, all clubs' : 'Every counted set at Deuce &amp; Smash')}</span>
       <button class="linkish hn-infob" data-hn="info" aria-expanded="${h.info}">${h.info ? 'Hide' : season ? 'How seasons work' : 'How all-time works'}</button></div>
+    ${actHTML(list, warm, season)}
     ${h.info ? `<div class="hn-info card-ish">${explainerHTML()}</div>` : ''}${list.length ? provHTML(b) : ''}`;
   let main;
   if (!list.length) main = `<div class="hn-empty"><p>${b.provisional ? `No one has played ${HONOURS.PROV_MIN} sets ${season ? (isLive() ? 'yet this season' : 'in this season') : 'yet'}${h.lv !== 'all' ? ' at this level' : ''}.` : `No one ${season && !isLive() ? 'qualified' : 'has qualified yet'}${h.lv !== 'all' ? ' at this level' : ''} (${ruleTxt(b)}).`}</p>${mine ? `<p>You have ${plural(mine.sets, 'set')} so far.</p>` : ''}${season && isLive() && pendingMonth() ? `<p style="margin-top:12px"><button class="btn" data-hn="month:${pendingMonth()}">See ${esc(H.monthLabel(pendingMonth()))} standings</button></p>` : ''}</div>`;
-  else main = h.mode === 'ladder' ? ladderHTML(list, me, maxN) : h.mode === 'table' ? tableHTML(list, maxN, b, first) : podiumHTML(list, me, maxN, b);
+  else main = h.mode === 'ladder' ? ladderHTML(list, me, maxN) : h.mode === 'table' ? tableHTML(list, maxN, b, first, warm) : podiumHTML(list, me, maxN, b);
   if (season && h.mode !== 'ladder' && list.length) main += improvedHTML(b, list) + (isLive() ? feedHTML() : '');
-  if (h.mode !== 'ladder' || !list.length) main += warmHTML(warm, b, list);
+  if (h.mode !== 'table' || !list.length) main += warmHTML(warm, b, list);
   const side = sideHTML(list, me, b);
   return `${ctl}<div class="hn-grid"><div class="hn-main">${main}
     ${season && list.length ? `<button class="btn full hn-replay" data-hn="replay">${HNI.play}Replay the month</button>` : ''}</div>${side}</div>`;
 }
 
+// Everyone who played this season (or ever), board and Warming up together
+function actHTML(list, warm, season) {
+  const tot = list.length + warm.length; if (!tot) return '';
+  const lv = hn().lv !== 'all' ? ` · ${esc(lvLabel(hn().lv))}` : '';
+  return `<div class="hn-act" role="status">${hTiles(tot)}<span class="t"><b>${tot === 1 ? 'Player' : 'Players'} ${season ? (isLive() ? 'active this season' : 'active that season') : 'with counted sets'}${lv}</b><small>${list.length} on the board · ${warm.length} warming up</small></span></div>`;
+}
 function aboveMe(list, me) { return me && me.pos > 1 ? list[me.pos - 2] : null; }
 function chipTxt(list, me, b) {
   const up = aboveMe(list, me); if (!up) return '';
@@ -1921,20 +1939,33 @@ function ladderHTML(list, me, maxN) {
     <div class="hn-lad${up ? ' gap' : ''}">${ticksV.join('')}${ticksH.join('')}${out ? `<span class="more up">▲ ${out} more above</span>` : ''}${below ? `<span class="more dn">▼ ${below} more below</span>` : ''}${gap}${toks}</div>
     <div class="hn-ladk"><span>◀ Score (out of 1,000)</span><span>Tap any player</span></div>${card}`;
 }
-function tableHTML(list, maxN, b, first) {
+function tableHTML(list, maxN, b, first, warm = []) {
   const h = hn(), season = h.view === 'season', anim = h.k % 2 ? 'a' : 'b';
-  const moves = list.filter(x => x.mv).length;
+  const moves = list.filter(x => x.mv).length, cap = 8, wd = Math.max(2, String(list.length + warm.length).length);
+  maxN = Math.max(maxN, ...warm.map(x => x.sets));
+  const mineW = warm.find(x => x.id === S.mid);
+  let wShown = h.warmAll ? warm : warm.slice(0, cap);
+  if (mineW && !wShown.includes(mineW)) wShown = [...wShown.slice(0, cap - 1), mineW].sort((a, c) => a.pos - c.pos);
+  const prov = x => b.provisional && x.sets < HONOURS.PROV_MIN;
+  const wRow = x => { const n = prov(x) ? { sets: HONOURS.PROV_MIN - x.sets, days: 0 } : x.need; return `<div class="hn-tr wu${x.id === S.mid ? ' me' : ''}">
+      <span class="ps">${hTiles(String(x.pos).padStart(wd, '0'))}</span>
+      <span class="pl">${hav(x.id)}<span class="nm"><b>${x.id === S.mid ? 'You' : `<span class="full">${esc(pnm(x.id))}</span><span class="short">${esc(nmShort(x.id))}</span>`}</b><small>${esc(dexOf(x.id))} · <em class="wneed">needs ${esc(needShort(n))}</em></small></span></span>
+      ${recBar(x, maxN, true)}${l5HTML(x.l5 || [])}${hTiles(x.score)}
+      <span class="c2">${season ? `${x.sets ? Math.round(x.w / x.sets * 100) : 0}%` : (() => { const n = sealsOf(x.id).length; return n ? `${n} seal${n > 1 ? 's' : ''}` : '—'; })()}</span>
+      <span class="c3">${season ? x.days : ''}</span><span class="c4 st-dim">Warming up</span></div>`; };
+  const wPart = warm.length ? `<div class="hn-tsep"><b>Warming up</b><span>${warm.length} players · #${warm[0].pos}–${warm[warm.length - 1].pos} · ${b.provisional ? `${HONOURS.PROV_MIN} sets to appear` : `to qualify: ${ruleTxt(b)}`}</span></div>${wShown.map(wRow).join('')}` : '';
   return `<section class="hn-tbl">
     <div class="hn-tblh"><div><h2>${season ? `Season · ${esc(H.monthLabel(curMonth()))}` : 'All-time'}${h.lv !== 'all' ? ' · ' + esc(lvLabel(h.lv)) : ''}</h2><small>${season ? (first ? 'Movement shows from your next visit' : `${moves} move${moves === 1 ? '' : 's'} since your last visit`) : `Every counted set · ${ruleTxt(b)} to be ranked`}</small></div>
       <button class="hn-flipb" data-hn="flip" aria-label="Replay the flips">${HNI.flip}</button></div>
     <div class="hn-tscroll"><div class="hn-tr hn-trh" aria-hidden="true"><span>Pos</span><span>Player</span><span>Sets</span><span>Last 5</span><span>Score</span><span class="c2">${season ? 'Win %' : 'Seals'}</span><span class="c3">${season ? 'Days' : ''}</span><span class="c4">${season ? 'Status' : 'Podiums'}</span></div>
     ${list.map((x, i) => { const [stt, cls] = statusOf(x, season); return `<div class="hn-tr${x.id === S.mid ? ' me' : ''}${x.mv ? ' mvd f' + anim : ''}" style="--d:${i * 60}ms">
-      <span class="ps">${hTiles(String(x.pos).padStart(2, '0'))}${season ? moveTxt(x) : ''}</span>
+      <span class="ps">${hTiles(String(x.pos).padStart(wd, '0'))}${season ? moveTxt(x) : ''}</span>
       <span class="pl">${hav(x.id)}<span class="nm"><b>${x.id === S.mid ? 'You' : `<span class="full">${esc(pnm(x.id))}</span><span class="short">${esc(nmShort(x.id))}</span>`}</b><small>${esc(dexOf(x.id))}</small></span></span>
       ${recBar(x, maxN, true)}${l5HTML(x.l5 || [])}${hTiles(x.score)}
       <span class="c2">${season ? `${x.sets ? Math.round(x.w / x.sets * 100) : 0}%` : (() => { const n = sealsOf(x.id).length; return n ? `${n} seal${n > 1 ? 's' : ''}` : '—'; })()}</span>
       <span class="c3">${season ? x.days : ''}</span><span class="c4 st-${cls}">${esc(stt)}</span></div>`; }).join('')}
-    </div>
+    ${wPart}</div>
+    ${warm.length > cap ? `<button class="linkish hn-wmore" data-hn="warmall">${h.warmAll ? 'Show fewer' : `Show all ${warm.length} warming up`}</button>` : ''}
   </section>`;
 }
 function workingHTML(id) {
