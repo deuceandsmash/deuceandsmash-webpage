@@ -312,6 +312,30 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
   .thumbs{grid-template-columns:repeat(3,1fr)}
   .owners{top:52px}
 }
+/* games on tablets and phones */
+.tblx{overflow-x:auto;max-width:100%}
+.tg-sumline{font-family:var(--ui);font-size:14px;color:var(--text2);margin:2px 0 10px}
+.tg-card{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px;margin-bottom:10px}
+.tg-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--ui)}.tg-h b{font-size:16px}.tg-h .x{margin-left:auto}
+.tg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) repeat(var(--sets),58px);gap:8px;align-items:center}
+.tg-lbl{font-family:var(--ui);font-size:12px;color:var(--muted);text-align:center}
+.tg-vs{font-family:var(--ui);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.tg-p{min-height:48px;border-radius:12px;border:1px dashed var(--axis);background:var(--card2);color:var(--muted);font-family:var(--ui);font-size:15px;padding:6px 10px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-p.on{border-style:solid;color:var(--text);font-weight:600}
+.tg-s{width:58px;height:48px;text-align:center;font-size:20px;font-weight:700;padding:0;border-radius:12px}
+.tg-f{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tg-done{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.tg-done .tg-n{font-family:var(--ui);color:var(--muted);font-size:13px;width:18px}
+.tg-line{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-family:var(--ui);font-size:15px}
+.tg-line b{font-size:17px;color:var(--yellow)}
+.gpick{position:fixed;inset:0;z-index:300;background:rgba(5,5,20,.7);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
+.gpick-in{width:min(560px,100%);background:var(--card);border:1px solid var(--axis);border-radius:18px;padding:14px;margin-top:4vh}
+.gpick-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;font-family:var(--ui);font-size:16px}
+.gpick-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.gpick-l button{min-height:54px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-family:var(--ui);font-size:16px;padding:8px 10px;text-align:left}
+.gpick-l button.on{border-color:var(--yellow)}.gpick-l button:disabled{opacity:.35}
+.gpick-l small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+@media (max-width:520px){.tg-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) repeat(var(--sets),50px)}.tg-s{width:50px}}
 /* booking duplicates, member accounts */
 .msg.dupe{margin:10px 0 4px}
 .acc{display:inline-block;margin-left:8px;font-family:var(--ui);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:middle}
@@ -935,9 +959,9 @@ function extraPanel(e, c) {
 }
 function balanceTable(e, c, withButtons = true) {
   if (!c.per.length) return `<div class="msg info">Add players to keep a tab for each of them. Until then, payments count against the whole booking.</div>`;
-  return `<table class="tbl"><thead><tr><th>Player</th><th>Court</th><th>Items</th><th>Paid</th><th>Balance</th>${withButtons ? '<th></th>' : ''}</tr></thead><tbody>
+  return `<div class="tblx"><table class="tbl"><thead><tr><th>Player</th><th>Court</th><th>Items</th><th>Paid</th><th>Balance</th>${withButtons ? '<th></th>' : ''}</tr></thead><tbody>
     ${c.per.map(p => `<tr><td>${esc(p.name)}${p.id ? accAfter(e, p.id, p.key) : ''}${withButtons && !EDIT_LOCK && p.id ? acctActions(e, p) : ''}</td><td>${inr(p.court)}</td><td>${inr(p.own + p.shared)}${p.prev ? `<div class="sub">+${inr(p.prev)} earlier dues</div>` : ''}${p.keep ? `<div class="sub">+${inr(p.keep)} to credit</div>` : ''}</td><td>${inr(p.paid)}</td><td class="${p.balance > 0.5 ? 'owe' : 'zero'}">${p.balance > 0.5 ? inr(p.balance) : p.carried ? `✓ <span class="sub">${inr(p.carried)} carried to account</span>` : p.covered > 0.5 ? `✓ <span class="sub">${inr(p.covered)} covered by group</span>` : '✓'}</td>
-      ${withButtons ? `<td>${EDIT_LOCK || p.balance <= 0.5 ? '' : `<button class="btn btn-sm" data-payfor="${esc(p.key)}">Pay</button>`}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+      ${withButtons ? `<td>${EDIT_LOCK || p.balance <= 0.5 ? '' : `<button class="btn btn-sm" data-payfor="${esc(p.key)}">Pay</button>`}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
 function payForm(e, c, quick) {
   const P = c.per, st = e._pay; if (!st) return '';
@@ -971,7 +995,8 @@ function openEditor(entry, pre = {}, owner) {
   openSheet(); renderEditor(); warmAccts(E.players);
   if (owner) { const s = $('#itemsSec'); if (s) $('#sheet').scrollTop = s.offsetTop - 70; }
 }
-function closeEditor() { E = null; EDIT_LOCK = false; $('#sheet').classList.add('hidden'); $('#sheet').innerHTML = ''; $('#footHost').innerHTML = ''; document.body.style.overflow = ''; }
+function closeEditor() {
+  closeGamePicker(); E = null; EDIT_LOCK = false; $('#sheet').classList.add('hidden'); $('#sheet').innerHTML = ''; $('#footHost').innerHTML = ''; document.body.style.overflow = ''; }
 
 function timeOptions(sel) { let s = ''; for (let m = 300; m <= 1410; m += 30) s += `<option value="${m}" ${m === sel ? 'selected' : ''}>${hhmm(m)}</option>`; return s; }
 const fmtMin = m => m % 60 ? (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm' : (m / 60) + 'h';
@@ -1102,11 +1127,59 @@ function gpPicker(pool, selKey, gk, disabled) {
     </div>
   </div>`;
 }
+// Tablets and phones get a card layout (big tap targets, number pad for scores); laptops keep the table
+const TOUCH_MQ = matchMedia('(pointer: coarse), (max-width: 1100px)');
+TOUCH_MQ.addEventListener?.('change', () => { if (E && !E._quick) renderEditor(); });
+const setsOf = g => { if (!g._sets) { const p = parseScore(g.score); g._sets = p ? p.setsData.map(x => ({ a: String(x.a), b: String(x.b) })) : [{ a: '', b: '' }]; } return g._sets; };
+function syncScore(g) { g.score = setsOf(g).filter(x => x.a !== '' && x.b !== '').map(x => `${+x.a}-${+x.b}`).join(', '); }
+function touchGames(e, pool) {
+  const nm = k => (pool.find(p => p.key === k) || {}).name || '';
+  const done = e.games.filter(g => g.matchId && g._saved === JSON.stringify([g.a1, g.a2, g.b1, g.b2, g.score])).length;
+  const incomplete = e.games.filter(g => [g.a1, g.a2, g.b1, g.b2].some(k => !k) || !parseScore(g.score)).length;
+  let h = e.games.length ? `<div class="tg-sumline">${e.games.length} game${e.games.length > 1 ? 's' : ''} · <b>${done} saved</b>${incomplete ? ` · <span style="color:#ffd27a">${incomplete} still to finish</span>` : ''}</div>` : '';
+  h += e.games.map((g, i) => {
+    const sig = JSON.stringify([g.a1, g.a2, g.b1, g.b2, g.score]), saved = g.matchId && g._saved === sig;
+    const ok = [g.a1, g.a2, g.b1, g.b2].every(Boolean) && parseScore(g.score);
+    if (saved && !g._edit) return `<div class="tg-card tg-done" data-g="${g.lid}"><span class="tg-n">${i + 1}</span>
+      <div class="tg-line"><span>${esc(nm(g.a1))} & ${esc(nm(g.a2))}</span><b>${esc(g.score.replace(/, /g, ' · '))}</b><span>${esc(nm(g.b1))} & ${esc(nm(g.b2))}</span></div>
+      <span class="chip ok">Saved</span><button class="btn btn-sm" data-gedit="${g.lid}">Edit</button></div>`;
+    const sets = setsOf(g), st = g.matchId ? '<span class="chip warn">Changed · save to update</span>' : ok ? '<span class="chip info">Ready · saves with the booking</span>' : '<span class="chip warn">Incomplete</span>';
+    const slot = k => `<button class="tg-p${g[k] ? ' on' : ''}" data-gpick="${k}" data-g="${g.lid}">${g[k] ? esc(nm(g[k])) : 'Pick player'}</button>`;
+    const nums = side => sets.map((x, si) => `<input class="tg-s" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" enterkeyhint="next" data-set="${si}" data-side="${side}" data-g="${g.lid}" value="${esc(x[side])}" aria-label="Set ${si + 1} ${side === 'a' ? 'first' : 'second'} pair">`).join('');
+    return `<div class="tg-card" data-g="${g.lid}"><div class="tg-h"><b>Game ${i + 1}</b>${st}<button class="x" data-rmg="${g.lid}" aria-label="Remove game">✕</button></div>
+      <div class="tg-grid" style="--sets:${sets.length}">
+        <span></span><span></span>${sets.map((_, si) => `<span class="tg-lbl">Set ${si + 1}</span>`).join('')}
+        ${slot('a1')}${slot('a2')}${nums('a')}
+        <span class="tg-vs">vs</span><span></span>${sets.map(() => '<span></span>').join('')}
+        ${slot('b1')}${slot('b2')}${nums('b')}
+      </div>
+      <div class="tg-f">${sets.length < 5 ? `<button class="btn btn-sm btn-ghost" data-gaddset="${g.lid}">+ Set</button>` : ''}${sets.length > 1 ? `<button class="btn btn-sm btn-ghost" data-grmset="${g.lid}">− Set</button>` : ''}
+        ${g._edit ? `<button class="btn btn-sm" data-gdone="${g.lid}">Done</button>` : ''}</div></div>`;
+  }).join('');
+  return h;
+}
+function openGamePicker(g, k, pool) {
+  closeGamePicker();
+  const used = [g.a1, g.a2, g.b1, g.b2].filter((x, i) => x && ['a1', 'a2', 'b1', 'b2'][i] !== k);
+  const ov = document.createElement('div'); ov.id = 'gpick'; ov.className = 'gpick';
+  ov.innerHTML = `<div class="gpick-in"><div class="gpick-h"><b>${k[0] === 'a' ? 'First' : 'Second'} pair · player ${k[1]}</b><button class="btn btn-sm" data-gpx="1">Cancel</button></div>
+    <div class="gpick-l">${pool.map(p => `<button data-gpv="${esc(p.key)}" class="${p.key === g[k] ? 'on' : ''}" ${used.includes(p.key) ? 'disabled' : ''}>${esc(p.name)}${p.from ? `<small>${esc(p.from)}</small>` : ''}${used.includes(p.key) ? '<small>in this game</small>' : ''}</button>`).join('')}</div>
+    ${g[k] ? '<button class="btn btn-sm btn-ghost" data-gpv="">Clear this slot</button>' : ''}</div>`;
+  ov.addEventListener('click', ev => {
+    if (ev.target === ov || ev.target.closest('[data-gpx]')) return closeGamePicker();
+    const b = ev.target.closest('[data-gpv]'); if (!b || b.disabled) return;
+    g[k] = b.dataset.gpv; closeGamePicker(); renderEditor();
+  });
+  document.body.appendChild(ov);
+}
+function closeGamePicker() { const o = $('#gpick'); if (o) o.remove(); }
 function gamesSection(e) {
   const pool = gamePool(e), dis = false ? 'disabled' : '';
   let h = `<div class="sec"><h4>Games & scores <small>every game this session · saved to Smash Ratings${e.type === 'open_play' ? " and the day's open play" : ''} when you save</small></h4>`;
   if (pool.length < 4) return h + `<div class="msg info">Add at least 4 member players to record games${e.type === 'open_play' ? ' (players on other open-play courts at the same time count too)' : ''}.</div></div>`;
   if (pool.some(p => p.from)) h += `<div class="sub" style="margin-bottom:8px">Includes players from the other open-play court running at the same time, so rotations across courts can be scored here.</div>`;
+  if (TOUCH_MQ.matches) return h + touchGames(e, pool) + `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-sm" data-act="addgame">+ Add game</button>
+      <button class="btn btn-sm" data-act="rotate">Suggest rotation (${pool.length} players)</button></div></div>`;
   h += `<div class="gwrap"><table class="gtable"><tbody>${e.games.map((g, i) => {
     const st = g.matchId ? (g._saved === JSON.stringify([g.a1, g.a2, g.b1, g.b2, g.score]) ? '<span class="chip ok">Saved</span>' : '<span class="chip warn">Changed</span>') : '<span class="chip info">New</span>';
     const mk = k => gpPicker(pool, g[k], k, !!false).replace(/ROWID/g, g.lid);
@@ -1713,6 +1786,9 @@ $('#sheet').addEventListener('click', async ev => {
   if (d.pick) { const m = MEMBERS[d.pick]; if (m) addPlayer({ key: m.id, id: m.id, name: m.name }); return; }
   if (d.typed) { showGuestLevelPicker(d.typed); return; }
   if (d.guestlevel) { addGuestPlayer(d.guestname, d.guestlevel); return; }
+  if (d.gpick) { const g = E.games.find(x => x.lid === d.g); if (g) openGamePicker(g, d.gpick, gamePool(E)); return; }
+  if (d.gedit || d.gdone) { const g = E.games.find(x => x.lid === (d.gedit || d.gdone)); if (g) g._edit = !!d.gedit; return renderEditor(); }
+  if (d.gaddset || d.grmset) { const g = E.games.find(x => x.lid === (d.gaddset || d.grmset)); if (g) { const S = setsOf(g); if (d.gaddset) S.push({ a: '', b: '' }); else S.pop(); syncScore(g); } return renderEditor(); }
   if (d.act === 'addgame') { E.games.push({ lid: uid(), a1: '', a2: '', b1: '', b2: '', score: '' }); return renderEditor(); }
   if (d.act === 'rotate') {
     const pool = gamePool(E).map(p => p.key);
@@ -1734,6 +1810,18 @@ $('#sheet').addEventListener('input', ev => {
   if (t.id === 'pq') return searchMembers(t.value);
   if (t.id === 'payAmt') { E._pay.amount = t.value === '' ? null : +t.value; return; }
   if (t.dataset.gk) { const g = E.games.find(x => x.lid === t.closest('tr').dataset.g); if (g) g[t.dataset.gk] = t.value; return; }
+  if (t.dataset.set != null) {
+    const g = E.games.find(x => x.lid === t.dataset.g); if (!g) return;
+    t.value = t.value.replace(/\D/g, '').slice(0, 2); setsOf(g)[+t.dataset.set][t.dataset.side] = t.value; syncScore(g);
+    { const chip = t.closest('.tg-card').querySelector('.tg-h .chip'), ok = [g.a1, g.a2, g.b1, g.b2].every(Boolean) && parseScore(g.score);
+      if (chip) { chip.className = 'chip ' + (g.matchId || !ok ? 'warn' : 'info'); chip.textContent = g.matchId ? 'Changed · save to update' : ok ? 'Ready · saves with the booking' : 'Incomplete'; } }
+    if (t.value.length === 2 || (t.value.length === 1 && t.value !== '1')) {   // '1' might become 10 or 11, so wait
+      const card = t.closest('.tg-card'), si = +t.dataset.set;
+      const next = t.dataset.side === 'a' ? card.querySelector(`[data-set="${si}"][data-side="b"]`) : card.querySelector(`[data-set="${si + 1}"][data-side="a"]`);
+      if (next) next.focus(); else t.blur();
+    }
+    return;
+  }
   if (t.dataset.f) {
     const f = t.dataset.f;
     if (['override', 'perPerson', 'eventFee'].includes(f)) E.charge[f] = t.value;
