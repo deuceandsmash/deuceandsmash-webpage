@@ -148,6 +148,11 @@ table.tbl{width:100%;border-collapse:collapse;font-family:var(--ui);font-size:14
 .chip.serious{background:rgba(236,131,90,.16);color:#ffb08f}
 .chip.warning{background:rgba(250,178,25,.14);color:#ffd27a}
 .chip.info{background:rgba(185,185,211,.12);color:var(--text2)}
+.sl-ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:4px 0 14px}
+.sl-t{font-family:var(--ui);font-size:14px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.sl-t select{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:14px}
+.sl-title{font-family:var(--disp,inherit);font-size:20px;letter-spacing:.02em;margin:4px 0 10px;color:var(--yellow)}
+.slice .kpis{margin-bottom:14px}
 .chip.okc{background:rgba(12,163,12,.16);color:#7fe07f}
 .tbl tr.sel td{background:var(--card2)}
 .chip svg{width:12px;height:12px}
@@ -467,6 +472,7 @@ function prep(raw) {
         const last = merged[merged.length - 1];
         if (last && o.s <= last.e) last.e = Math.max(last.e, o.e); else merged.push({ ...o });
       }
+      (d.mv ||= {})[c] = merged;
       for (const o of merged) for (let h = Math.floor(o.s / 60); h * 60 < o.e; h++) {
         const ov = Math.min(o.e, (h + 1) * 60) - Math.max(o.s, h * 60);
         if (ov <= 0) continue;
@@ -827,6 +833,91 @@ function viewDay() {
 }
 
 /* ═══════════════════ VIEW: Utilisation ═══════════════════ */
+/* ─── Custom slice: utilisation for any sport / courts / weekdays / time window ─── */
+let SL = store.get('slice', { sport: 'padel', courts: [], days: [3], from: 1020, to: 1140 });
+const ovl = (s, e, a, b) => Math.max(0, Math.min(e, b) - Math.max(s, a));
+function sliceCourts() { const pool = SL.sport === 'both' ? ALL_COURTS : COURTS[SL.sport]; const pick = (SL.courts || []).filter(c => pool.includes(c)); return pick.length ? pick : pool; }
+function sliceAgg(from, to) {
+  const courts = sliceCourts(), win = Math.max(0, SL.to - SL.from), R = { days: 0, used: 0, avail: 0, rev: 0, n: 0, byCourt: {}, byWeek: {}, byDow: {}, byHour: {}, bookers: {} };
+  for (const c of courts) R.byCourt[c] = 0;
+  for (let t = SL.from; t < SL.to; t += 30) R.byHour[t] = { used: 0, avail: 0 };
+  for (const iso of DAYS) {
+    if (iso < from || iso > to || !SL.days.includes(dowOf(iso))) continue;
+    const d = DAY[iso], wk = weekStart(iso), dw = dowOf(iso); R.days++;
+    const W = (R.byWeek[wk] ||= { used: 0, avail: 0 }), D = (R.byDow[dw] ||= { used: 0, avail: 0 });
+    R.avail += win * courts.length; W.avail += win * courts.length; D.avail += win * courts.length;
+    for (const t in R.byHour) R.byHour[t].avail += Math.min(30, SL.to - t) * courts.length;
+    for (const c of courts) for (const o of ((d.mv || {})[c] || [])) {
+      const u = ovl(o.s, o.e, SL.from, SL.to); if (!u) continue;
+      R.used += u; W.used += u; D.used += u; R.byCourt[c] += u;
+      for (const t in R.byHour) R.byHour[t].used += ovl(o.s, o.e, +t, Math.min(+t + 30, SL.to));
+    }
+    for (const b of d.list) {   // court revenue earned inside the window, pro rata by court time
+      if (!b.played) continue; let hit = false;
+      for (const sp of SPORTS) { const occ = b.occ.filter(o => o.sport === sp), tot = sum(occ, o => o.e - o.s); if (!tot) continue;
+        const inWin = sum(occ.filter(o => courts.includes(o.c)), o => ovl(o.s, o.e, SL.from, SL.to)); if (inWin) { hit = true; R.rev += b.courtBySport[sp] * inWin / tot; } }
+      if (hit) { R.n++; const id = b.key || String(b.name || '').trim().toLowerCase(); if (id && id !== '(no name)') { const k = (R.bookers[id] ||= { name: b.name, n: 0 }); k.n++; } }
+    }
+  }
+  R.util = R.avail ? R.used / R.avail : NaN;
+  return R;
+}
+function sliceCard(a, b, pr) {
+  const R = sliceAgg(a, b), P = pr ? sliceAgg(...pr) : null, courts = sliceCourts(), pool = SL.sport === 'both' ? ALL_COURTS : COURTS[SL.sport];
+  const col = SL.sport === 'pickle' ? HEX.pickle : HEX.padel, tOpts = sel => { let o = ''; for (let t = 360; t <= 1440; t += 30) o += `<option value="${t}" ${t === sel ? 'selected' : ''}>${t === 1440 ? 'midnight' : hhmm(t)}</option>`; return o; };
+  const dayLbl = SL.days.length === 7 ? 'every day' : SL.days.length === 5 && [1, 2, 3, 4, 5].every(x => SL.days.includes(x)) ? 'weekdays' : SL.days.length === 2 && SL.days.includes(0) && SL.days.includes(6) ? 'weekends' : DOW_MON.filter(x => SL.days.includes(x)).map(x => DOW[x]).join(', ');
+  const title = `${SL.sport === 'both' ? 'All courts' : SPORT[SL.sport]}${(SL.courts || []).filter(c => pool.includes(c)).length && courts.length < pool.length ? ' (' + courts.join(', ') + ')' : ''} · ${dayLbl} · ${hhmm(SL.from)}–${hhmm(SL.to % 1440)}`;
+  let h = `<div class="card c12 slice"><div class="card-h"><div><h3>Custom slice</h3><div class="sub">Utilisation for any sport, court, weekday and time window, over the period picked above. Same court-time counting as the heatmaps.</div></div></div>
+    <div class="sl-ctl">
+      <div class="seg">${[['padel', 'Padel'], ['pickle', 'Pickleball'], ['both', 'Both']].map(([k, l]) => `<button data-sl="sport" data-v="${k}" class="${SL.sport === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="seg">${pool.map(c => `<button data-sl="court" data-v="${c}" class="${(SL.courts || []).includes(c) ? 'on' : ''}" title="Only this court (tap again to include all)">${c}</button>`).join('')}</div>
+      <div class="seg">${DOW_MON.map(x => `<button data-sl="day" data-v="${x}" class="${SL.days.includes(x) ? 'on' : ''}">${DOW[x]}</button>`).join('')}</div>
+      <div class="seg"><button data-sl="days" data-v="wk">Weekdays</button><button data-sl="days" data-v="we">Weekends</button><button data-sl="days" data-v="all">All</button></div>
+      <label class="sl-t">From <select data-sl="from">${tOpts(SL.from)}</select></label><label class="sl-t">to <select data-sl="to">${tOpts(SL.to)}</select></label>
+      <div class="seg">${[['Peak eve', 1020, 1380], ['Morning', 360, 660], ['Midday', 660, 1020], ['Late', 1260, 1440]].map(([l, f, t]) => `<button data-sl="win" data-v="${f}-${t}" class="${SL.from === f && SL.to === t ? 'on' : ''}">${l}</button>`).join('')}</div>
+    </div>`;
+  if (!SL.days.length || SL.to <= SL.from) return h + `<div class="empty">Pick at least one weekday and an end time after the start.</div></div>`;
+  if (!R.days) return h + `<div class="empty">No ${dayLbl} in this period.</div></div>`;
+  const dl = (cur, prev, kind, up = true) => P && P.days ? `${delta(cur, prev, up, kind)} <span>vs prev period</span>` : '';
+  h += `<div class="sl-title">${esc(title)}</div><div class="kpis sl-kpis">
+    ${kpi('Utilisation', pct(R.util), dl(R.util, P && P.util, 'pp'), true)}
+    ${kpi('Court-hours used', hrs(R.used), `<span>of ${hrs(R.avail)} available · ${R.days} day${R.days > 1 ? 's' : ''}</span>`)}
+    ${kpi('Bookings', num(R.n), `<span>${(R.n / R.days).toFixed(1)} per day</span>`)}
+    ${kpi('Court revenue', inr(R.rev), dl(R.rev, P && P.rev))}
+    ${kpi('Revenue per court-hour', R.avail ? inr(R.rev / (R.avail / 60)) : '—', `<span>across all available hours</span>`)}
+    ${kpi('Idle court-hours', hrs(R.avail - R.used), `<span>${R.used ? 'worth about ' + inr((R.avail - R.used) / 60 * (R.rev / (R.used / 60))) + ' at the rate this slot usually earns' : 'nothing booked'}</span>`)}</div><div class="grid">`;
+  const wks = Object.keys(R.byWeek).sort(), wv = wks.map(k => R.byWeek[k].avail ? R.byWeek[k].used / R.byWeek[k].avail : 0);
+  h += chartCard('c6', 'Week by week', 'Utilisation of this slice in each week', {
+    draw: w => stackedCols(w, { labels: wks, xFmt: k => fd(k), yFmt: v => pct(v, 0), aria: 'Slice utilisation by week', series: [{ c: col, values: wv }],
+      tip: i => tipRows('Week of ' + fd(wks[i]), [{ l: 'Utilisation', v: pct(wv[i], 0) }, { l: 'Used', v: hrs(R.byWeek[wks[i]].used) + ' of ' + hrs(R.byWeek[wks[i]].avail) }]) }),
+    table: () => ({ head: ['Week of', 'Utilisation', 'Used', 'Available'], rows: wks.map((k, i) => [fd(k), pct(wv[i], 0), hrs(R.byWeek[k].used), hrs(R.byWeek[k].avail)]) }) });
+  const hs = Object.keys(R.byHour).map(Number).sort((x, y) => x - y), hv = hs.map(t => R.byHour[t].avail ? R.byHour[t].used / R.byHour[t].avail : 0);
+  h += chartCard('c6', 'Within the window', 'Utilisation in each half hour', {
+    draw: w => stackedCols(w, { labels: hs, xFmt: t => hhmm(t), yFmt: v => pct(v, 0), aria: 'Slice utilisation by half hour', series: [{ c: col, values: hv }],
+      tip: i => tipRows(hhmm(hs[i]) + '–' + hhmm(Math.min(hs[i] + 30, SL.to) % 1440), [{ l: 'Utilisation', v: pct(hv[i], 0) }]) }),
+    table: () => ({ head: ['From', 'Utilisation'], rows: hs.map((t, i) => [hhmm(t), pct(hv[i], 0)]) }) });
+  const perCourtAvail = R.avail / courts.length;
+  h += `<div class="card c4"><div class="card-h"><div><h3>By court</h3><div class="sub">Each court's fill in this slice</div></div></div>${barList(courts.map(c => ({ l: c, v: perCourtAvail ? R.byCourt[c] / perCourtAvail : 0, c: HEX[COURT_SPORT[c]], sw: true, share: false, extra: [{ l: 'Used', v: hrs(R.byCourt[c]) }] })), v => pct(v), 0)}</div>`;
+  if (SL.days.length > 1) h += `<div class="card c4"><div class="card-h"><div><h3>By weekday</h3><div class="sub">Fill on each selected day</div></div></div>${barList(DOW_MON.filter(x => R.byDow[x]).map(x => ({ l: DOW[x], v: R.byDow[x].avail ? R.byDow[x].used / R.byDow[x].avail : 0, c: col, sw: true, share: false, extra: [{ l: 'Used', v: hrs(R.byDow[x].used) }] })), v => pct(v), 0)}</div>`;
+  const top = Object.values(R.bookers).sort((x, y) => y.n - x.n).slice(0, 6);
+  h += `<div class="card c4"><div class="card-h"><div><h3>Regulars in this slot</h3><div class="sub">Who books this window most</div></div></div>${top.length ? `<table class="tbl"><tbody>${top.map(t => `<tr><td class="l">${esc(t.name)}</td><td>${t.n} booking${t.n > 1 ? 's' : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No bookings in this window.</div>'}</div>`;
+  return h + `</div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sl]'); if (!b || b.tagName === 'SELECT' || tab() !== 'utilisation') return;
+  const k = b.dataset.sl, v = b.dataset.v;
+  if (k === 'sport') { SL.sport = v; SL.courts = []; }
+  if (k === 'court') SL.courts = (SL.courts || []).includes(v) ? SL.courts.filter(x => x !== v) : [...(SL.courts || []), v];
+  if (k === 'day') SL.days = SL.days.includes(+v) ? SL.days.filter(x => x !== +v) : [...SL.days, +v];
+  if (k === 'days') SL.days = v === 'wk' ? [1, 2, 3, 4, 5] : v === 'we' ? [0, 6] : [0, 1, 2, 3, 4, 5, 6];
+  if (k === 'win') { const [f, t] = v.split('-').map(Number); SL.from = f; SL.to = t; }
+  store.set('slice', SL); const y = scrollY; render(); scrollTo(0, y);
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.sl || tab() !== 'utilisation') return;
+  SL[t.dataset.sl] = +t.value; store.set('slice', SL); const y = scrollY; render(); scrollTo(0, y);
+});
+
 function viewUtil() {
   const [a, b] = range(), A = agg(a, b), pr = prevRange([a, b]), P = pr ? agg(...pr) : null;
   const dlt = (cur, f, kind, up = true) => P ? `${delta(cur, f(P), up, kind)} <span>vs prev ${A.ndays}d</span>` : '';
@@ -866,6 +957,8 @@ function viewUtil() {
         rows: DOW_MON.map(dw => [DOW[dw], ...Array.from({ length: OPEN_HOURS }, (_, i) => { const cap = A.dowCount[dw] * 60 * COURTS[s].length; return cap ? Math.round(A.heat[s][dw][OPEN_H + i] / cap * 100) + '%' : '—'; })]) })
     });
   }
+
+  h += sliceCard(a, b, pr);
 
   // Per court
   const courtItems = ALL_COURTS.map(c => ({ l: c + (COURT_SPORT[c] === 'padel' ? ' · Padel' : ' · Pickleball'), v: A.court[c] / (A.ndays * OPEN_HOURS * 60), c: HEX[COURT_SPORT[c]], sw: true, share: false,
