@@ -326,6 +326,7 @@
   <button class="tab" onclick="showTab('smashdex')">📊 SmashDex</button>
   <button class="tab" onclick="showTab('viewas')">👁 View as member</button>
   <button class="tab" onclick="showTab('scores')">📝 Member scores <span id="scores-badge" style="display:none;background:#E05A00;color:#fff;border-radius:999px;padding:0 7px;font-size:.75rem;margin-left:4px"></span></button>
+  <button class="tab" onclick="showTab('santasmash')">🎄 Santa Smash Cup <span id="ssc-badge" style="display:none;background:#C0392B;color:#fff;border-radius:999px;padding:0 7px;font-size:.75rem;margin-left:4px"></span></button>
 </div>
 
 <!-- Members tab -->
@@ -468,6 +469,189 @@
   <div id="sdx-scores"><div style="color:var(--muted);padding:20px">Loading member scores…</div></div>
 </div>
 
+<!-- Santa Smash Cup tab -->
+<div class="section" id="tab-santasmash">
+  <style>
+    .ssc-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .ssc-stat-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+    .ssc-stat{background:var(--card2,#1e2130);border:1px solid var(--border,#333);border-radius:10px;padding:12px 18px;min-width:100px;flex:1}
+    .ssc-stat-num{font-size:1.6rem;font-weight:700;line-height:1}
+    .ssc-stat-label{font-size:.75rem;color:var(--muted);margin-top:4px}
+    .ssc-table{width:100%;border-collapse:collapse;font-size:.85rem}
+    .ssc-table th{text-align:left;padding:8px 10px;font-size:.72rem;letter-spacing:.05em;color:var(--muted);border-bottom:1px solid var(--border,#333);font-weight:600}
+    .ssc-table td{padding:10px 10px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+    .ssc-table tr:last-child td{border-bottom:none}
+    .ssc-table tr:hover td{background:rgba(255,255,255,.02)}
+    .ssc-status{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;font-weight:600;padding:3px 10px;border-radius:100px}
+    .ssc-status.pending{background:rgba(232,184,75,.15);color:#E8B84B}
+    .ssc-status.confirmed{background:rgba(125,197,21,.15);color:#7DC515}
+    .ssc-status.rejected{background:rgba(192,57,43,.15);color:#E84040}
+    .ssc-band{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75)}
+    .ssc-wa-btn{display:inline-flex;align-items:center;gap:5px;background:#25D366;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:.75rem;font-weight:600;cursor:pointer;transition:background .2s;text-decoration:none}
+    .ssc-wa-btn:hover{background:#1db954}
+    .ssc-confirm-btn{display:inline-flex;align-items:center;gap:5px;background:rgba(125,197,21,.15);color:#7DC515;border:1px solid rgba(125,197,21,.3);border-radius:8px;padding:5px 11px;font-size:.75rem;font-weight:600;cursor:pointer;transition:all .2s}
+    .ssc-confirm-btn:hover{background:rgba(125,197,21,.25)}
+    .ssc-reject-btn{display:inline-flex;align-items:center;gap:5px;background:rgba(192,57,43,.12);color:#E84040;border:1px solid rgba(192,57,43,.25);border-radius:8px;padding:5px 11px;font-size:.75rem;font-weight:600;cursor:pointer;transition:all .2s}
+    .ssc-reject-btn:hover{background:rgba(192,57,43,.22)}
+    .ssc-filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .ssc-filter-btn{padding:5px 14px;border-radius:100px;border:1px solid var(--border,#333);background:transparent;color:var(--muted);font-size:.8rem;cursor:pointer;transition:all .2s}
+    .ssc-filter-btn.active{border-color:var(--accent,#3A8FFF);background:rgba(58,143,255,.12);color:#3A8FFF}
+    .ssc-screenshot-link{font-size:.75rem;color:var(--accent,#3A8FFF);text-decoration:none}
+    .ssc-screenshot-link:hover{text-decoration:underline}
+  </style>
+
+  <div class="ssc-toolbar">
+    <div>
+      <span style="font-size:1.1rem;font-weight:700;color:var(--text)">🎄 Santa Smash Cup — Registrants</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a href="../santa-smash-cup/" target="_blank" class="btn btn-secondary" style="font-size:.8rem;padding:6px 14px">View registration page ↗</a>
+      <button class="btn btn-primary" style="font-size:.8rem;padding:6px 14px" onclick="sscExportCSV()">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="ssc-stat-row" id="ssc-stats">
+    <div class="ssc-stat"><div class="ssc-stat-num" id="ssc-total">—</div><div class="ssc-stat-label">Registered</div></div>
+    <div class="ssc-stat"><div class="ssc-stat-num" id="ssc-confirmed">—</div><div class="ssc-stat-label">Confirmed</div></div>
+    <div class="ssc-stat"><div class="ssc-stat-num" id="ssc-pending">—</div><div class="ssc-stat-label">Pending payment</div></div>
+    <div class="ssc-stat"><div class="ssc-stat-num" id="ssc-spots">—</div><div class="ssc-stat-label">Spots left</div></div>
+  </div>
+
+  <div class="ssc-filter-row">
+    <button class="ssc-filter-btn active" data-ssc-filter="all" onclick="sscSetFilter('all',this)">All</button>
+    <button class="ssc-filter-btn" data-ssc-filter="pending" onclick="sscSetFilter('pending',this)">Pending</button>
+    <button class="ssc-filter-btn" data-ssc-filter="confirmed" onclick="sscSetFilter('confirmed',this)">Confirmed</button>
+    <button class="ssc-filter-btn" data-ssc-filter="rejected" onclick="sscSetFilter('rejected',this)">Rejected</button>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="ssc-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Mobile</th>
+          <th>T-shirt</th>
+          <th>Skill band</th>
+          <th>UTR / Screenshot</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="ssc-tbody">
+        <tr><td colspan="8" style="color:var(--muted);padding:20px;text-align:center">Loading registrants…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function() {
+  let _sscData = {};
+  let _sscFilter = 'all';
+
+  window.sscLoad = async function sscLoad() {
+    try {
+      const { ref: dbRef, get, update } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js');
+      // db is already initialized in the main admin script — reuse window._db
+      const snap = await get(dbRef(window._db, 'santaSmashCup/registrants'));
+      _sscData = snap.exists() ? snap.val() : {};
+      sscRender();
+    } catch(e) {
+      document.getElementById('ssc-tbody').innerHTML = `<tr><td colspan="8" style="color:#E84040;padding:20px;text-align:center">Error loading: ${e.message}</td></tr>`;
+    }
+  }
+
+  function sscRender() {
+    const entries = Object.entries(_sscData);
+    const total = entries.length;
+    const confirmed = entries.filter(([,r]) => r.paymentStatus === 'confirmed').length;
+    const pending = entries.filter(([,r]) => r.paymentStatus === 'pending').length;
+
+    document.getElementById('ssc-total').textContent = total;
+    document.getElementById('ssc-confirmed').textContent = confirmed;
+    document.getElementById('ssc-pending').textContent = pending;
+    document.getElementById('ssc-spots').textContent = Math.max(0, 24 - confirmed);
+
+    // Update badge
+    const badge = document.getElementById('ssc-badge');
+    if (pending > 0) { badge.style.display = ''; badge.textContent = pending; }
+    else badge.style.display = 'none';
+
+    const filtered = entries.filter(([,r]) => _sscFilter === 'all' || r.paymentStatus === _sscFilter);
+
+    if (filtered.length === 0) {
+      document.getElementById('ssc-tbody').innerHTML = `<tr><td colspan="8" style="color:var(--muted);padding:20px;text-align:center">${total === 0 ? 'No registrations yet.' : 'No results for this filter.'}</td></tr>`;
+      return;
+    }
+
+    // Sort by registration time
+    filtered.sort(([,a],[,b]) => (a.registeredAt || 0) - (b.registeredAt || 0));
+
+    document.getElementById('ssc-tbody').innerHTML = filtered.map(([key, r], i) => {
+      const statusClass = r.paymentStatus === 'confirmed' ? 'confirmed' : r.paymentStatus === 'rejected' ? 'rejected' : 'pending';
+      const statusLabel = r.paymentStatus === 'confirmed' ? '✓ Confirmed' : r.paymentStatus === 'rejected' ? '✗ Rejected' : '⏳ Pending';
+      const memberTag = r.memberKey ? `<span style="font-size:.7rem;background:rgba(125,197,21,.12);color:#7DC515;border-radius:4px;padding:1px 5px;margin-left:4px">Member</span>` : '';
+      const waMsg = encodeURIComponent(`Hi ${r.name}! 🎄 Your registration for the Santa Smash Cup on 20 Dec has been confirmed. We'll share partner assignments and the full draw soon. See you on court! — Deuce & Smash`);
+      const screenshotLink = r.paymentScreenshot ? `<a href="${r.paymentScreenshot}" target="_blank" class="ssc-screenshot-link">View</a>` : '—';
+
+      return `<tr>
+        <td style="color:var(--muted)">${i+1}</td>
+        <td><strong>${r.name || '—'}</strong>${memberTag}<br><span style="font-size:.72rem;color:var(--muted)">${r.email || ''}</span></td>
+        <td>${r.phone || '—'}</td>
+        <td>${r.tshirt || '—'}</td>
+        <td><span class="ssc-band">${r.estimatedBand || '—'}</span></td>
+        <td style="font-family:monospace;font-size:.8rem">${r.utr || '—'}<br>${screenshotLink}</td>
+        <td><span class="ssc-status ${statusClass}">${statusLabel}</span></td>
+        <td>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            ${r.paymentStatus !== 'confirmed' ? `<button class="ssc-confirm-btn" onclick="sscUpdateStatus('${key}','confirmed')">✓ Confirm</button>` : ''}
+            ${r.paymentStatus !== 'rejected' ? `<button class="ssc-reject-btn" onclick="sscUpdateStatus('${key}','rejected')">✗ Reject</button>` : ''}
+            <a class="ssc-wa-btn" href="https://wa.me/91${r.phone}?text=${waMsg}" target="_blank">
+              <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor"><path d="M10 0C4.477 0 0 4.477 0 10c0 1.76.46 3.41 1.26 4.84L0 20l5.3-1.24A9.95 9.95 0 0010 20c5.523 0 10-4.477 10-10S15.523 0 10 0zm5.84 14.1c-.25.7-1.44 1.33-1.98 1.38-.5.05-1 .23-3.3-.69-2.77-1.1-4.56-3.9-4.7-4.08-.14-.18-1.1-1.47-1.1-2.8 0-1.33.7-1.98 1-2.26.3-.28.63-.35.84-.35.21 0 .42 0 .6.01.19.01.45-.07.7.54.26.62.88 2.14.96 2.3.08.14.14.3.03.5-.11.2-.16.32-.32.5-.16.18-.33.4-.47.54-.16.14-.32.3-.14.59.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.49 1.54.3.16.48.14.65-.08.18-.22.75-.87.95-1.17.2-.3.4-.25.68-.15.28.1 1.78.84 2.08.99.3.15.5.22.57.35.07.13.07.74-.18 1.44z"/></svg>
+              WhatsApp
+            </a>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  window.sscSetFilter = function(filter, btn) {
+    _sscFilter = filter;
+    document.querySelectorAll('.ssc-filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    sscRender();
+  };
+
+  window.sscUpdateStatus = async function(key, status) {
+    try {
+      const { ref: dbRef, update } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js');
+      await update(dbRef(window._db, `santaSmashCup/registrants/${key}`), { paymentStatus: status });
+      _sscData[key].paymentStatus = status;
+      sscRender();
+    } catch(e) { alert('Error: ' + e.message); }
+  };
+
+  window.sscExportCSV = function() {
+    const entries = Object.values(_sscData);
+    if (!entries.length) { alert('No registrants yet.'); return; }
+    const headers = ['Name','Phone','Email','T-shirt','Band','UTR','Status','Registered'];
+    const rows = entries.map(r => [
+      r.name, r.phone, r.email, r.tshirt, r.estimatedBand, r.utr, r.paymentStatus,
+      r.registeredAt ? new Date(r.registeredAt).toLocaleString() : ''
+    ].map(v => `"${(v||'').toString().replace(/"/g,'""')}"`));
+    const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+    a.download = 'santa-smash-cup-registrants.csv';
+    a.click();
+  };
+
+  // sscLoad is called by showTab('santasmash') in the main admin script
+})();
+</script>
+
 <div class="section" id="tab-add-member">
   <div class="new-member-form">
     <h3 style="margin-bottom:20px">Add New Member</h3>
@@ -591,6 +775,7 @@ const FIREBASE_CONFIG = {
 
 const app = initializeApp(FIREBASE_CONFIG);
 const db = getDatabase(app);
+window._db = db; // expose for Santa Smash Cup tab
 const auth = getAuth(app);
 
 // ===== SDX Rating Engine (embedded) =====
@@ -2615,6 +2800,7 @@ window.showTab = (name) => {
   if (name === 'smashdex') loadSmashdexAnalytics();
   if (name === 'scores') renderScores();
   if (name === 'viewas') initViewAs();
+  if (name === 'santasmash') sscLoad();
 };
 window.addEventListener('resize', () => { if (currentTab === 'ratings') renderWormChart(); });
 
