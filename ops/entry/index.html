@@ -746,7 +746,13 @@ onAuthStateChanged(auth, async user => {
     $('#who').textContent = email; $('#role').textContent = IS_OWNER ? 'Owner' : 'Front desk'; $('#role').className = 'role' + (IS_OWNER ? ' owner' : '');
     $('#dashLink').classList.toggle('hidden', !IS_OWNER); $('#settingsBtn').classList.toggle('hidden', !IS_OWNER); $('#vAcc').classList.toggle('hidden', !IS_OWNER);
     if (!memSnap) toast('Couldn\'t load the members list. Players can still be typed in.', 4000);
-    setView(VIEW); setDay(todayISO());
+    const qp = new URLSearchParams(location.search), qDate = qp.get('date'), qOpen = qp.get('open');
+    setView(qOpen && VIEW === 'accounts' ? 'tabs' : VIEW); setDay(qDate && /^\d{4}-\d{2}-\d{2}$/.test(qDate) ? qDate : todayISO());
+    if (qOpen) {   // opened from the dashboard's sheet-vs-app comparison
+      history.replaceState(null, '', location.pathname);
+      get(ref(db, `entries/${qOpen}`)).then(sn => { const x = sn.val(); if (!x || x.status === 'deleted') return toast('That booking no longer exists.', 4000); if (x.date !== DAYISO) setDay(x.date); openEditor(x); })
+        .catch(err => toast('Couldn\'t open that booking: ' + err.message, 4000));
+    }
   } catch (err) {
     gate(`<button class="btn" id="gateSignOut">Sign out</button>`, /permission/i.test(err.message || '') ? 'The database refused access for this account.' : 'Couldn\'t load: ' + (err.message || err), true);
   }
