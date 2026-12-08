@@ -155,7 +155,10 @@ table.tbl{width:100%;border-collapse:collapse;font-family:var(--ui);font-size:14
 .slice .kpis{margin-bottom:14px}
 .chip.okc{background:rgba(12,163,12,.16);color:#7fe07f}
 .tbl tr.sel td{background:var(--card2)}
-.rc-side th.rc-s,.rc-side td.rc-s{background:rgba(201,133,0,.06)}.rc-side th.rc-a,.rc-side td.rc-a{background:rgba(57,135,229,.07)}
+.tbl.rc-side thead th.rc-s,.tbl.rc-side tbody td.rc-s{background:rgba(201,133,0,.16)}.tbl.rc-side thead th.rc-a,.tbl.rc-side tbody td.rc-a{background:rgba(57,135,229,.18)}
+.rc-side th.l.rc-s,.rc-side td.l.rc-s{border-left:3px solid #c98500}.rc-side th.l.rc-a,.rc-side td.l.rc-a{border-left:3px solid #3987e5}
+.rc-side tr.rc-grp th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding-top:8px;padding-bottom:6px}
+.rc-side tr.rc-grp th.rc-s{color:#f0b54a;background:rgba(201,133,0,.28)}.rc-side tr.rc-grp th.rc-a{color:#8fc0ff;background:rgba(57,135,229,.3)}
 .rc-side td.rc-bad{color:#ffb08f;font-weight:700}.rc-w{color:#ffb08f}.rc-side .btn{white-space:nowrap}
 .chip svg{width:12px;height:12px}
 .sp{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
@@ -1434,15 +1437,15 @@ function reconCard(a, b) {
   const dayRows = d => {
     const P = pairs.filter(x => x.e.date === d), AO = appOnly.filter(x => x.date === d), SO = sheetOnly.filter(x => x.date === d);
     const rows = [...P.map(x => ({ t: x.e.start, e: x.e, s: x.s })), ...AO.map(e => ({ t: e.start, e })), ...SO.map(s => ({ t: s.startMin ?? 9999, s }))].sort((p, q) => p.t - q.t);
-    const cell = (v, other) => `<td${other != null && Math.abs(v - other) > 1 ? ' class="rc-bad"' : ''}>${inr(v)}</td>`;
-    return `<table class="tbl rc-side"><thead><tr><th class="l">Time</th><th class="l rc-s">Sheet</th><th class="rc-s">Court</th><th class="rc-s">Items</th><th class="rc-s">Total</th><th class="rc-s">Paid</th>
+    const cell = (v, other, side) => `<td class="${side}${other != null && Math.abs(v - other) > 1 ? ' rc-bad' : ''}">${inr(v)}</td>`;
+    return `<table class="tbl rc-side"><thead><tr class="rc-grp"><th></th><th class="l rc-s" colspan="5">Sheet · Excel</th><th class="l rc-a" colspan="5">App · front desk</th><th colspan="2"></th></tr><tr><th class="l">Time</th><th class="l rc-s">Sheet</th><th class="rc-s">Court</th><th class="rc-s">Items</th><th class="rc-s">Total</th><th class="rc-s">Paid</th>
       <th class="l rc-a">App</th><th class="rc-a">Court</th><th class="rc-a">Items</th><th class="rc-a">Total</th><th class="rc-a">Paid</th><th class="l">Difference</th><th></th></tr></thead><tbody>
       ${rows.map(r => { const S = r.s && sheetSplit(r.s), A = r.e && appSplit(r.e);
         const why = !r.s ? '<b class="rc-w">Missing from the sheet</b>' : !r.e ? '<b class="rc-w">Missing from the app</b>'
           : [['Court', A.court - S.court], ['Items', A.items - S.items], ['Paid', A.paid - S.paid]].filter(([, v]) => Math.abs(v) > 1).map(([l, v]) => `${l} ${v > 0 ? 'app +' : 'app −'}${inr(Math.abs(v))}`).join('<br>') || '<span style="color:var(--goodText)">✓</span>';
         return `<tr><td class="l">${hhmm(r.e ? r.e.start : r.s.startMin)}</td>
-          ${r.s ? `<td class="l rc-s">${esc(r.s.name)}<div class="sub">row #${r.s.sheetRow}</div></td>${cell(S.court, A && A.court)}${cell(S.items, A && A.items)}${cell(S.due, A && A.due)}${cell(S.paid, A && A.paid)}` : '<td class="l rc-s">—</td><td class="rc-s"></td><td class="rc-s"></td><td class="rc-s"></td><td class="rc-s"></td>'}
-          ${r.e ? `<td class="l rc-a">${esc(who(r.e).name || '—')}<div class="sub">${esc((r.e.courts || []).join('+'))}</div></td>${cell(A.court, S && S.court)}${cell(A.items, S && S.items)}${cell(A.due, S && S.due)}${cell(A.paid, S && S.paid)}` : '<td class="l rc-a">—</td><td class="rc-a"></td><td class="rc-a"></td><td class="rc-a"></td><td class="rc-a"></td>'}
+          ${r.s ? `<td class="l rc-s">${esc(r.s.name)}<div class="sub">row #${r.s.sheetRow}</div></td>${cell(S.court, A && A.court, 'rc-s')}${cell(S.items, A && A.items, 'rc-s')}${cell(S.due, A && A.due, 'rc-s')}${cell(S.paid, A && A.paid, 'rc-s')}` : '<td class="l rc-s">—</td><td class="rc-s"></td><td class="rc-s"></td><td class="rc-s"></td><td class="rc-s"></td>'}
+          ${r.e ? `<td class="l rc-a">${esc(who(r.e).name || '—')}<div class="sub">${esc((r.e.courts || []).join('+'))}</div></td>${cell(A.court, S && S.court, 'rc-a')}${cell(A.items, S && S.items, 'rc-a')}${cell(A.due, S && S.due, 'rc-a')}${cell(A.paid, S && S.paid, 'rc-a')}` : '<td class="l rc-a">—</td><td class="rc-a"></td><td class="rc-a"></td><td class="rc-a"></td><td class="rc-a"></td>'}
           <td class="l wrap">${why}</td><td>${r.e ? `<a class="btn btn-sm" href="${deskLink(r.e)}" target="_blank" rel="noopener">Open</a>` : `<a class="btn btn-sm btn-ghost" href="${SHEET_URL}" target="_blank" rel="noopener" title="Opens the booking sheet; go to row ${r.s.sheetRow}">Sheet</a>`}</td></tr>`; }).join('')}</tbody></table>`;
   };
   const row = d => {
