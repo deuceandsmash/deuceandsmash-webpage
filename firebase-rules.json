@@ -23,7 +23,7 @@
       "$mid": { ".read": "auth != null && root.child('links').child(auth.uid).val() === $mid" }
     },
 
-    // Santa Smash Cup public registration
+    // The Holiday Smashdown public registration (node name kept as santaSmashCup)
     "santaSmashCup": {
       "registrants": {
         // Public can read count (for spots remaining); staff can read full records via top-level write rule

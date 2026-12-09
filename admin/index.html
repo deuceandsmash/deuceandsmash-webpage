@@ -326,7 +326,7 @@
   <button class="tab" onclick="showTab('smashdex')">📊 SmashDex</button>
   <button class="tab" onclick="showTab('viewas')">👁 View as member</button>
   <button class="tab" onclick="showTab('scores')">📝 Member scores <span id="scores-badge" style="display:none;background:#E05A00;color:#fff;border-radius:999px;padding:0 7px;font-size:.75rem;margin-left:4px"></span></button>
-  <button class="tab" onclick="showTab('santasmash')">🎄 Santa Smash Cup <span id="ssc-badge" style="display:none;background:#C0392B;color:#fff;border-radius:999px;padding:0 7px;font-size:.75rem;margin-left:4px"></span></button>
+  <button class="tab" onclick="showTab('santasmash')">🎄 The Holiday Smashdown <span id="ssc-badge" style="display:none;background:#C0392B;color:#fff;border-radius:999px;padding:0 7px;font-size:.75rem;margin-left:4px"></span></button>
 </div>
 
 <!-- Members tab -->
@@ -469,7 +469,7 @@
   <div id="sdx-scores"><div style="color:var(--muted);padding:20px">Loading member scores…</div></div>
 </div>
 
-<!-- Santa Smash Cup tab -->
+<!-- The Holiday Smashdown tab -->
 <div class="section" id="tab-santasmash">
   <style>
     .ssc-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:16px}
@@ -502,10 +502,10 @@
 
   <div class="ssc-toolbar">
     <div>
-      <span style="font-size:1.1rem;font-weight:700;color:var(--text)">🎄 Santa Smash Cup — Registrants</span>
+      <span style="font-size:1.1rem;font-weight:700;color:var(--text)">🎄 The Holiday Smashdown — Registrants</span>
     </div>
     <div style="display:flex;gap:8px;align-items:center">
-      <a href="../santa-smash-cup/" target="_blank" class="btn btn-secondary" style="font-size:.8rem;padding:6px 14px">View registration page ↗</a>
+      <a href="../holiday-smashdown/" target="_blank" class="btn btn-secondary" style="font-size:.8rem;padding:6px 14px">View registration page ↗</a>
       <button class="btn btn-primary" style="font-size:.8rem;padding:6px 14px" onclick="sscExportCSV()">Export CSV</button>
     </div>
   </div>
@@ -592,7 +592,7 @@
       const statusClass = r.paymentStatus === 'confirmed' ? 'confirmed' : r.paymentStatus === 'rejected' ? 'rejected' : 'pending';
       const statusLabel = r.paymentStatus === 'confirmed' ? '✓ Confirmed' : r.paymentStatus === 'rejected' ? '✗ Rejected' : '⏳ Pending';
       const memberTag = r.memberKey ? `<span style="font-size:.7rem;background:rgba(125,197,21,.12);color:#7DC515;border-radius:4px;padding:1px 5px;margin-left:4px">Member</span>` : '';
-      const waMsg = encodeURIComponent(`Hi ${r.name}! 🎄 Your registration for the Santa Smash Cup on 20 Dec has been confirmed. We'll share partner assignments and the full draw soon. See you on court! — Deuce & Smash`);
+      const waMsg = encodeURIComponent(`Hi ${r.name}! 🎄 Your registration for the The Holiday Smashdown on 20 Dec has been confirmed. We'll share partner assignments and the full draw soon. See you on court! — Deuce & Smash`);
       const screenshotLink = r.paymentScreenshot ? `<a href="${r.paymentScreenshot}" target="_blank" class="ssc-screenshot-link">View</a>` : '—';
 
       return `<tr>
@@ -644,7 +644,7 @@
     const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
     const a = document.createElement('a');
     a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-    a.download = 'santa-smash-cup-registrants.csv';
+    a.download = 'holiday-smashdown-registrants.csv';
     a.click();
   };
 
@@ -775,7 +775,7 @@ const FIREBASE_CONFIG = {
 
 const app = initializeApp(FIREBASE_CONFIG);
 const db = getDatabase(app);
-window._db = db; // expose for Santa Smash Cup tab
+window._db = db; // expose for The Holiday Smashdown tab
 const auth = getAuth(app);
 
 // ===== SDX Rating Engine (embedded) =====
