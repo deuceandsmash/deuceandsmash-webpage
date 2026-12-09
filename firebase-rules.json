@@ -23,18 +23,6 @@
       "$mid": { ".read": "auth != null && root.child('links').child(auth.uid).val() === $mid" }
     },
 
-    // The Holiday Smashdown public registration (node name kept as santaSmashCup)
-    "santaSmashCup": {
-      "registrants": {
-        // Public can read count (for spots remaining); staff can read full records via top-level write rule
-        ".read": true,
-        "$regId": {
-          // Anyone can create a new registration (unauthenticated public submission)
-          ".write": "!data.exists() && newData.exists()",
-          ".validate": "newData.hasChildren(['name', 'phone', 'utr', 'paymentStatus']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 80 && newData.child('phone').isString() && newData.child('utr').isString() && newData.child('paymentStatus').val() === 'pending'"
-        }
-      }
-    },
 
     // Which member a login belongs to (written by staff when approving a request)
     "links": {

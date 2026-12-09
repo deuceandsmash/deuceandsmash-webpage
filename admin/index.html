@@ -592,7 +592,7 @@
       const statusLabel = r.paymentStatus === 'confirmed' ? '✓ Confirmed' : r.paymentStatus === 'rejected' ? '✗ Rejected' : '⏳ Pending';
       const memberTag = r.memberKey ? `<span style="font-size:.7rem;background:rgba(125,197,21,.12);color:#7DC515;border-radius:4px;padding:1px 5px;margin-left:4px">Member</span>` : '';
       const waMsg = encodeURIComponent(`Hi ${r.name}! 🎄 Your registration for The Holiday Smashdown on 19 Dec has been confirmed. We'll share partner assignments and the full draw soon. See you on court! — Deuce & Smash`);
-      const screenshotLink = r.paymentScreenshot ? `<a href="${r.paymentScreenshot}" target="_blank" class="ssc-screenshot-link">View</a>` : '—';
+      const screenshotLink = r.hasScreenshot ? `<a href="#" class="ssc-screenshot-link" onclick="sscViewShot('${key}');return false">View screenshot</a>` : (r.paymentScreenshot ? `<a href="${r.paymentScreenshot}" target="_blank" class="ssc-screenshot-link">View screenshot</a>` : '—');
 
       return `<tr>
         <td style="color:var(--muted)">${i+1}</td>
@@ -629,6 +629,17 @@
       _sscData[key].paymentStatus = status;
       sscRender();
     } catch(e) { alert('Error: ' + e.message); }
+  };
+
+  window.sscViewShot = async function(key) {
+    const w = window.open('', '_blank'); // open first so the popup blocker allows it
+    try {
+      const { ref: dbRef, get } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js');
+      const snap = await get(dbRef(window._db, `santaSmashCup/screenshots/${key}`));
+      if (!snap.exists()) { if (w) w.close(); alert('No screenshot saved for this entry.'); return; }
+      const blob = await (await fetch(snap.val())).blob();
+      if (w) w.location = URL.createObjectURL(blob);
+    } catch (e) { if (w) w.close(); alert('Could not load screenshot: ' + e.message); }
   };
 
   window.sscExportCSV = function() {

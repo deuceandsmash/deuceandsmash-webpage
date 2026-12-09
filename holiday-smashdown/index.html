@@ -12,30 +12,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <script type="module">
-  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-  import { getDatabase, ref, push, get, set, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
-  import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyDu7A0agFAT1jwfrjCRkQe6tHg2Qu_LnDc",
-    authDomain: "deuceandsmash-club.firebaseapp.com",
-    databaseURL: "https://deuceandsmash-club-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "deuceandsmash-club",
-    storageBucket: "deuceandsmash-club.firebasestorage.app",
-    messagingSenderId: "953747553630",
-    appId: "1:953747553630:web:316645b323ae12019fa3cf",
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
-  const storage = getStorage(app);
-
   // ── Event settings ──
-  const CAP = 24;                                        // 12 teams of 2
-  const CLOSES_AT = new Date('2026-12-19T10:00:00+05:30'); // 10AM IST on the day
-  const FEE_LABEL = 'INR 1750';
-  // Put the real UPI QR image at this path (e.g. 'assets/holiday-upi-qr.png' relative to site root: '../assets/holiday-upi-qr.png').
-  // While empty, the page shows a "payment details on WhatsApp" notice instead of a QR.
+  // Put the real UPI QR image at this path to show it on the payment step. While empty, the page
+  // shows a "payment details on WhatsApp" notice instead of a QR.
   const UPI_QR_SRC = '';
 
   const SKILL_BANDS = [
@@ -85,56 +64,68 @@
   let assessmentAnswers = [];
   let currentQuestion = 0;
   let estimatedBand = null;
-  let registrantCount = 0;
-
-  async function getRegistrantCount() {
-    try {
-      const snap = await get(ref(db, 'santaSmashCup/registrants'));
-      if (!snap.exists()) return 0;
-      return Object.values(snap.val()).filter(r => r.paymentStatus !== 'rejected').length;
-    } catch { return 0; }
-  }
-
-  async function checkMemberByPhone(phone) {
-    try {
-      const snap = await get(ref(db, 'members'));
-      if (!snap.exists()) return null;
-      const input = phone.replace(/\D/g, '').slice(-10);
-      for (const [key, m] of Object.entries(snap.val())) {
-        const mPhone = (m.phone || m.mobile || '').replace(/\D/g, '').slice(-10);
-        if (mPhone && mPhone === input) return { key, ...m };
-      }
-      return null;
-    } catch { return null; }
-  }
 
   const $ = id => document.getElementById(id);
   const show = id => $(id).classList.remove('hidden');
   const hide = id => $(id).classList.add('hidden');
 
+  // All saving and checking happens in /api/register (server side).
+  async function api(method, body) {
+    const r = await fetch('/api/register', {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    let data = {};
+    try { data = await r.json(); } catch {}
+    return { ok: r.ok, status: r.status, data };
+  }
+
+  // Shrink the payment screenshot in the browser so it uploads fast and stays small.
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const max = 1400;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+        x.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        let q = 0.75, out = c.toDataURL('image/jpeg', q);
+        while (out.length > 800000 && q > 0.35) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+        out.length > 800000 ? reject(new Error('large')) : resolve(out);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.src = url;
+    });
+  }
+
   window.SSC = {
     async init() {
-      // Payment block
-      const qrBox = $('qr-box');
       if (UPI_QR_SRC) {
-        qrBox.innerHTML = `<img src="${UPI_QR_SRC}" alt="UPI payment QR for Deuce & Smash" class="qr-img">`;
+        $('qr-box').innerHTML = `<img src="${UPI_QR_SRC}" alt="UPI payment QR for Deuce & Smash" class="qr-img">`;
       }
+      this.renderQuestions();
 
-      registrantCount = await getRegistrantCount();
-      const spotsLeft = Math.max(0, CAP - registrantCount);
-      const pastDeadline = Date.now() >= CLOSES_AT.getTime();
+      let info = null;
+      try { const r = await api('GET'); if (r.ok) info = r.data; } catch {}
+      if (!info) { $('reg-count').textContent = 'Registration open · closes 10AM, 19 Dec'; return; }
 
-      if (spotsLeft === 0 || pastDeadline) {
-        hide('step-info');
-        show('step-full');
-        $('full-text').textContent = pastDeadline && spotsLeft > 0
+      if (info.full || info.closed) {
+        hide('step-info'); show('step-full');
+        $('full-text').textContent = info.closed
           ? 'Registration for The Holiday Smashdown has closed. Message us on WhatsApp and we will add you to the waitlist.'
           : 'All 24 spots are taken. Message us on WhatsApp and we will add you to the waitlist.';
         $('reg-count').textContent = 'Registration closed';
       } else {
-        $('reg-count').textContent = `${spotsLeft} spot${spotsLeft !== 1 ? 's' : ''} left · closes 10AM, 19 Dec`;
+        const n = info.spotsLeft;
+        $('reg-count').textContent = `${n} spot${n !== 1 ? 's' : ''} left · closes 10AM, 19 Dec`;
       }
-      this.renderQuestions();
     },
 
     renderQuestions() {
@@ -206,27 +197,25 @@
       const btn = $('info-submit');
       btn.disabled = true; btn.textContent = 'Checking…';
 
-      try {
-        const existingSnap = await get(ref(db, 'santaSmashCup/registrants'));
-        if (existingSnap.exists()) {
-          const clean = phone.replace(/\D/g, '').slice(-10);
-          for (const r of Object.values(existingSnap.val())) {
-            if ((r.phone || '').replace(/\D/g, '').slice(-10) === clean && r.paymentStatus !== 'rejected') {
-              this.showError('info-error', 'This mobile number is already registered. Message us on WhatsApp if you need to change anything.');
-              btn.disabled = false; btn.textContent = 'Continue';
-              return;
-            }
-          }
-        }
-      } catch {}
-
-      const member = await checkMemberByPhone(phone);
-      window._regData = { name, phone, email, memberKey: member?.key || null, memberName: member?.name || null };
-      $('reg-name-display').textContent = name;
+      let res;
+      try { res = await api('POST', { action: 'check', phone }); } catch { res = null; }
       btn.disabled = false; btn.textContent = 'Continue';
 
-      if (member && member.dex !== undefined) {
-        estimatedBand = { label: 'D&S Member', dex: member.dex || '—' };
+      if (!res || !res.ok) {
+        if (res && res.status === 403) { this.showError('info-error', 'Registration for The Holiday Smashdown has closed.'); return; }
+        this.showError('info-error', 'We could not reach registration just now. Try again, or message us on WhatsApp at +91 90283 37970.');
+        return;
+      }
+      if (res.data.duplicate) {
+        this.showError('info-error', 'This mobile number is already registered. Message us on WhatsApp if you need to change anything.');
+        return;
+      }
+
+      window._regData = { name, phone, email, member: !!res.data.member };
+      $('reg-name-display').textContent = name;
+
+      if (res.data.member) {
+        estimatedBand = { label: 'D&S member', dex: '' };
         hide('step-info'); show('step-payment');
         const note = $('payment-member-note');
         note.classList.remove('hidden');
@@ -238,7 +227,7 @@
     },
 
     skipSkillAssessment() {
-      estimatedBand = { label: 'Unrated', dex: 'TBD' };
+      estimatedBand = { label: 'Unrated', dex: '' };
       hide('step-skill'); show('step-payment');
       this.toRegister();
     },
@@ -255,44 +244,42 @@
       const utr = $('f-utr').value.trim();
       const fileInput = $('f-screenshot');
       if (!utr) { this.showError('payment-error', 'Enter the UTR or transaction reference from your payment.'); return; }
+      if (!/^[A-Za-z0-9 ]{6,30}$/.test(utr)) { this.showError('payment-error', 'The UTR should be 6 to 30 letters or numbers, with no symbols.'); return; }
       if (!fileInput.files || !fileInput.files[0]) { this.showError('payment-error', 'Upload a screenshot of your payment.'); return; }
 
       const btn = $('payment-submit');
       btn.disabled = true; btn.textContent = 'Submitting…';
 
-      try {
-        const file = fileInput.files[0];
-        const data = window._regData;
-        const cleanPhone = data.phone.replace(/\D/g, '').slice(-10);
-        const safeName = file.name.replace(/[^\w.\-]/g, '_');
-
-        const storageRef = sRef(storage, `santaSmashCup/screenshots/${cleanPhone}_${Date.now()}_${safeName}`);
-        await uploadBytes(storageRef, file);
-        const url = await getDownloadURL(storageRef);
-
-        const regRef = push(ref(db, 'santaSmashCup/registrants'));
-        await set(regRef, {
-          name: data.name,
-          phone: cleanPhone,
-          email: data.email || null,
-          memberKey: data.memberKey || null,
-          memberName: data.memberName || null,
-          estimatedBand: estimatedBand?.label || 'Unknown',
-          estimatedDex: estimatedBand?.dex || null,
-          assessmentAnswers: assessmentAnswers.length ? assessmentAnswers : null,
-          utr,
-          paymentScreenshot: url,
-          paymentStatus: 'pending',
-          registeredAt: serverTimestamp(),
-          whatsappSent: false,
-        });
-
-        this.showConfirmation(data.name, utr);
-      } catch (err) {
-        console.error(err);
-        this.showError('payment-error', 'Your registration did not go through. Try again, or message us on WhatsApp at +91 90283 37970.');
+      let screenshot;
+      try { screenshot = await compressImage(fileInput.files[0]); }
+      catch {
+        this.showError('payment-error', 'We could not read that image. Upload the screenshot as a JPG or PNG.');
         btn.disabled = false; btn.textContent = 'Confirm registration';
+        return;
       }
+
+      const d = window._regData;
+      let res;
+      try {
+        res = await api('POST', {
+          action: 'register',
+          name: d.name, phone: d.phone, email: d.email,
+          estimatedBand: estimatedBand?.label || 'Unrated',
+          estimatedDex: estimatedBand?.dex || '',
+          assessmentAnswers: assessmentAnswers.length ? assessmentAnswers : null,
+          utr, screenshot,
+        });
+      } catch { res = null; }
+
+      if (res && res.ok) { this.showConfirmation(d.name, utr); return; }
+
+      let msg = 'Your registration did not go through. Try again, or message us on WhatsApp at +91 90283 37970.';
+      if (res && res.status === 409 && res.data.error === 'duplicate') msg = 'This mobile number is already registered. Message us on WhatsApp if you need to change anything.';
+      else if (res && res.status === 409 && res.data.error === 'full') msg = 'All 24 spots were just taken. Message us on WhatsApp and we will add you to the waitlist.';
+      else if (res && res.status === 403) msg = 'Registration for The Holiday Smashdown has closed.';
+      else if (res && res.data && res.data.error === 'invalid_utr') msg = 'The UTR should be 6 to 30 letters or numbers, with no symbols.';
+      this.showError('payment-error', msg);
+      btn.disabled = false; btn.textContent = 'Confirm registration';
     },
 
     showConfirmation(name, utr) {

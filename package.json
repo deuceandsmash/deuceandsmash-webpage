@@ -1,0 +1,6 @@
+{
+  "name": "deuceandsmash-webpage",
+  "private": true,
+  "description": "Static site. firebase-admin is only used by api/register.js (Vercel function).",
+  "dependencies": { "firebase-admin": "^12.7.0" }
+}
