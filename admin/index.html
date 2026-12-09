@@ -592,7 +592,7 @@
       const statusClass = r.paymentStatus === 'confirmed' ? 'confirmed' : r.paymentStatus === 'rejected' ? 'rejected' : 'pending';
       const statusLabel = r.paymentStatus === 'confirmed' ? '✓ Confirmed' : r.paymentStatus === 'rejected' ? '✗ Rejected' : '⏳ Pending';
       const memberTag = r.memberKey ? `<span style="font-size:.7rem;background:rgba(125,197,21,.12);color:#7DC515;border-radius:4px;padding:1px 5px;margin-left:4px">Member</span>` : '';
-      const waMsg = encodeURIComponent(`Hi ${r.name}! 🎄 Your registration for the The Holiday Smashdown on 20 Dec has been confirmed. We'll share partner assignments and the full draw soon. See you on court! — Deuce & Smash`);
+      const waMsg = encodeURIComponent(`Hi ${r.name}! 🎄 Your registration for the The Holiday Smashdown on 19 Dec has been confirmed. We'll share partner assignments and the full draw soon. See you on court! — Deuce & Smash`);
       const screenshotLink = r.paymentScreenshot ? `<a href="${r.paymentScreenshot}" target="_blank" class="ssc-screenshot-link">View</a>` : '—';
 
       return `<tr>
