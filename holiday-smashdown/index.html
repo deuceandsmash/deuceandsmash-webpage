@@ -15,7 +15,7 @@
   // ── Event settings ──
   // Put the real UPI QR image at this path to show it on the payment step. While empty, the page
   // shows a "payment details on WhatsApp" notice instead of a QR.
-  const UPI_QR_SRC = '';
+  const UPI_QR_SRC = '../assets/holiday-upi-qr.png';
 
   const SKILL_BANDS = [
     { label: 'Fresh Grip', dex: '50–99', color: '#cbd5e1' },
@@ -535,7 +535,9 @@ body::before {
 .pay-amount { font-size: 15px; color: var(--cream-dim); }
 .pay-amount strong { display: block; font-size: 30px; color: var(--cream); font-weight: 700; }
 .qr-box { margin: 16px auto 0; }
-.qr-img { width: 210px; height: 210px; border-radius: 12px; background: #fff; padding: 8px; }
+.pay-to { font-size: 13px; color: var(--cream-dim); margin-top: 6px; }
+.pay-to b { color: var(--cream); font-weight: 600; }
+.qr-img { display: block; width: min(250px, 100%); height: auto; margin: 0 auto; border-radius: 14px; background: #fff; }
 .qr-pending { font-size: 14px; line-height: 1.6; padding: 6px 4px; }
 .qr-pending a { color: var(--gold-soft); font-weight: 600; }
 
@@ -696,9 +698,11 @@ footer .addr { margin-top: 4px; font-size: 13px; }
 
       <div class="pay-box">
         <p class="pay-amount">Entry fee<strong>INR 1750</strong></p>
+        <p class="pay-to">Pay to <b>Deuceandsmash Private Limited</b> with any UPI app</p>
         <div class="qr-box" id="qr-box">
           <p class="qr-pending">Payment details are shared on WhatsApp for now.<br>Message <a href="https://wa.me/919028337970?text=Hi!+Please+share+the+payment+details+for+The+Holiday+Smashdown." target="_blank" rel="noopener">+91 90283 37970</a> and we will send them over.</p>
         </div>
+        <p class="pay-to" style="margin-top:12px">Paying from the same phone? Take a screenshot of this QR, then choose it from your gallery in your UPI app.</p>
       </div>
 
       <div class="form-grid single">
