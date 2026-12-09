@@ -199,8 +199,6 @@
       const name = $('f-name').value.trim();
       const phone = $('f-phone').value.trim();
       const email = $('f-email').value.trim();
-      const emergency = $('f-emergency').value.trim();
-      const tshirt = $('f-tshirt').value;
 
       if (!name || !phone) { this.showError('info-error', 'Enter your name and mobile number to continue.'); return; }
       if (phone.replace(/\D/g, '').length < 10) { this.showError('info-error', 'Enter a valid 10-digit mobile number.'); return; }
@@ -223,7 +221,7 @@
       } catch {}
 
       const member = await checkMemberByPhone(phone);
-      window._regData = { name, phone, email, emergency, tshirt, memberKey: member?.key || null, memberName: member?.name || null };
+      window._regData = { name, phone, email, memberKey: member?.key || null, memberName: member?.name || null };
       $('reg-name-display').textContent = name;
       btn.disabled = false; btn.textContent = 'Continue';
 
@@ -277,8 +275,6 @@
           name: data.name,
           phone: cleanPhone,
           email: data.email || null,
-          emergencyContact: data.emergency || null,
-          tshirt: data.tshirt || null,
           memberKey: data.memberKey || null,
           memberName: data.memberName || null,
           estimatedBand: estimatedBand?.label || 'Unknown',
@@ -380,8 +376,8 @@ body::before {
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 3px 10px rgba(0,0,0,.35));
 }
-.title .l1 { display: block; font-size: clamp(34px, 8.4vw, 72px); letter-spacing: .03em; }
-.title .l2 { display: block; font-size: clamp(46px, 12.4vw, 108px); font-weight: 900; letter-spacing: .015em; margin-top: 2px; }
+.title .l1 { display: block; font-size: clamp(28px, 8vw, 72px); letter-spacing: .02em; }
+.title .l2 { display: block; font-size: clamp(34px, 10.2vw, 108px); font-weight: 900; letter-spacing: .005em; margin-top: 2px; }
 
 .rule {
   width: min(360px, 62%); height: 1px; margin: 16px auto 0;
@@ -586,6 +582,7 @@ body::before {
 
 footer { text-align: center; padding: 34px 20px 44px; font-size: 14px; color: var(--cream-dim); }
 footer a { color: var(--cream); text-decoration: none; font-weight: 600; }
+.wa-link { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
 footer .addr { margin-top: 4px; font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -669,7 +666,7 @@ footer .addr { margin-top: 4px; font-size: 13px; }
     <!-- STEP 1 -->
     <div id="step-info">
       <h3 class="step-title">Your details</h3>
-      <p class="step-sub">Step 1 of 3. You register as an individual and we draw your partner.</p>
+      <p class="step-sub">Step 1 of 3. You register as an individual and Secret Santa will reveal your partner (paired to keep matches engaging) before the start.</p>
       <div class="form-grid">
         <div class="form-field span2">
           <label class="form-label" for="f-name">Full name *</label>
@@ -683,17 +680,6 @@ footer .addr { margin-top: 4px; font-size: 13px; }
         <div class="form-field">
           <label class="form-label" for="f-email">Email (optional)</label>
           <input class="form-input" id="f-email" type="email" placeholder="For event updates" autocomplete="email">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="f-emergency">Emergency contact number</label>
-          <input class="form-input" id="f-emergency" type="tel" inputmode="tel" placeholder="Someone we can reach">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="f-tshirt">T-shirt size (for the Santa merch)</label>
-          <select class="form-select" id="f-tshirt">
-            <option value="">Select size</option>
-            <option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option>
-          </select>
         </div>
       </div>
       <div id="info-error" class="form-error hidden" role="alert"></div>
@@ -770,7 +756,7 @@ footer .addr { margin-top: 4px; font-size: 13px; }
   </section>
 
   <footer>
-    <div>For queries: <a href="https://wa.me/919028337970">+91 9028337970</a></div>
+    <div>For queries: <a class="wa-link" href="https://wa.me/919028337970" target="_blank" rel="noopener"><svg class="wa-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M16.6 14.3c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1-1.4-.7-2.3-1.2-3.2-2.7-.2-.4.2-.4.7-1.2.1-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.7.7-1 1.4-.9 2.3.4 1.9 2.8 4.2 4.9 5 1.1.4 1.9.4 2.6.3.6-.1 1.6-.7 1.8-1.4.2-.6.2-1.1.1-1.2l-.4-.3z"/></svg>+91 9028337970</a></div>
     <div class="addr">deuceandsmash.com/holiday-smashdown</div>
   </footer>
 </div>

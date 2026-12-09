@@ -531,7 +531,6 @@
           <th>#</th>
           <th>Name</th>
           <th>Mobile</th>
-          <th>T-shirt</th>
           <th>Skill band</th>
           <th>UTR / Screenshot</th>
           <th>Status</th>
@@ -539,7 +538,7 @@
         </tr>
       </thead>
       <tbody id="ssc-tbody">
-        <tr><td colspan="8" style="color:var(--muted);padding:20px;text-align:center">Loading registrants…</td></tr>
+        <tr><td colspan="7" style="color:var(--muted);padding:20px;text-align:center">Loading registrants…</td></tr>
       </tbody>
     </table>
   </div>
@@ -558,7 +557,7 @@
       _sscData = snap.exists() ? snap.val() : {};
       sscRender();
     } catch(e) {
-      document.getElementById('ssc-tbody').innerHTML = `<tr><td colspan="8" style="color:#E84040;padding:20px;text-align:center">Error loading: ${e.message}</td></tr>`;
+      document.getElementById('ssc-tbody').innerHTML = `<tr><td colspan="7" style="color:#E84040;padding:20px;text-align:center">Error loading: ${e.message}</td></tr>`;
     }
   }
 
@@ -581,7 +580,7 @@
     const filtered = entries.filter(([,r]) => _sscFilter === 'all' || r.paymentStatus === _sscFilter);
 
     if (filtered.length === 0) {
-      document.getElementById('ssc-tbody').innerHTML = `<tr><td colspan="8" style="color:var(--muted);padding:20px;text-align:center">${total === 0 ? 'No registrations yet.' : 'No results for this filter.'}</td></tr>`;
+      document.getElementById('ssc-tbody').innerHTML = `<tr><td colspan="7" style="color:var(--muted);padding:20px;text-align:center">${total === 0 ? 'No registrations yet.' : 'No results for this filter.'}</td></tr>`;
       return;
     }
 
@@ -599,7 +598,6 @@
         <td style="color:var(--muted)">${i+1}</td>
         <td><strong>${r.name || '—'}</strong>${memberTag}<br><span style="font-size:.72rem;color:var(--muted)">${r.email || ''}</span></td>
         <td>${r.phone || '—'}</td>
-        <td>${r.tshirt || '—'}</td>
         <td><span class="ssc-band">${r.estimatedBand || '—'}</span></td>
         <td style="font-family:monospace;font-size:.8rem">${r.utr || '—'}<br>${screenshotLink}</td>
         <td><span class="ssc-status ${statusClass}">${statusLabel}</span></td>
@@ -636,9 +634,9 @@
   window.sscExportCSV = function() {
     const entries = Object.values(_sscData);
     if (!entries.length) { alert('No registrants yet.'); return; }
-    const headers = ['Name','Phone','Email','T-shirt','Band','UTR','Status','Registered'];
+    const headers = ['Name','Phone','Email','Band','UTR','Status','Registered'];
     const rows = entries.map(r => [
-      r.name, r.phone, r.email, r.tshirt, r.estimatedBand, r.utr, r.paymentStatus,
+      r.name, r.phone, r.email, r.estimatedBand, r.utr, r.paymentStatus,
       r.registeredAt ? new Date(r.registeredAt).toLocaleString() : ''
     ].map(v => `"${(v||'').toString().replace(/"/g,'""')}"`));
     const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
