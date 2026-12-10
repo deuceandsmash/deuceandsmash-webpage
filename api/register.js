@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       const snap = await d.ref(`${NODE}/registrants`).get();
       const n = active(snap.val()).length;
-      return res.status(200).json({ spotsLeft: Math.max(0, CAP - n), full: n >= CAP, closed: Date.now() >= CLOSES_AT });
+      return res.status(200).json({ full: n >= CAP, closed: Date.now() >= CLOSES_AT });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
 

@@ -114,7 +114,7 @@
 
       let info = null;
       try { const r = await api('GET'); if (r.ok) info = r.data; } catch {}
-      if (!info) { $('reg-count').textContent = 'Registration open · closes 10AM, 19 Dec'; return; }
+      if (!info) return;
 
       if (info.full || info.closed) {
         hide('step-info'); show('step-full');
@@ -122,9 +122,6 @@
           ? 'Registration for The Holiday Smashdown has closed. Message us on WhatsApp and we will add you to the waitlist.'
           : 'All 24 spots are taken. Message us on WhatsApp and we will add you to the waitlist.';
         $('reg-count').textContent = 'Registration closed';
-      } else {
-        const n = info.spotsLeft;
-        $('reg-count').textContent = `${n} spot${n !== 1 ? 's' : ''} left · closes 10AM, 19 Dec`;
       }
     },
 
@@ -642,7 +639,7 @@ footer .addr { margin-top: 4px; font-size: 13px; }
   <section class="register" id="register" aria-label="Registration">
     <div class="reg-head">
       <h2 class="reg-title">Register</h2>
-      <span class="spots" id="reg-count">Checking spots…</span>
+      <span class="spots" id="reg-count">Registration closes 10AM, 19 Dec</span>
     </div>
 
     <!-- CLOSED / FULL -->
