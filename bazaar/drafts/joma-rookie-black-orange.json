@@ -1,0 +1,145 @@
+{
+ "kind": "product",
+ "id": "joma-rookie-black-orange",
+ "rev": 1,
+ "data": {
+  "brand": "Joma",
+  "model": "Rookie",
+  "categoryId": "padel-rackets",
+  "sport": "padel",
+  "stock": 2,
+  "hook": "The easy-going starter racket: round, forgiving and comfortable, so you enjoy padel from your very first rally.",
+  "why": [
+   "Round shape and low balance keep the sweet spot big and central, so more shots land where you aim",
+   "Soft EVA core is comfortable on the arm and still gives the ball a lively push",
+   "Fibreglass faces flex on contact for easy power and a soft, controlled feel",
+   "Sandy rough finish grips the ball for spin on slices and lobs",
+   "100% carbon frame for durability in the hands of a fast-improving player"
+  ],
+  "levels": [
+   "Beginner",
+   "Beginner+",
+   "Intermediate"
+  ],
+  "playStyle": "New and improving players who want control, comfort and a racket that forgives off-centre hits.",
+  "scores": {
+   "power": 6.5,
+   "control": 8.3,
+   "sweetSpot": 8.5,
+   "manoeuvrability": 8.5,
+   "comfort": 8.6
+  },
+  "specs": [
+   {
+    "k": "Shape",
+    "v": "Round"
+   },
+   {
+    "k": "Weight",
+    "v": "350–365 g"
+   },
+   {
+    "k": "Balance",
+    "v": "Low"
+   },
+   {
+    "k": "Core",
+    "v": "EVA Soft"
+   },
+   {
+    "k": "Face",
+    "v": "Fibreglass"
+   },
+   {
+    "k": "Frame",
+    "v": "100% carbon fibre"
+   },
+   {
+    "k": "Surface",
+    "v": "Sandy (rough)"
+   },
+   {
+    "k": "Profile",
+    "v": "38 mm"
+   },
+   {
+    "k": "Feel",
+    "v": "Medium"
+   },
+   {
+    "k": "Colour",
+    "v": "Black / orange / green"
+   },
+   {
+    "k": "Level",
+    "v": "Beginner to intermediate"
+   },
+   {
+    "k": "Control / power",
+    "v": "50% / 50%"
+   }
+  ],
+  "summary": "The Joma Rookie is built for players starting out in padel. A round head with low balance gives a large, central sweet spot and easy handling, the soft EVA core and fibreglass faces make every hit comfortable, and the sandy finish adds grip for spin.",
+  "description": "If you're new to padel, the Rookie makes the game easier. The round shape and low balance put the sweet spot right in the middle of the face, so you control the ball with more confidence and fewer mishits.\n\nInside, a soft EVA core absorbs impact and helps the ball come off the face without much effort, while flexible fibreglass faces give a soft, comfortable touch. A 100% carbon frame keeps it sturdy, and the sandy finish helps you add spin as your game develops.",
+  "tech": [
+   {
+    "name": "Round shape",
+    "text": "Easy ball handling and a centred sweet spot for safer, more accurate shots."
+   },
+   {
+    "name": "EVA Soft core",
+    "text": "Soft, comfortable core that cushions impact and helps power the ball."
+   },
+   {
+    "name": "Fibreglass faces",
+    "text": "Flexible glass-fibre layers for less rigidity, more comfort and an easy ball exit."
+   },
+   {
+    "name": "Sand finish",
+    "text": "Rough surface texture that grips the ball for better spin."
+   },
+   {
+    "name": "Carbon frame",
+    "text": "100% carbon fibre frame for strength and durability."
+   }
+  ],
+  "faq": [
+   {
+    "q": "Is the Joma Rookie good for beginners?",
+    "a": "Yes. It's designed for players starting out: round, low balance and forgiving, so it's easy to control."
+   },
+   {
+    "q": "Will it help with tennis elbow or arm comfort?",
+    "a": "The soft EVA core and flexible fibreglass faces make it one of the more comfortable rackets to play with, though anyone with an injury should try it first."
+   },
+   {
+    "q": "Power or control?",
+    "a": "Joma rates it 50/50, but in practice it leans to control, which is what helps newer players most."
+   },
+   {
+    "q": "Can I try it before buying?",
+    "a": "Yes. Tap \"Keep it ready for me to see\" and we'll have it at the front desk for you."
+   }
+  ],
+  "tags": [
+   "Joma",
+   "Padel racket",
+   "Shape: Round",
+   "Balance: Low",
+   "Control",
+   "Comfort",
+   "Beginner friendly"
+  ],
+  "clubTake": "Our go-to recommendation for new players: comfortable, forgiving and great value. Brand new.",
+  "images": [
+   "/bazaar/img/joma-rookie-black-orange/1.webp",
+   "/bazaar/img/joma-rookie-black-orange/2.webp"
+  ]
+ },
+ "sources": [
+  "https://www.amazon.ae/Joma-Rookie-Paddle-Racket-Orange/dp/B09QQL12FJ",
+  "https://joma.ua/en/tennis/400827-158/",
+  "https://www.padelnuestro.com/uk/joma-rookie-black-orange",
+  "https://www.zonadepadel.com/joma/7236-joma-rookie-black-orange.html"
+ ]
+}
