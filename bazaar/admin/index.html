@@ -423,7 +423,7 @@ function invRow(id, p) {
       ${n !== null ? `<button class="btn sm pri" data-act="sell" ${n > 0 ? '' : 'disabled'} title="Record a sale and take it out of stock">Sell</button>` : ''}
       <button class="star ${p.featured ? 'on' : ''}" data-act="feat" title="Feature at the top">★</button>
       <label class="sw"><input type="checkbox" data-act="vis" ${p.visible ? 'checked' : ''}>${p.visible ? 'Live' : 'Hidden'}</label>
-      <button class="btn sm" data-act="photos" title="Add or change photos">📷</button><button class="btn sm" data-act="edit">Edit</button>
+      <button class="btn sm" data-act="photos" title="Add or change photos">📷</button>${!hasVar ? `<button class="btn sm" data-act="resale" title="Move to Bazaar Resale (pre-loved)">↗ Resale</button>` : ''}<button class="btn sm" data-act="edit">Edit</button>
     </div></div>`;
 }
 function wireInv() {
@@ -449,6 +449,7 @@ function wireInv() {
     row.querySelector('[data-act="feat"]').onclick = () => save(`catalog/products/${id}`, { featured: !C.products[id].featured });
     row.querySelector('[data-act="edit"]').onclick = () => editProduct(id);
     row.querySelector('[data-act="photos"]').onclick = () => editPhotos('products', id);
+    const rs = row.querySelector('[data-act="resale"]'); if (rs) rs.onclick = () => moveToResale(id);
     const sz = row.querySelector('[data-act="sizes"]'); if (sz) sz.onclick = () => editSizes(id);
     const sl = row.querySelector('[data-act="sell"]'); if (sl) sl.onclick = () => sellItem(id);
   });
@@ -568,11 +569,12 @@ function editProduct(id) {
     <div class="fld c6"><label class="sw"><input type="checkbox" name="visible" ${p.visible ? 'checked' : ''}>Live on the shop</label></div>
   </form>
   <div class="ferr" id="pfErr"></div>
-  <div class="foot">${id ? `<button class="btn danger left" id="pfDel">Delete</button>` : ''}<button class="btn" id="pfCancel">Cancel</button><button class="btn pri" id="pfSave">Save</button></div>`);
+  <div class="foot">${id ? `<button class="btn danger left" id="pfDel">Delete</button>` : ''}${id && !(p.variants && Object.keys(p.variants).length) ? `<button class="btn" id="pfMove" title="Turn this into a pre-loved Bazaar Resale listing">Move to Bazaar Resale ↗</button>` : ''}<button class="btn" id="pfCancel">Cancel</button><button class="btn pri" id="pfSave">Save</button></div>`);
   const typeUI = () => { const ty = catType($('#pfCat').value); $('#varFld').classList.toggle('hidden', ty !== 'apparel' && !vars); $('#scoreFld').classList.toggle('hidden', ty !== 'racket'); };
   $('#pfCat').onchange = typeUI; typeUI();
   const pm = photoMgr($('#pfPhotos'), list(p.images), 'Product photos.', list(p.imagesHidden));
   $('#pfCancel').onclick = closeModal;
+  const mv = $('#pfMove'); if (mv) mv.onclick = () => { closeModal(); moveToResale(id); };
   if (id) $('#pfDel').onclick = async () => {
     const units = Object.values(C.used).filter(u => u.productId === id).length;
     if (units) return toast(`Remove its ${units} pre-loved racket(s) first`, true);
@@ -686,6 +688,47 @@ function wireUsed() {
     const rm = row.querySelector('[data-act="remove"]'); if (rm) rm.onclick = () => removeUsed(id);
   });
 }
+/* Move an Inventory item into Bazaar Resale: creates pre-loved racket(s) linked to this model.
+   The model keeps its description/specs/Q&A; uploaded photos can move with the racket. */
+function moveToResale(id) {
+  const p = C.products[id], stock = Number(p.stock) || 0, imgs = list(p.images), mine = imgs.filter(isDb);
+  openModal(`<h3>Move to Bazaar Resale</h3>
+    <p class="hint" style="margin-bottom:12px"><b>${esc(productTitle(p))}</b> becomes a pre-loved listing with the Bazaar Resale tag. Its description, specs and Q&amp;A stay on the model, so nothing needs re-typing.</p>
+    <form id="mvf" class="fg" autocomplete="off">
+      ${stock > 1 ? `<div class="fld c2"><label>How many to move</label><input class="in" name="qty" inputmode="numeric" value="1"><span class="hint">of ${stock} in stock</span></div>` : ''}
+      <div class="fld c2"><label>Condition</label><select class="in" name="grade">${Object.entries(GRADES).map(([k, g]) => `<option value="${k}" ${k === 'excellent' ? 'selected' : ''}>${g.label}</option>`).join('')}</select></div>
+      <div class="fld c2"><label>Months used</label><input class="in" name="monthsUsed" inputmode="numeric"></div>
+      <div class="fld c2"><label>Grip</label><select class="in" name="grip"><option value="">Original</option><option value="1">Replaced</option></select></div>
+      <div class="fld c2"><label>Asking price ₹</label><input class="in" name="price" inputmode="numeric" value="${p.price ?? ''}"></div>
+      <div class="fld c2"><label>Original MRP ₹</label><input class="in" name="mrp" inputmode="numeric" value="${p.mrp ?? ''}"></div>
+      ${mine.length ? `<div class="fld c6"><label class="sw"><input type="checkbox" name="photos" checked>Move my ${mine.length} uploaded photo${mine.length === 1 ? '' : 's'} to the pre-loved listing (they're of this exact racket)</label></div>` : ''}
+      <div class="fld c6"><label class="sw"><input type="checkbox" name="show" checked>Show it in Bazaar Resale on the shop straight away</label></div>
+    </form>
+    <p class="hint">${stock > 1 ? 'Any stock left over stays as new in Inventory.' : 'It will no longer be listed as new stock.'} You can add condition notes and more photos afterwards in the Bazaar Resale tab.</p>
+    <div class="ferr" id="mvErr"></div>
+    <div class="foot"><button class="btn" id="mvNo">Cancel</button><button class="btn pri" id="mvGo">Move to Bazaar Resale</button></div>`, true);
+  $('#mvNo').onclick = closeModal;
+  $('#mvGo').onclick = async () => {
+    const f = new FormData($('#mvf')), g = k => (f.get(k) || '').toString().trim();
+    const qty = stock > 1 ? Math.max(1, Math.min(stock, num(g('qty')) || 1)) : 1;
+    const price = num(g('price')); if (!(price > 0)) return ($('#mvErr').textContent = 'Add an asking price.');
+    const movePhotos = !!f.get('photos'), now = Date.now(), upd = {}, cost = K.products[id];
+    const keep = movePhotos ? imgs.filter(r => !isDb(r)) : imgs;
+    for (let i = 0; i < qty; i++) {
+      const uid = 'u-' + slug(id).slice(0, 40) + '-' + (now + i).toString(36);
+      upd[`catalog/used/${uid}`] = { productId: id, grade: g('grade'), monthsUsed: num(g('monthsUsed')), gripReplaced: !!g('grip'), price, mrp: num(g('mrp')),
+        images: i === 0 && movePhotos ? mine : [], status: 'available', visible: !!f.get('show'), createdAt: now, updatedAt: now };
+      if (cost > 0) upd[`private/cost/used/${uid}`] = cost;
+    }
+    const left = stock - qty;
+    upd[`catalog/products/${id}/stock`] = left > 0 ? left : null;
+    if (movePhotos) { upd[`catalog/products/${id}/images`] = keep; upd[`catalog/products/${id}/imagesHidden`] = list(p.imagesHidden).filter(r => keep.includes(r)); }
+    upd[`catalog/products/${id}/updatedAt`] = now;
+    try { await update(ref(db), upd); closeModal(); toast(`Moved to Bazaar Resale${qty > 1 ? ` (${qty})` : ''}`); UI.usedF = 'available'; location.hash = 'used'; }
+    catch (e) { console.error(e); $('#mvErr').textContent = 'Not moved: ' + (e.code || e.message); }
+  };
+}
+
 function editUsed(id) {
   const u = id ? C.used[id] : { grade: 'excellent', status: 'available', visible: true };
   const prods = Object.entries(C.products).sort((a, b) => productTitle(a[1]).localeCompare(productTitle(b[1])));
