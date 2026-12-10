@@ -415,17 +415,7 @@ body::before {
 
 .prizes { margin-top: 28px; text-align: center; }
 .prizes h2 { font-weight: 700; font-size: 22px; color: var(--gold); margin-bottom: 10px; text-transform: uppercase; }
-.prize-row { display: grid; grid-template-columns: repeat(3, 1fr); font-size: 16px; }
-.prize { padding: 4px 10px; }
-.prize + .prize { border-left: 1px solid var(--line-soft); }
-.prize b { color: var(--gold); font-weight: 700; }
-.prize sup { font-size: .62em; }
-.prize span { display: block; }
-@media (max-width: 640px) {
-  .prize-row { grid-template-columns: 1fr; gap: 6px; }
-  .prize + .prize { border-left: none; }
-  .prize span { display: inline; }
-}
+.prizes p:not(.dress) { font-size: 16px; letter-spacing: .03em; }
 .dress { margin-top: 16px; text-align: center; font-size: 16px; }
 .dress b { color: var(--gold); font-weight: 700; }
 
@@ -622,17 +612,13 @@ footer .addr { margin-top: 4px; font-size: 13px; }
       <h2>Entry fee</h2>
       <p class="fee-amount"><strong>INR 1750</strong> per person</p>
       <p class="fee-inc">INCLUDES:</p>
-      <p class="fee-list">Registration &bull; Santa Merch<br>1 Energy Drink &bull; Snacks</p>
+      <p class="fee-list">Registration &bull; 1 Energy Drink<br>Santa Merchandise &bull; Snack</p>
     </div>
   </section>
 
   <section class="prizes" aria-label="Prizes">
-    <h2>Prizes</h2>
-    <div class="prize-row">
-      <div class="prize"><b>1<sup>st</sup> PLACE:</b> <span>INR 5000 + Goodies</span></div>
-      <div class="prize"><b>2<sup>nd</sup> PLACE:</b> <span>INR 3000 + Goodies</span></div>
-      <div class="prize"><b>3<sup>rd</sup> PLACE:</b> <span>INR 2000 + Goodies</span></div>
-    </div>
+    <h2>Prizes &amp; Festive Surprises!</h2>
+    <p>CASH PRIZES &bull; EXCITING GOODIES &bull; SPECIAL GIFTS</p>
     <p class="dress"><b>Dress Code:</b> Come dressed in Red, Green or White to enhance the festive spirit.</p>
   </section>
 
