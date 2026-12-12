@@ -1,0 +1,143 @@
+{
+ "kind": "product",
+ "id": "babolat-air-veron",
+ "rev": 1,
+ "data": {
+  "brand": "Babolat",
+  "model": "Air Veron",
+  "categoryId": "padel-rackets",
+  "sport": "padel",
+  "stock": 1,
+  "hook": "Light, fast and forgiving: carbon-level punch with an easy, comfortable feel, built for players who love to attack the net.",
+  "why": [
+   "Light 355 g build and medium balance for lightning-quick hands at the net",
+   "Carbon Flex face (carbon + fibreglass): carbon's punch with easy, forgiving power",
+   "Black EVA core: elastic foam for power and comfort on every hit",
+   "3D Spin+ raised texture with a rough finish for extra spin and control",
+   "Vibrabsorb anti-vibration system keeps the arm comfortable through long sessions"
+  ],
+  "levels": [
+   "Intermediate",
+   "Intermediate+",
+   "Advanced"
+  ],
+  "playStyle": "Dynamic, all-court players who use speed to create power. Babolat calls them \"Air Strikers\": always first to the net. A great step into carbon if full carbon rackets feel too stiff.",
+  "scores": {
+   "power": 8.0,
+   "control": 8.4,
+   "sweetSpot": 8.4,
+   "manoeuvrability": 9.0,
+   "comfort": 8.6
+  },
+  "specs": [
+   {
+    "k": "Shape",
+    "v": "Teardrop"
+   },
+   {
+    "k": "Weight",
+    "v": "355 g (±10 g)"
+   },
+   {
+    "k": "Balance",
+    "v": "Medium (approx. 265 mm)"
+   },
+   {
+    "k": "Frame",
+    "v": "Carbon"
+   },
+   {
+    "k": "Face",
+    "v": "Carbon Flex (carbon + fibreglass)"
+   },
+   {
+    "k": "Core",
+    "v": "Black EVA"
+   },
+   {
+    "k": "Surface",
+    "v": "Rough, 3D Spin+"
+   },
+   {
+    "k": "Profile",
+    "v": "38 mm"
+   },
+   {
+    "k": "Range",
+    "v": "Babolat Air (lightweight)"
+   },
+   {
+    "k": "Level",
+    "v": "Intermediate to advanced"
+   }
+  ],
+  "summary": "The Air Veron is Babolat's light, all-court attacking racket. Its Carbon Flex face blends carbon and fibreglass for dynamic yet forgiving power, the Black EVA core adds elastic comfort, and at around 355 g with a medium balance it's one of the quickest rackets in the hand.",
+  "description": "Built for dynamic players who use their speed to win the point, the Air Veron combines manoeuvrability with real playability. The teardrop head and medium balance keep it easy to swing, so you're first to the volley and quick to react in fast exchanges at the net.\n\nThe Carbon Flex surface weaves carbon and fibreglass together: carbon brings the punch, fibreglass brings easy power and a more flexible, forgiving feel. Underneath, a Black EVA core adds elasticity and comfort, Vibrabsorb damping filters vibration, and the 3D Spin+ rough finish helps you load the ball with spin. A redesigned hole pattern improves power transfer and precision, and the Smart Buttcap lets you adjust or remove the wrist cord.",
+  "tech": [
+   {
+    "name": "Carbon Flex",
+    "text": "A weave of carbon and fibreglass on the face: carbon's explosive power plus fibreglass's easy power, for a flexible, dynamic feel."
+   },
+   {
+    "name": "Black EVA",
+    "text": "A more elastic foam core that adds power and comfort on contact."
+   },
+   {
+    "name": "3D Spin+",
+    "text": "Raised reliefs and a rough finish on the face for more spin and control."
+   },
+   {
+    "name": "Holes Pattern System",
+    "text": "Hole size and placement tuned to the shape for better power transfer and precision."
+   },
+   {
+    "name": "Vibrabsorb System",
+    "text": "Elastomers built into the core and handle to absorb vibration for comfort and arm protection."
+   },
+   {
+    "name": "Smart Buttcap",
+    "text": "Lets you adjust the wrist-cord size or remove it completely."
+   }
+  ],
+  "faq": [
+   {
+    "q": "Who is the Air Veron for?",
+    "a": "Intermediate to advanced players with a quick, attacking all-court game who value speed and comfort."
+   },
+   {
+    "q": "How is it different from the Air Viper?",
+    "a": "The Air Veron uses the softer, more forgiving Carbon Flex face. The Air Viper is the stiffer, more power-focused sibling."
+   },
+   {
+    "q": "Is it comfortable on the arm?",
+    "a": "Yes. The Carbon Flex face, Black EVA core and Vibrabsorb damping make it one of the most comfortable carbon-faced rackets."
+   },
+   {
+    "q": "Is it good for a beginner?",
+    "a": "Committed beginners moving up will enjoy it, as it's light and forgiving, but it really shines for intermediate players and above."
+   },
+   {
+    "q": "Can I try it before buying?",
+    "a": "Yes. Tap \"Keep it ready for me to see\" and we'll have it at the front desk for you."
+   }
+  ],
+  "tags": [
+   "Babolat",
+   "Padel racket",
+   "Shape: Teardrop",
+   "Balance: Medium",
+   "Lightweight",
+   "Comfort",
+   "Air range"
+  ],
+  "clubTake": "A brilliant all-rounder: quick in the hand, kind on the arm, with enough punch to finish points. Brand new.",
+  "images": []
+ },
+ "sources": [
+  "https://www.amazon.ae/dp/B0DTTJB25K",
+  "https://babolat.com/gb/air-veron/150142.html",
+  "https://www.tennis-warehouse.com/Babolat_Air_Veron_25_Padel_Racket/descpageRCBAB-BPRTECHVE25.html",
+  "https://www.tenniswarehouse-europe.com/descpageRCBABPD-BPRAIVER26-EN.html",
+  "https://www.karkkainen.com/en/babolat-air-veron-2-6-padel-racquet"
+ ]
+}
