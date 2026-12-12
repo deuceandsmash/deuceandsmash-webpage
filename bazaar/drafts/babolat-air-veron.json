@@ -1,7 +1,7 @@
 {
  "kind": "product",
  "id": "babolat-air-veron",
- "rev": 1,
+ "rev": 2,
  "data": {
   "brand": "Babolat",
   "model": "Air Veron",
@@ -61,6 +61,10 @@
    {
     "k": "Profile",
     "v": "38 mm"
+   },
+   {
+    "k": "Colour",
+    "v": "Blue / black / white"
    },
    {
     "k": "Range",
@@ -131,7 +135,12 @@
    "Air range"
   ],
   "clubTake": "A brilliant all-rounder: quick in the hand, kind on the arm, with enough punch to finish points. Brand new.",
-  "images": []
+  "images": [
+   "/bazaar/img/babolat-air-veron/1.webp",
+   "/bazaar/img/babolat-air-veron/2.webp",
+   "/bazaar/img/babolat-air-veron/3.webp",
+   "/bazaar/img/babolat-air-veron/4.webp"
+  ]
  },
  "sources": [
   "https://www.amazon.ae/dp/B0DTTJB25K",
