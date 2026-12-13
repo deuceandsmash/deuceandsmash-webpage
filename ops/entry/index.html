@@ -334,6 +334,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
 .gpick-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
 .gpick-l button{min-height:54px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-family:var(--ui);font-size:16px;padding:8px 10px;text-align:left}
 .gpick-l button.on{border-color:var(--yellow)}.gpick-l button:disabled{opacity:.35}
+.gpick-cat{font-family:var(--ui);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
+.gpick-l button.gst,.gp-sel.gst{color:var(--text2);font-style:italic}
 .gpick-l small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 @media (max-width:520px){.tg-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) repeat(var(--sets),50px)}.tg-s{width:50px}}
 /* booking duplicates, member accounts */
@@ -1108,8 +1110,12 @@ function refresh() {
 const saveLabel = c => E.status === 'booked' && c.remaining > 0.5 ? 'Save · keep tab open' : (E.id ? 'Save changes' : 'Save booking');
 
 /* ── Games & scores (padel): a whole session with rotating partners ── */
-function gamePool(e) {
+// The four standard guests, named exactly as on the admin Open play tab so both record the same player
+const STD_GUESTS = ['Unknown', 'Beginner', 'Intermediate', 'Advanced'].map(l => ({ key: 'guest:' + l, name: 'Guest – ' + l, from: '', guest: true }));
+const isStdGuest = k => typeof k === 'string' && k.startsWith('guest:');
+function gamePool(e, withGuests = true) {
   const pool = e.players.filter(p => p.id || p.guestSeed != null).map(p => ({ key: p.key, name: p.name, from: '', guestSeed: p.guestSeed }));
+  if (withGuests) pool.push(...STD_GUESTS);
   if (e.type === 'open_play') for (const x of Object.values(ENTRIES)) {
     if (!x || x.id === e.id || x.date !== e.date || x.type !== 'open_play' || x.sport !== 'padel' || x.status === 'cancelled') continue;
     if (!(x.start < e.start + e.minutes && e.start < x.start + x.minutes)) continue;
@@ -1166,10 +1172,11 @@ function touchGames(e, pool) {
 }
 function openGamePicker(g, k, pool) {
   closeGamePicker();
-  const used = [g.a1, g.a2, g.b1, g.b2].filter((x, i) => x && ['a1', 'a2', 'b1', 'b2'][i] !== k);
+  const used = [g.a1, g.a2, g.b1, g.b2].filter((x, i) => x && !isStdGuest(x) && ['a1', 'a2', 'b1', 'b2'][i] !== k);
   const ov = document.createElement('div'); ov.id = 'gpick'; ov.className = 'gpick';
   ov.innerHTML = `<div class="gpick-in"><div class="gpick-h"><b>${k[0] === 'a' ? 'First' : 'Second'} pair · player ${k[1]}</b><button class="btn btn-sm" data-gpx="1">Cancel</button></div>
-    <div class="gpick-l">${pool.map(p => `<button data-gpv="${esc(p.key)}" class="${p.key === g[k] ? 'on' : ''}" ${used.includes(p.key) ? 'disabled' : ''}>${esc(p.name)}${p.from ? `<small>${esc(p.from)}</small>` : ''}${used.includes(p.key) ? '<small>in this game</small>' : ''}</button>`).join('')}</div>
+    <div class="gpick-cat">Guests</div><div class="gpick-l">${pool.filter(p => p.guest).map(p => `<button data-gpv="${esc(p.key)}" class="gst${p.key === g[k] ? ' on' : ''}">${esc(p.name)}</button>`).join('')}</div>
+    <div class="gpick-cat">Players</div><div class="gpick-l">${pool.filter(p => !p.guest).map(p => `<button data-gpv="${esc(p.key)}" class="${p.key === g[k] ? 'on' : ''}" ${used.includes(p.key) ? 'disabled' : ''}>${esc(p.name)}${p.from ? `<small>${esc(p.from)}</small>` : ''}${used.includes(p.key) ? '<small>in this game</small>' : ''}</button>`).join('')}</div>
     ${g[k] ? '<button class="btn btn-sm btn-ghost" data-gpv="">Clear this slot</button>' : ''}</div>`;
   ov.addEventListener('click', ev => {
     if (ev.target === ov || ev.target.closest('[data-gpx]')) return closeGamePicker();
@@ -1185,7 +1192,7 @@ function gamesSection(e) {
   if (pool.length < 4) return h + `<div class="msg info">Add at least 4 member players to record games${e.type === 'open_play' ? ' (players on other open-play courts at the same time count too)' : ''}.</div></div>`;
   if (pool.some(p => p.from)) h += `<div class="sub" style="margin-bottom:8px">Includes players from the other open-play court running at the same time, so rotations across courts can be scored here.</div>`;
   if (TOUCH_MQ.matches) return h + touchGames(e, pool) + `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-sm" data-act="addgame">+ Add game</button>
-      <button class="btn btn-sm" data-act="rotate">Suggest rotation (${pool.length} players)</button></div></div>`;
+      <button class="btn btn-sm" data-act="rotate">Suggest rotation (${pool.filter(p => !p.guest).length} players)</button></div></div>`;
   h += `<div class="gwrap"><table class="gtable"><tbody>${e.games.map((g, i) => {
     const st = g.matchId ? (g._saved === JSON.stringify([g.a1, g.a2, g.b1, g.b2, g.score]) ? '<span class="chip ok">Saved</span>' : '<span class="chip warn">Changed</span>') : '<span class="chip info">New</span>';
     const mk = k => gpPicker(pool, g[k], k, !!false).replace(/ROWID/g, g.lid);
@@ -1205,7 +1212,7 @@ function gpFillList(listEl, pool, query, selectedKey) {
   let html = '';
   if (selectedKey) html += `<button class="gp-clear" data-gpsel="">— Clear —</button>`;
   if (hits.length === 0) { html += `<div class="gp-none">No match</div>`; }
-  else { html += hits.map(p => `<button class="gp-sel${p.key === selectedKey ? ' hl' : ''}" data-gpsel="${esc(p.key)}">${esc(p.name)}${p.from ? ` <small style="color:var(--muted);font-size:13px">(${esc(p.from)})</small>` : ''}</button>`).join(''); }
+  else { html += [...hits.filter(p => p.guest), ...hits.filter(p => !p.guest)].map(p => `<button class="gp-sel${p.guest ? ' gst' : ''}${p.key === selectedKey ? ' hl' : ''}" data-gpsel="${esc(p.key)}">${esc(p.name)}${p.from ? ` <small style="color:var(--muted);font-size:13px">(${esc(p.from)})</small>` : ''}</button>`).join(''); }
   listEl.innerHTML = html;
 }
 // Close all open gp dropdowns except one (pass null to close all)
@@ -1304,7 +1311,7 @@ function gameProblems(e) {
     const ks = [g.a1, g.a2, g.b1, g.b2];
     if (!ks.some(Boolean) && !g.score) return;
     if (ks.some(k => !k)) errs.push(`Game ${i + 1}: pick all four players.`);
-    else if (new Set(ks).size < 4) errs.push(`Game ${i + 1}: a player is listed twice.`);
+    else if (new Set(ks.filter(k => !isStdGuest(k))).size < ks.filter(k => !isStdGuest(k)).length) errs.push(`Game ${i + 1}: a player is listed twice.`);
     else if (!g.score) { if (!g.matchId) return; errs.push(`Game ${i + 1}: score missing.`); }
     else if (!parseScore(g.score)) errs.push(`Game ${i + 1}: score like 6-4.`);
   });
@@ -1797,7 +1804,7 @@ $('#sheet').addEventListener('click', async ev => {
   if (d.gaddset || d.grmset) { const g = E.games.find(x => x.lid === (d.gaddset || d.grmset)); if (g) { const S = setsOf(g); if (d.gaddset) S.push({ a: '', b: '' }); else S.pop(); syncScore(g); } return renderEditor(); }
   if (d.act === 'addgame') { E.games.push({ lid: uid(), a1: '', a2: '', b1: '', b2: '', score: '' }); return renderEditor(); }
   if (d.act === 'rotate') {
-    const pool = gamePool(E).map(p => p.key);
+    const pool = gamePool(E, false).map(p => p.key);
     E.games = E.games.filter(g => g.matchId || [g.a1, g.a2, g.b1, g.b2, g.score].some(Boolean));
     for (const m of suggestRotation(pool)) E.games.push({ lid: uid(), a1: m[0], a2: m[1], b1: m[2], b2: m[3], score: '' });
     toast('Rotation added. Fill in scores as games finish; delete any that weren\'t played.'); return renderEditor();
