@@ -1495,7 +1495,7 @@ function dayMoney(list, topups = []) {
     + (m.prevIn || m.creditKept || m.owedOut || m.fromCredit || topupTotal ? '|' + [m.prevIn, m.creditKept, m.owedOut, m.fromCredit, topupTotal].join('|') : '');   // older days keep their fingerprint
   return m;
 }
-const CMETHODS = [['cash', 'Cash'], ['upi', 'UPI'], ['bank', 'Transfer'], ['card', 'Card']];
+const CMETHODS = [['cash', 'Cash'], ['upi', 'UPI'], ['card', 'Card'], ['bank', 'Transfer']];
 const verdictOf = (k, d) => Math.round(d) === 0 ? 'match' : (k === 'cash' && Math.abs(d) <= CASH_TOLERANCE ? 'within' : 'gap');
 const whoOf = x => ((x.players || []).find(p => p.booker) || (x.players || [])[0] || {}).name || '—';
 // Keep the shared pending list complete (it's what the desk sees at day close); owners can read every booking, so fix it here
@@ -1531,14 +1531,14 @@ function viewClose() {
     ${kpi('Pending payments', inr(sum(pendAll, x => +x.remaining || 0)), `<span>${pendAll.length} unpaid tab${pendAll.length === 1 ? '' : 's'}, any day</span>`)}
   </div>`;
   h += `<div class="grid"><div class="card c12"><div class="card-h"><div><h3>End-of-day reconciliation</h3><div class="sub">Each day's front-desk bookings: what was billed, collected by method, prepaid on apps and still pending — and whether the desk closed the day. Tap a day for details.</div></div></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Day</th><th class="l">Status</th><th>Bookings</th><th>Billed</th><th>Cash</th><th>UPI</th><th>Transfer</th><th>Prepaid (apps)</th><th>Pending</th><th class="l">Closed by</th><th class="l">Note</th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Day</th><th class="l">Status</th><th>Bookings</th><th>Billed</th><th>Cash</th><th>UPI</th><th>Card</th><th>Transfer</th><th>Prepaid (apps)</th><th>Pending</th><th class="l">Closed by</th><th class="l">Note</th></tr></thead><tbody>
     ${rows.length ? rows.map(r => { const [cls, lab] = CST[r.st], e = r.m.exp;
       return `<tr data-cl="${r.d}" style="cursor:pointer" class="${closeOpen === r.d ? 'sel' : ''}"><td class="l"><b>${fdw(r.d)}</b></td><td class="l">${chip0(cls, lab)}</td><td>${r.m.n}</td>
-        <td>${inr(r.m.billed)}</td><td>${inr(e.cash)}</td><td>${inr(e.upi)}</td><td>${inr(e.bank)}${e.card ? `<br><span style="color:var(--muted)">card ${inr(e.card)}</span>` : ''}</td>
+        <td>${inr(r.m.billed)}</td><td>${inr(e.cash)}</td><td>${inr(e.upi)}</td><td>${e.card ? inr(e.card) : '—'}</td><td>${inr(e.bank)}</td>
         <td>${r.m.prepaidTotal ? inr(r.m.prepaidTotal) : '—'}</td><td>${r.m.pendingTotal ? `<b style="color:#ff9d9d">${inr(r.m.pendingTotal)}</b>` : '—'}</td>
         <td class="l">${r.c ? esc((r.c.closedBy || '').split('@')[0]) + ' · ' + new Date(r.c.closedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—'}</td>
-        <td class="l wrap" style="max-width:260px">${r.c && r.c.note ? esc(r.c.note) : ''}</td></tr>${closeOpen === r.d ? `<tr><td colspan="11" class="l" style="background:var(--card2);white-space:normal">${closeDetail(r)}</td></tr>` : ''}`; }).join('')
-      : '<tr><td colspan="11" class="l"><div class="empty">No front-desk bookings yet.</div></td></tr>'}
+        <td class="l wrap" style="max-width:260px">${r.c && r.c.note ? esc(r.c.note) : ''}</td></tr>${closeOpen === r.d ? `<tr><td colspan="12" class="l" style="background:var(--card2);white-space:normal">${closeDetail(r)}</td></tr>` : ''}`; }).join('')
+      : '<tr><td colspan="12" class="l"><div class="empty">No front-desk bookings yet.</div></td></tr>'}
     </tbody></table></div></div>`;
   const pl = pendAll.sort((a, b) => a.date.localeCompare(b.date));
   h += `<div class="card c12"><div class="card-h"><div><h3>Pending payments</h3><div class="sub">Unpaid tabs, oldest first. Payments are recorded on the booking's own day; beyond 5 days only an owner can record them.</div></div></div>

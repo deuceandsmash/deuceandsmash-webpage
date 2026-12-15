@@ -454,8 +454,8 @@ const STATUSES = [['booked', 'Booked / in play'], ['played', 'Played'], ['no_sho
 const OP_LEVELS = ['Beginner', 'Beginner / Beginner+', 'Beginner+', 'Beginner+ / Inter', 'Inter', 'Inter / Inter+', 'Inter+', 'Strong Inter', 'Advanced'];
 const OP_GROUPS = ['Community', 'Team Smash'];
 const OVERRIDE_REASONS = ['D&S fill-in', 'Discount', 'Member rate', 'Complimentary', 'Launch / promo price', 'Other'];
-const BASE_METHODS = [['upi', 'UPI'], ['cash', 'Cash'], ['bank', 'Bank transfer']];
-const LEGACY_METHODS = { card: 'Card', credit: 'Member credit' };
+const BASE_METHODS = [['upi', 'UPI'], ['cash', 'Cash'], ['card', 'Card'], ['bank', 'Bank transfer']];
+const LEGACY_METHODS = { credit: 'Member credit' };
 const ACCT_DESK_LIMIT = 1000;   // front desk can take a member's account to ₹1,000 credit or ₹1,000 owed; beyond that needs an owner   // older entries only
 const WINDOW_DAYS = 5;                     // front desk can change money on today + the 5 days before
 const CATS = [['beverage', 'Drinks'], ['racquet', 'Racquets & paddles'], ['balls', 'Balls'], ['other', 'Other']];
@@ -1342,7 +1342,7 @@ async function writeGames(e, id) {
 }
 
 /* ── Close the day: blind count of cash / UPI / bank transfer against the day's recorded payments ── */
-const COUNT_METHODS = [['cash', 'Cash'], ['upi', 'UPI'], ['bank', 'Bank transfer'], ['card', 'Card']];
+const COUNT_METHODS = [['cash', 'Cash'], ['upi', 'UPI'], ['card', 'Card'], ['bank', 'Bank transfer']];
 const CASH_TOLERANCE = 100;   // small change; UPI and transfers must match to the rupee
 function dayMoney(raw, topups = []) {
   const all = Object.values(raw || {}).filter(x => x && x.date), live = all.filter(x => x.status !== 'deleted');
