@@ -128,7 +128,12 @@
         <div><label class="form-label">Start time</label><input class="form-input" id="n-start" type="time" value="18:00"></div>
         <div><label class="form-label">Courts</label><input class="form-input" id="n-courts" type="number" min="1" max="8" value="2"></div>
         <div><label class="form-label">Minutes per match</label><input class="form-input" id="n-mins" type="number" min="5" max="60" value="15"></div>
-        <div><label class="form-label">Group matches per team</label><input class="form-input" id="n-per" type="number" min="2" max="6" value="4"></div>
+        <div><label class="form-label">Group matches per team</label><input class="form-input" id="n-per" type="number" min="2" max="6" value="5"></div>
+        <div><label class="form-label">After the group stage</label>
+          <select class="form-input" id="n-ko">
+            <option value="semis">Semifinals, final and 3rd place (final to 6 games)</option>
+            <option value="place">Placement matches by group position</option>
+          </select></div>
         <div><label class="form-label">Start with teams</label>
           <select class="form-input" id="n-preset">
             <option value="24">24 players (12 teams)</option>
@@ -336,13 +341,13 @@ function loadDraftFromCur() {
   });
   const c = cur.config || {};
   $('s-date').value = c.date || ''; $('s-start').value = c.startTime || '18:00'; $('s-courts').value = c.courts || 2;
-  $('s-mins').value = c.matchMinutes || 15; $('s-per').value = c.matchesPerTeam || 4;
+  $('s-mins').value = c.matchMinutes || 15; $('s-per').value = c.matchesPerTeam || 5;
 }
 
 // ===== New tournament =====
 const PRESET_24 = {
-  A: [['Nabil Deo', 'Kshitij Pandit'], ['Aaryan Sen', 'Heena Chaudhari'], ['Yash Shewani', 'Hrushit Dave'], ['Vivek Ahya', 'Ameya Swar'], ['Vedant Punjabi', 'Aarav Malpani'], ['Devansh Chokshi', 'Amit Deshpande']],
-  B: [['Jay Bhat', 'Dhruv Bhat'], ['Saurav Bhattacharya', 'Reema Dave'], ['Angad Gill', 'Cedric Ancion'], ['TBC 2', 'TBC 3'], ['Nishad Kulkarni', 'Sahil Kaushik'], ['Harsh Tyagi', 'TBC 1']]
+  A: [['Pranal Shetty', 'Heena Chaudhari'], ['Jay Bhat', 'Dhruv Bhat'], ['Kunal Choudhary', 'Bhavya Wani'], ['Krishna Bora', 'Cedric Ancion'], ['Vedant Punjabi', 'Hrushit Dave'], ['Devansh Chokshi', 'Amit Deshpande']],
+  B: [['Yash Shewani', 'Vivek Ahya'], ['Nabil Deo', 'Kshitij Pandit'], ['Saurav Bhattacharya', 'Reema Dave'], ['Aarav Malpani', 'Ameya Swar'], ['Nishad Kulkarni', 'Sahil Kaushik'], ['Aaryan Sen', 'Harsh Tyagi']]
 };
 const PRESET_22 = { A: PRESET_24.A, B: [PRESET_24.B[0], PRESET_24.B[1], PRESET_24.B[2], PRESET_24.B[4], PRESET_24.B[5]] };
 window.showNew = () => { ['v-teams', 'v-fixtures', 'v-standings'].forEach(v => $(v).classList.add('hidden')); $('tabs').classList.add('hidden'); $('v-new').classList.remove('hidden'); $('n-cancel').classList.toggle('hidden', !curId); };
@@ -358,7 +363,7 @@ window.createTournament = async () => {
     config: {
       format: 'groups', sport: 'padel', date: $('n-date').value, startTime: $('n-start').value || '18:00',
       courts: parseInt($('n-courts').value, 10) || 2, matchMinutes: parseInt($('n-mins').value, 10) || 15,
-      matchesPerTeam: parseInt($('n-per').value, 10) || 4, target: 4, tiebreakAt: 3
+      matchesPerTeam: parseInt($('n-per').value, 10) || 5, target: 4, tiebreakAt: 3, knockout: $('n-ko').value, finalTarget: 6, finalMinutes: 25
     },
     teams
   };
@@ -465,7 +470,7 @@ function draftToTeams() { const teams = {}; ['A', 'B'].forEach(L => draft[L].for
 function readSettings() {
   return {
     date: $('s-date').value, startTime: $('s-start').value || '18:00', courts: parseInt($('s-courts').value, 10) || 2,
-    matchMinutes: parseInt($('s-mins').value, 10) || 15, matchesPerTeam: parseInt($('s-per').value, 10) || 4
+    matchMinutes: parseInt($('s-mins').value, 10) || 15, matchesPerTeam: parseInt($('s-per').value, 10) || 5
   };
 }
 const hasScores = () => (cur.fixtures || []).some(f => f && f.g1 != null);
@@ -484,7 +489,7 @@ window.generateSchedule = async () => {
   if (hasScores() && !confirm('This clears all scores and builds the schedule again. Continue?')) return;
   const s = readSettings(), teams = draftToTeams();
   let fixtures;
-  try { fixtures = E.buildFixtures(teams, s); } catch (e) { msg.innerHTML = `<span class="bad">${esc(e.message)}</span>`; return; }
+  try { fixtures = E.buildFixtures(teams, Object.assign({}, s, { knockout: (cur.config || {}).knockout, finalTarget: (cur.config || {}).finalTarget, finalMinutes: (cur.config || {}).finalMinutes })); } catch (e) { msg.innerHTML = `<span class="bad">${esc(e.message)}</span>`; return; }
   const arr = fixtures.map(f => { const o = {}; Object.keys(f).forEach(k => { if (f[k] !== undefined) o[k] = f[k]; }); return o; });
   await update(ref(db, `tournaments/${curId}`), { teams, fixtures: arr, config: Object.assign({}, cur.config, s, { format: 'groups', target: 4, tiebreakAt: 3 }) });
   const last = fixtures[fixtures.length - 1];
@@ -552,7 +557,7 @@ function fxCard(f, teams, fx) {
   const done = E.isDone(f), ids = E.sides(f, teams, fx), ready = !!(ids[0] && ids[1]);
   const w1 = done && f.g1 > f.g2, w2 = done && f.g2 > f.g1;
   return `<div class="fx ${done ? 'done' : ''}">
-    <div class="meta"><b>#${f.n} ${esc(f.court)}</b>${esc(f.stage)}${f.status === 'playing' && !done ? '<br><span class="tag" style="background:rgba(255,107,53,.15);color:#FF6B35;border-radius:20px;padding:2px 9px;font-size:.65rem">ON COURT</span>' : ''}</div>
+    <div class="meta"><b>#${f.n} ${esc(f.court)}</b>${esc(f.stage)}${f.target && f.target !== 4 ? ' · first to ' + f.target : ''}${f.status === 'playing' && !done ? '<br><span class="tag" style="background:rgba(255,107,53,.15);color:#FF6B35;border-radius:20px;padding:2px 9px;font-size:.65rem">ON COURT</span>' : ''}</div>
     <div class="vs">
       <div class="tm"><span class="${w1 ? 'win' : ''}" style="min-width:0">${side(f, 0, teams, fx)}</span></div>
       <div class="tm"><span class="${w2 ? 'win' : ''}" style="min-width:0">${side(f, 1, teams, fx)}</span></div>
@@ -574,7 +579,8 @@ window.saveScore = async n => {
   const g1 = parseInt($('g1-' + n).value, 10), g2 = parseInt($('g2-' + n).value, 10);
   if (!Number.isInteger(g1) || !Number.isInteger(g2)) { toast('Enter both scores', 'bad'); return; }
   if (g1 === g2) { toast('A match needs a winner. At 3–3 play a deciding point and enter 4–3.', 'bad'); return; }
-  if (!E.validScore(g1, g2, 4) && !confirm(`${g1}–${g2} is not a race to 4. Save it as a time-capped result?`)) return;
+  const fxn = fixturesArr().find(x => x.n === n), tgt = (fxn && fxn.target) || 4;
+  if (!E.validScore(g1, g2, tgt) && !confirm(`${g1}–${g2} is not a race to ${tgt}. Save it as a time-capped result?`)) return;
   await update(ref(db, `tournaments/${curId}/fixtures/${n - 1}`), { g1, g2, scoredAt: Date.now(), status: null });
   toast('Saved');
 };

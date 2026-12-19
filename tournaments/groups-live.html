@@ -119,7 +119,7 @@ function row(f, teams, fx) {
   const w1 = done && f.g1 > f.g2, w2 = done && f.g2 > f.g1;
   return `<div class="fx ${done ? 'done' : ''} ${hit ? 'hit' : ''}">
     <div class="when"><b>${f.status === 'playing' && !done ? esc(f.court) : esc(f.time)}</b>${f.status === 'playing' && !done ? 'on court' : (done ? '' : 'planned')}</div>
-    <div class="teams"><div class="${w1 ? 'win' : ''}">${nm(0)}</div><div class="${w2 ? 'win' : ''}">${nm(1)}</div><div class="stage">${esc(f.stage)}${ids[0] && (data.away || {})[ids[0]] || ids[1] && (data.away || {})[ids[1]] ? ' · a team is away' : ''}</div></div>
+    <div class="teams"><div class="${w1 ? 'win' : ''}">${nm(0)}</div><div class="${w2 ? 'win' : ''}">${nm(1)}</div><div class="stage">${esc(f.stage)}${f.target && f.target !== 4 ? ' · first to ' + f.target : ''}${ids[0] && (data.away || {})[ids[0]] || ids[1] && (data.away || {})[ids[1]] ? ' · a team is away' : ''}</div></div>
     <div class="score">${done ? `<span class="${w1 ? 'w' : ''}">${f.g1}</span><span class="${w2 ? 'w' : ''}">${f.g2}</span>` : ''}</div>
   </div>`;
 }

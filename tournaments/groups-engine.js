@@ -164,6 +164,22 @@
     slot = Math.ceil(ordered.length / o.courts);
 
     // Placement matches: A_k v B_k for each position, played lowest position first so the final is last.
+    if (o.knockout === 'semis') {
+      // Top two of each group go through: A1 v B2 and B1 v A2, then the final and the 3rd place match.
+      var LA = letters[0], LB = letters[1], fm = o.finalMinutes || 25, base = fixtures.length;
+      var sf1 = { kind: 'place', group: null, stage: 'Semifinal 1', label: 'Semifinal 1', target: o.target, semi: true,
+        r1: { type: 'pos', group: LA, pos: 1 }, r2: { type: 'pos', group: LB, pos: 2 } };
+      var sf2 = { kind: 'place', group: null, stage: 'Semifinal 2', label: 'Semifinal 2', target: o.target, semi: true,
+        r1: { type: 'pos', group: LB, pos: 1 }, r2: { type: 'pos', group: LA, pos: 2 } };
+      push(sf1, slot, 0); push(sf2, slot, 1 % o.courts);
+      var fin = { kind: 'place', group: null, stage: 'Final', label: 'Final', target: o.finalTarget || 6, minutes: fm,
+        r1: { type: 'winner', match: sf1.n }, r2: { type: 'winner', match: sf2.n }, koRank: [1, 2] };
+      var th = { kind: 'place', group: null, stage: '3rd place', label: '3rd place', target: o.finalTarget || 6, minutes: fm,
+        r1: { type: 'loser', match: sf1.n }, r2: { type: 'loser', match: sf2.n }, koRank: [3, 4] };
+      push(fin, slot + 1, 0); push(th, slot + 1, 1 % o.courts);
+      fixtures.forEach(function (f) { f.g1 = null; f.g2 = null; });
+      return fixtures;
+    }
     var shared = Math.min(nA, nB);
     var place = [];
     for (var p = shared; p >= 1; p--) {
@@ -245,12 +261,13 @@
       var rows = standings(teams, fixtures, ref.group);
       return rows[ref.pos - 1] ? rows[ref.pos - 1].id : null;
     }
-    if (ref.type === 'loser') {
+    if (ref.type === 'loser' || ref.type === 'winner') {
       var m = fixtures.filter(function (f) { return f.n === ref.match; })[0];
       if (!m || !isDone(m)) return null;
       var a = resolveRef(m.r1, teams, fixtures), b = resolveRef(m.r2, teams, fixtures);
       if (!a || !b) return null;
-      return m.g1 > m.g2 ? b : a;
+      var firstWon = m.g1 > m.g2;
+      return ref.type === 'winner' ? (firstWon ? a : b) : (firstWon ? b : a);
     }
     return null;
   }
@@ -265,6 +282,7 @@
     if (!ref) return 'TBD';
     if (ref.type === 'pos') return 'Group ' + ref.group + ' ' + ordinal(ref.pos);
     if (ref.type === 'loser') return 'Loser of match ' + ref.match;
+    if (ref.type === 'winner') return 'Winner of match ' + ref.match;
     return 'TBD';
   }
 
@@ -287,8 +305,14 @@
     var out = [];
     fixtures.filter(function (f) { return f.kind === 'place'; }).forEach(function (f) {
       if (!isDone(f)) return;
+      if (f.semi) return;
       var s = sides(f, teams, fixtures);
       if (!s[0] || !s[1]) return;
+      if (f.koRank) {
+        out.push({ rank: f.koRank[0], id: f.g1 > f.g2 ? s[0] : s[1] });
+        out.push({ rank: f.koRank[1], id: f.g1 > f.g2 ? s[1] : s[0] });
+        return;
+      }
       var hi = Math.floor(f.pos) * 2 - 1;                     // first rank decided by this match
       if (f.pos % 1 !== 0) hi = Math.floor(f.pos) * 2;        // the extra match decides the last two ranks
       var win = f.g1 > f.g2 ? s[0] : s[1], lose = f.g1 > f.g2 ? s[1] : s[0];
