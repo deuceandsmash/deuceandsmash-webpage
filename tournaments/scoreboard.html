@@ -238,18 +238,19 @@ function showSelector() {
   document.getElementById('main-content').innerHTML = '<div class="idle"><div class="big">🏓</div>Loading…</div>';
 
   // Listen for live active tournament (admin format)
-  let liveId = null, liveName = null;
+  let liveId = null, liveName = null, liveIsGroups = false;
   onValue(ref(db, 'tournaments'), snap => {
     const all = snap.val() || {};
-    const active = Object.entries(all).find(([id, t]) => t.status === 'active' && id !== '_meta');
+    const active = Object.entries(all).find(([id, t]) => (t.status === 'active' || t.status === 'groups-live') && id !== '_meta');
     if (active) {
       liveId = active[0];
       liveName = active[1].name || 'Live Tournament';
+      liveIsGroups = active[1].status === 'groups-live';
     } else {
       liveId = null;
       liveName = null;
     }
-    renderSelector(liveId, liveName);
+    renderSelector(liveId, liveName, liveIsGroups);
   }, { onlyOnce: true });
 
   // Load tournament history from _meta
@@ -265,18 +266,18 @@ function showSelector() {
         return da < db2 ? 1 : da > db2 ? -1 : 0;
       });
     _historyList = list;
-    renderSelector(liveId, liveName);
+    renderSelector(liveId, liveName, liveIsGroups);
   });
 }
 
 let _historyList = null;
 
-function renderSelector(liveId, liveName) {
+function renderSelector(liveId, liveName, liveIsGroups) {
   let html = '<div class="selector-wrap">';
 
   // Live banner
   if (liveId) {
-    html += `<div class="live-banner" onclick="location.href='scoreboard.html?id=${liveId}'">
+    html += `<div class="live-banner" onclick="location.href='${liveIsGroups ? 'groups-live.html' : 'scoreboard.html'}?id=${liveId}'">
       <div class="live-banner-dot"></div>
       <div class="live-banner-info">
         <div class="live-banner-name">${liveName}</div>
@@ -321,6 +322,7 @@ async function loadTournament(id) {
   // 1. Try the admin-created tournaments/${id} node
   const tsnap = await get(ref(db, `tournaments/${id}`));
   const tdata = tsnap.val();
+  if (tdata && tdata.config && tdata.config.format === 'groups') { location.replace('groups-live.html?id=' + id); return; }
   if (tdata && tdata.players && tdata.state) {
     // Full admin format — use live listener
     onValue(ref(db, `tournaments/${id}`), snap => {

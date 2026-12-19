@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live fixtures — Deuce & Smash</title>
+<style>
+  :root{--bg:#0d0d0d;--surface:#161616;--card:#1c1c1c;--border:#2a2a2a;--accent:#e8ff3b;--accent2:#3bffe8;--text:#f0f0f0;--muted:#888;--success:#4dff91;--font:'Segoe UI',system-ui,sans-serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+  .header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+  .dot{width:8px;height:8px;border-radius:50%;background:#FF6B35;box-shadow:0 0 8px #FF6B35;animation:pulse 1.5s ease-in-out infinite;flex:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .hc{flex:1;min-width:0}
+  .t-name{font-size:1rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t-sub{font-size:.72rem;color:var(--muted)}
+  .tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface);padding:0 12px;overflow-x:auto}
+  .tab{padding:12px 16px;font-size:.84rem;font-weight:600;color:var(--muted);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;white-space:nowrap;font-family:var(--font)}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .main{padding:16px;max-width:820px;margin:0 auto}
+  .search{width:100%;padding:11px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:.92rem;outline:none;margin-bottom:14px;font-family:var(--font)}
+  .search:focus{border-color:var(--accent)}
+  .h{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:18px 2px 8px}
+  .now{background:linear-gradient(180deg,rgba(232,255,59,.09),rgba(232,255,59,.02));border:1px solid rgba(232,255,59,.35);border-radius:14px;padding:14px;margin-bottom:6px}
+  .now .lab{font-size:.7rem;font-weight:800;letter-spacing:.08em;color:var(--accent);margin-bottom:8px}
+  .fx{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:78px 1fr auto;gap:12px;align-items:center}
+  .now .fx{background:rgba(0,0,0,.25)}
+  .fx.hit{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2) inset}
+  .fx.done{opacity:.85}
+  .when{font-size:.72rem;color:var(--muted);line-height:1.45}
+  .when b{display:block;color:var(--text);font-size:.85rem}
+  .teams{display:flex;flex-direction:column;gap:5px;font-size:.9rem;min-width:0}
+  .teams div{display:flex;justify-content:space-between;gap:8px}
+  .teams span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tbd{color:var(--muted);font-style:italic}
+  .win{color:var(--accent);font-weight:700}
+  .score{display:flex;flex-direction:column;gap:5px;font-weight:800;font-size:1.05rem;text-align:right;min-width:24px}
+  .score span{color:var(--muted)} .score span.w{color:var(--accent)}
+  .stage{font-size:.66rem;color:var(--muted);margin-top:2px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px}
+  .card h3{font-size:.85rem;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--surface)}
+  table{width:100%;border-collapse:collapse;font-size:.86rem}
+  th{font-size:.66rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);text-align:right;padding:7px 10px;border-bottom:1px solid var(--border)}
+  th:nth-child(1),th:nth-child(2){text-align:left}
+  td{padding:10px;border-bottom:1px solid var(--border);text-align:right}
+  td:nth-child(1),td:nth-child(2){text-align:left}
+  tr:last-child td{border-bottom:none}
+  .pos{color:var(--accent);font-weight:800}
+  tr.hit td{background:rgba(59,255,232,.08)}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px}
+  .note{font-size:.75rem;color:var(--muted);margin-top:4px}
+  @media(max-width:520px){.fx{grid-template-columns:64px 1fr auto}}
+</style>
+</head>
+<body>
+<div class="header"><div class="dot"></div><div class="hc"><div class="t-name" id="t-name">Live fixtures</div><div class="t-sub" id="t-sub">Deuce &amp; Smash</div></div></div>
+<div class="tabs" id="tabs" style="display:none">
+  <button class="tab active" data-t="fixtures" onclick="showTab('fixtures')">Fixtures</button>
+  <button class="tab" data-t="tables" onclick="showTab('tables')">Group tables</button>
+  <button class="tab" data-t="results" onclick="showTab('results')">Final placings</button>
+</div>
+<div class="main" id="main"><div class="empty">Loading…</div></div>
+
+<script src="groups-engine.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+const app = initializeApp({
+  apiKey: "AIzaSyDu7A0agFAT1jwfrjCRkQe6tHg2Qu_LnDc", authDomain: "deuceandsmash-club.firebaseapp.com",
+  databaseURL: "https://deuceandsmash-club-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "deuceandsmash-club",
+  storageBucket: "deuceandsmash-club.firebasestorage.app", messagingSenderId: "953747553630", appId: "1:953747553630:web:316645b323ae12019fa3cf"
+});
+const db = getDatabase(app);
+const E = window.GroupsEngine;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let data = null, tab = 'fixtures', q = '';
+
+window.showTab = t => { tab = t; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.t === t)); render(); };
+window.setQ = v => { q = v.trim().toLowerCase(); render(true); };
+
+async function start() {
+  let id = new URLSearchParams(location.search).get('id');
+  if (!id) {   // no id: show the most recent groups tournament
+    const snap = await get(ref(db, 'tournaments'));
+    const all = snap.val() || {};
+    const ids = Object.keys(all).filter(k => k !== '_meta' && all[k] && all[k].config && all[k].config.format === 'groups')
+      .sort((a, b) => (all[b].createdAt || '').localeCompare(all[a].createdAt || ''));
+    id = ids[0];
+  }
+  if (!id) { $('main').innerHTML = '<div class="empty">No tournament is running right now.</div>'; return; }
+  onValue(ref(db, `tournaments/${id}`), snap => { data = snap.val(); if (data) { $('tabs').style.display = 'flex'; render(); } });
+}
+
+const fixtures = () => (data && data.fixtures ? Object.values(data.fixtures) : []).filter(Boolean).sort((a, b) => a.n - b.n);
+
+function render(keepFocus) {
+  if (!data) return;
+  $('t-name').textContent = data.name || 'Live fixtures';
+  const c = data.config || {};
+  $('t-sub').textContent = ['Deuce & Smash', c.date, c.courts ? c.courts + ' courts' : ''].filter(Boolean).join(' · ');
+  const fx = fixtures(), teams = data.teams || {};
+  const main = $('main');
+  if (!fx.length) { main.innerHTML = '<div class="empty">The schedule will appear here shortly.</div>'; return; }
+  if (tab === 'fixtures') main.innerHTML = fixturesView(fx, teams);
+  else if (tab === 'tables') main.innerHTML = tablesView(fx, teams);
+  else main.innerHTML = resultsView(fx, teams);
+  if (keepFocus && tab === 'fixtures') { const i = $('q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+}
+
+function playersOf(f, teams, fx) {
+  const ids = E.sides(f, teams, fx);
+  return ids.map(id => id ? E.teamName(teams, id).toLowerCase() : '').join(' | ');
+}
+function row(f, teams, fx) {
+  const ids = E.sides(f, teams, fx), done = E.isDone(f);
+  const hit = q && playersOf(f, teams, fx).includes(q);
+  const nm = i => ids[i] ? `<span class="n">${esc(E.teamName(teams, ids[i]))}</span>` : `<span class="n tbd">${esc(E.refText(i === 0 ? f.r1 : f.r2, fx))}</span>`;
+  const w1 = done && f.g1 > f.g2, w2 = done && f.g2 > f.g1;
+  return `<div class="fx ${done ? 'done' : ''} ${hit ? 'hit' : ''}">
+    <div class="when"><b>${f.status === 'playing' && !done ? esc(f.court) : esc(f.time)}</b>${f.status === 'playing' && !done ? 'on court' : (done ? '' : 'planned')}</div>
+    <div class="teams"><div class="${w1 ? 'win' : ''}">${nm(0)}</div><div class="${w2 ? 'win' : ''}">${nm(1)}</div><div class="stage">${esc(f.stage)}${ids[0] && (data.away || {})[ids[0]] || ids[1] && (data.away || {})[ids[1]] ? ' · a team is away' : ''}</div></div>
+    <div class="score">${done ? `<span class="${w1 ? 'w' : ''}">${f.g1}</span><span class="${w2 ? 'w' : ''}">${f.g2}</span>` : ''}</div>
+  </div>`;
+}
+function fixturesView(fx, teams) {
+  const away = data.away || {};
+  const playing = fx.filter(f => f.status === 'playing' && !E.isDone(f));
+  const ready = E.readyMatches(fx, teams, away), held = E.heldMatches(fx, teams, away);
+  const open = fx.filter(f => !E.isDone(f));
+  let html = `<input class="search" id="q" placeholder="Find your matches: type a player name" value="${esc(q)}" oninput="setQ(this.value)">`;
+  if (playing.length) html += `<div class="now"><div class="lab">ON COURT NOW</div>${playing.map(f => row(f, teams, fx)).join('')}</div>`;
+  else if (open.length) html += '<div class="note" style="margin-bottom:8px">No match is on court right now.</div>';
+  if (ready.length) {
+    html += `<div class="h">Ready next${playing.length ? '' : ' · first up'}</div>` + ready.slice(0, 6).map(f => row(f, teams, fx)).join('');
+  }
+  if (held.length) html += '<div class="h">Waiting for a player to return</div>' + held.map(f => row(f, teams, fx)).join('');
+  const shown = new Set(playing.concat(ready.slice(0, 6), held).map(f => f.n));
+  const later = open.filter(f => !shown.has(f.n));
+  if (later.length) html += '<div class="h">Later</div>' + later.map(f => row(f, teams, fx)).join('');
+  if (!open.length) html += '<div class="empty">All matches played. See the Final placings tab.</div>';
+  const done = fx.filter(E.isDone).sort((a, b) => (b.scoredAt || 0) - (a.scoredAt || 0));
+  if (done.length) html += '<div class="h">Played</div>' + done.map(f => row(f, teams, fx)).join('');
+  if (q && !fx.some(f => playersOf(f, teams, fx).includes(q))) html += '<div class="note">No match found for that name yet. Placement matches fill in once the group stage ends.</div>';
+  return html;
+}
+function tablesView(fx, teams) {
+  return Object.keys(E.groupSizes(teams)).sort().map(L => {
+    const rows = E.standings(teams, fx, L);
+    return `<div class="card"><h3>Group ${L}${E.groupComplete(fx, L) ? ' · complete' : ''}</h3><table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>GD</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td class="pos">${r.pos}</td><td>${esc(E.teamName(teams, r.id))}</td><td>${r.P}</td><td>${r.W}</td><td>${r.L}</td><td>${r.GD > 0 ? '+' : ''}${r.GD}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  }).join('') + '<div class="note">Group order: wins, then game difference, then games won, then the head to head.</div>';
+}
+function resultsView(fx, teams) {
+  const rank = E.finalRanking(teams, fx);
+  if (!rank.length) return '<div class="empty">Final placings appear as the placement matches finish.</div>';
+  return `<div class="card"><h3>Final placings</h3><table><tbody>${rank.map(r => `<tr><td class="pos">${E.ordinal(r.rank)}</td><td>${esc(E.teamName(teams, r.id))}</td></tr>`).join('')}</tbody></table></div>`;
+}
+start();
+</script>
+</body>
+</html>
