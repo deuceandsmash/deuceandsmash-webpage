@@ -1077,7 +1077,7 @@ const signInHTML = () => `
 
 document.addEventListener('click', async ev => {
   const a = ev.target.closest('[data-act]')?.dataset.act; if (!a) return;
-  if (a === 'signout') { if (S.viewAs) { if (window.top === window) location.href = '/admin/'; else toast('Read-only view: use /admin to pick another member'); return; } return signOut(auth); }
+  if (a === 'signout') { if (S.viewAs) { if (window.top === window) location.href = '/admin/'; else toast('Read-only view: use /admin to pick another member'); return; } if (_linkUnsub) { _linkUnsub(); _linkUnsub = null; } return signOut(auth); }
   if (a === 'google') {
     try { await signInWithPopup(auth, provider); S._method = 'signin_google'; }
     catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, provider);
@@ -1141,6 +1141,16 @@ async function startViewAs(user) {
   return mid;
 }
 
+// While a member waits for staff to link their login, open their profile the moment it's linked
+let _linkUnsub = null;
+function watchLink(user) {
+  if (_linkUnsub) return;
+  _linkUnsub = onValue(ref(db, `links/${user.uid}`), snap => {
+    if (!snap.val()) return;
+    const u = _linkUnsub; _linkUnsub = null; if (u) u();
+    if (auth.currentUser && auth.currentUser.uid === user.uid) boot(user);
+  }, () => { _linkUnsub = null; });
+}
 async function boot(user) {
   gate('<div class="spinner"></div>', VIEW_AS_ID ? 'Opening the member view…' : 'Opening your SmashDex…');
   let mid = null;
@@ -1149,6 +1159,7 @@ async function boot(user) {
   catch (e) { return gate(`<button class="btn full" data-act="signout">Sign out</button>`, 'Could not reach SmashDex: ' + (e.code || e.message), true); }
   if (!mid) {
     let req = null; try { req = (await get(ref(db, `linkRequests/${user.uid}`))).val(); } catch {}
+    if (req) watchLink(user);
     if (req) return gate(`<p style="color:var(--muted)">Thanks, ${esc(req.name)}. Club staff will connect <b>${esc(user.email || 'this login')}</b> to your player record. You'll get straight in once they do.</p>
       <p style="margin-top:16px"><a href="${waLink(`Hi Deuce & Smash, please link my SmashDex login (${user.email}) to my player record. Name: ${req.name}`)}" target="_blank" rel="noopener">Message the club on WhatsApp</a></p>
       <p style="margin-top:18px"><button class="linkish" data-act="signout">Use a different account</button></p>`);

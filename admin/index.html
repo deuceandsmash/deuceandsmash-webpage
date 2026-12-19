@@ -979,6 +979,7 @@ async function loadAll() {
     _profilesReady = true;
     publishProfiles();
     renderLinkRequests();
+    watchLinkRequests();
     renderMembers();
     renderRatings();
     watchSubs();
@@ -1085,6 +1086,20 @@ async function publishProfiles() {
   } catch (e) { console.warn('[SmashDex] publish failed', e); }
 }
 // ----- SmashDex sign-in requests (members asking to link their Google/email login to a Dex record)
+// Live: new requests appear without refreshing. A member already chosen in a dropdown is kept when the list redraws.
+let _lrLive = false;
+function watchLinkRequests() {
+  if (_lrLive) return; _lrLive = true;
+  onValue(ref(db, 'linkRequests'), snap => {
+    const next = snap.val() || {};
+    const fresh = Object.keys(next).filter(uid => !linkRequests[uid]);
+    const picked = {};
+    document.querySelectorAll('#sdx-requests select[id^="lr-"]').forEach(el => { if (el.value) picked[el.id] = el.value; });
+    linkRequests = next; renderLinkRequests();
+    for (const [id, v] of Object.entries(picked)) { const el = document.getElementById(id); if (el) el.value = v; }
+    if (fresh.length) showToast(fresh.length === 1 ? `New SmashDex sign-in request: ${next[fresh[0]].name || 'a member'}` : `${fresh.length} new SmashDex sign-in requests`, 'ok', 4000);
+  }, e => console.warn('linkRequests', e));
+}
 function renderLinkRequests() {
   const box = document.getElementById('sdx-requests'); if (!box) return;
   const reqs = Object.entries(linkRequests || {});
