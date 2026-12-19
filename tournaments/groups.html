@@ -363,7 +363,7 @@ window.createTournament = async () => {
     config: {
       format: 'groups', sport: 'padel', date: $('n-date').value, startTime: $('n-start').value || '18:00',
       courts: parseInt($('n-courts').value, 10) || 2, matchMinutes: parseInt($('n-mins').value, 10) || 15,
-      matchesPerTeam: parseInt($('n-per').value, 10) || 5, target: 4, tiebreakAt: 3, knockout: $('n-ko').value, finalTarget: 6, finalMinutes: 25
+      matchesPerTeam: parseInt($('n-per').value, 10) || 5, target: 4, tiebreakAt: 3, knockout: $('n-ko').value, courtPerGroup: $('n-ko').value === 'semis', finalTarget: 6, finalMinutes: 25
     },
     teams
   };
@@ -489,7 +489,7 @@ window.generateSchedule = async () => {
   if (hasScores() && !confirm('This clears all scores and builds the schedule again. Continue?')) return;
   const s = readSettings(), teams = draftToTeams();
   let fixtures;
-  try { fixtures = E.buildFixtures(teams, Object.assign({}, s, { knockout: (cur.config || {}).knockout, finalTarget: (cur.config || {}).finalTarget, finalMinutes: (cur.config || {}).finalMinutes })); } catch (e) { msg.innerHTML = `<span class="bad">${esc(e.message)}</span>`; return; }
+  try { fixtures = E.buildFixtures(teams, Object.assign({}, s, { courtPerGroup: (cur.config || {}).courtPerGroup, knockout: (cur.config || {}).knockout, finalTarget: (cur.config || {}).finalTarget, finalMinutes: (cur.config || {}).finalMinutes })); } catch (e) { msg.innerHTML = `<span class="bad">${esc(e.message)}</span>`; return; }
   const arr = fixtures.map(f => { const o = {}; Object.keys(f).forEach(k => { if (f[k] !== undefined) o[k] = f[k]; }); return o; });
   await update(ref(db, `tournaments/${curId}`), { teams, fixtures: arr, config: Object.assign({}, cur.config, s, { format: 'groups', target: 4, tiebreakAt: 3 }) });
   const last = fixtures[fixtures.length - 1];

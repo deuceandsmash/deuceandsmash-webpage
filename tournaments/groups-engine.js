@@ -129,6 +129,43 @@
   }
 
   /**
+   * Order one group's matches into consecutive slots (one match a slot on the group's own court).
+   * No team plays two slots in a row, and each team's matches are spread as evenly as possible.
+   */
+  function orderOneGroup(matches, seed) {
+    var M = matches.length, rnd = mulberry32(seed || 11);
+    var order = matches.map(function (_, i) { return i; });
+    function cost(ord) {
+      var plays = {}, c = 0;
+      ord.forEach(function (mi, slot) {
+        [matches[mi].t1, matches[mi].t2].forEach(function (t) { (plays[t] = plays[t] || []).push(slot); });
+      });
+      Object.keys(plays).forEach(function (t) {
+        var sl = plays[t], gaps = [sl[0] + 1];
+        for (var k = 1; k < sl.length; k++) gaps.push(sl[k] - sl[k - 1]);
+        gaps.push(M - sl[sl.length - 1]);
+        var mean = M / gaps.length;
+        for (var g = 0; g < gaps.length; g++) {
+          if (g > 0 && g < gaps.length - 1 && gaps[g] === 1) c += 1000;     // back to back
+          c += (gaps[g] - mean) * (gaps[g] - mean);
+        }
+      });
+      return c;
+    }
+    var cur = cost(order), best = order.slice(), bestC = cur, T = 5;
+    for (var it = 0; it < 120000; it++) {
+      var i = Math.floor(rnd() * M), j = Math.floor(rnd() * M);
+      if (i === j) continue;
+      var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+      var c2 = cost(order);
+      if (c2 <= cur || rnd() < Math.exp((cur - c2) / T)) { cur = c2; if (c2 < bestC) { bestC = c2; best = order.slice(); } }
+      else { tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
+      T = Math.max(0.02, T * 0.99993);
+    }
+    return best.map(function (mi) { return matches[mi]; });
+  }
+
+  /**
    * Build the full fixture list from the team slots.
    * Supports two groups (A and B) whose sizes differ by at most one.
    */
@@ -147,7 +184,8 @@
         groupMatches.push({ kind: 'group', group: L, stage: 'Group ' + L, t1: L + (p[0] + 1), t2: L + (p[1] + 1) });
       });
     });
-    var ordered = orderIntoSlots(groupMatches, o.courts, o.seed || 7);
+    var perGroupCourt = o.courts === 2 && o.courtPerGroup !== false && o.courtPerGroup !== undefined ? !!o.courtPerGroup : false;
+    var ordered = perGroupCourt ? [] : orderIntoSlots(groupMatches, o.courts, o.seed || 7);
 
     var fixtures = [];
     var n = 0;
@@ -158,10 +196,22 @@
       fixtures.push(f);
     }
     var slot = 0;
-    for (var i = 0; i < ordered.length; i++) {
-      push(ordered[i], Math.floor(i / o.courts), i % o.courts);
+    if (perGroupCourt) {
+      // Group A always on Court 1 and Group B on Court 2, both running in parallel from the first slot.
+      var seqA = orderOneGroup(groupMatches.filter(function (m) { return m.group === letters[0]; }), o.seed || 11);
+      var seqB = orderOneGroup(groupMatches.filter(function (m) { return m.group === letters[1]; }), (o.seed || 11) + 1);
+      var rounds = Math.max(seqA.length, seqB.length);
+      for (var r = 0; r < rounds; r++) {
+        if (seqA[r]) push(seqA[r], r, 0);
+        if (seqB[r]) push(seqB[r], r, 1);
+      }
+      slot = rounds;
+    } else {
+      for (var i = 0; i < ordered.length; i++) {
+        push(ordered[i], Math.floor(i / o.courts), i % o.courts);
+      }
+      slot = Math.ceil(ordered.length / o.courts);
     }
-    slot = Math.ceil(ordered.length / o.courts);
 
     // Placement matches: A_k v B_k for each position, played lowest position first so the final is last.
     if (o.knockout === 'semis') {
