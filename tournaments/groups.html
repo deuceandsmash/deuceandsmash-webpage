@@ -63,21 +63,30 @@
   /* fixtures */
   .slot-head{font-size:.8rem;font-weight:800;color:var(--accent);margin:18px 2px 8px;display:flex;gap:10px;align-items:center}
   .slot-head .tag{font-size:.65rem;background:rgba(255,107,53,.15);color:#FF6B35;border-radius:20px;padding:2px 9px}
-  .fx{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .fx{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
   .fx.done{border-color:rgba(77,255,145,.3)}
   .fx .meta{font-size:.72rem;color:var(--muted);line-height:1.4}
   .fx .meta b{color:var(--text);display:block;font-size:.8rem}
-  .fx .vs{display:flex;flex-direction:column;gap:5px;font-size:.88rem;min-width:0}
+  .fx .vs{display:flex;flex-direction:column;gap:8px;font-size:.88rem;min-width:0}
   .fx .tm{display:flex;justify-content:space-between;gap:8px;align-items:center}
   .fx .tm span.n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fx .tm small{color:var(--muted);font-size:.68rem;margin-left:6px}
   .fx .tbd{color:var(--muted);font-style:italic}
   .fx .sc{display:flex;flex-direction:column;gap:5px;align-items:center}
   .fx .sc .row{display:flex;gap:6px;align-items:center}
-  .score-box{width:46px;padding:7px 2px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:1rem;text-align:center;font-weight:700;outline:none;font-family:var(--font)}
-  .score-box:focus{border-color:var(--accent)}
+  .score-box{width:72px;height:54px;padding:0;background:#0a0a0a;border:2px solid var(--accent);border-radius:10px;color:#fff;font-size:1.9rem;text-align:center;font-weight:800;outline:none;font-family:var(--font);-moz-appearance:textfield}
+  .score-box::-webkit-outer-spin-button,.score-box::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .score-box:focus{box-shadow:0 0 0 4px rgba(232,255,59,.25)}
+  .score-box:disabled{border-color:var(--border);opacity:.35}
+  .fx.done .score-box{border-color:var(--success)}
+  .fx .savebtn{min-width:108px;padding:12px 16px;font-size:1rem}
+  .fx .scol{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  .fx .tm{min-height:54px}
+  .fx .tm span.n{font-size:1rem}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}.stat b{display:block;font-size:1.4rem}.stat span{font-size:.7rem;color:var(--muted)}
+  
   .win{color:var(--accent);font-weight:700}
-  @media(max-width:560px){.fx{grid-template-columns:1fr;gap:6px}.fx .sc{flex-direction:row;justify-content:space-between}}
+  @media(max-width:560px){.fx{grid-template-columns:1fr;gap:8px}.fx .scol{flex-direction:row}.fx .savebtn{flex:1}}
   /* standings */
   table.lb{width:100%;border-collapse:collapse;font-size:.85rem}
   table.lb th{font-size:.68rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:1px solid var(--border)}
@@ -114,6 +123,7 @@
   <button class="tab active" data-tab="teams" onclick="showTab('teams')">Teams</button>
   <button class="tab" data-tab="fixtures" onclick="showTab('fixtures')">Fixtures &amp; scores</button>
   <button class="tab" data-tab="standings" onclick="showTab('standings')">Standings</button>
+  <button class="tab" data-tab="progress" onclick="showTab('progress')">Progress</button>
 </div>
 
 <div class="main hidden" id="main">
@@ -212,6 +222,9 @@
     <div id="fx-list"></div>
   </div>
 
+  <!-- Progress -->
+  <div id="v-progress" class="hidden"><div id="pg-box"></div></div>
+
   <!-- Standings -->
   <div id="v-standings" class="hidden">
     <div class="tg" id="st-groups"></div>
@@ -222,6 +235,7 @@
 <div id="toast"></div>
 
 <script src="groups-engine.js"></script>
+<script src="groups-charts.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, get, set, update, push, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
@@ -350,7 +364,7 @@ const PRESET_24 = {
   B: [['Yash Shewani', 'Vivek Ahya'], ['Nabil Deo', 'Kshitij Pandit'], ['Saurav Bhattacharya', 'Reema Dave'], ['Aarav Malpani', 'Ameya Swar'], ['Nishad Kulkarni', 'Sahil Kaushik'], ['Aaryan Sen', 'Harsh Tyagi']]
 };
 const PRESET_22 = { A: PRESET_24.A, B: [PRESET_24.B[0], PRESET_24.B[1], PRESET_24.B[2], PRESET_24.B[4], PRESET_24.B[5]] };
-window.showNew = () => { ['v-teams', 'v-fixtures', 'v-standings'].forEach(v => $(v).classList.add('hidden')); $('tabs').classList.add('hidden'); $('v-new').classList.remove('hidden'); $('n-cancel').classList.toggle('hidden', !curId); };
+window.showNew = () => { ['v-teams', 'v-fixtures', 'v-standings', 'v-progress'].forEach(v => $(v).classList.add('hidden')); $('tabs').classList.add('hidden'); $('v-new').classList.remove('hidden'); $('n-cancel').classList.toggle('hidden', !curId); };
 window.hideNew = () => { $('v-new').classList.add('hidden'); if (curId) { $('tabs').classList.remove('hidden'); showTab(tab); } };
 window.createTournament = async () => {
   const name = $('n-name').value.trim(); if (!name) { $('n-msg').innerHTML = '<span class="bad">Enter a name</span>'; return; }
@@ -379,10 +393,10 @@ window.createTournament = async () => {
 window.showTab = t => {
   tab = t;
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
-  ['teams', 'fixtures', 'standings'].forEach(v => $('v-' + v).classList.toggle('hidden', v !== t));
+  ['teams', 'fixtures', 'standings', 'progress'].forEach(v => $('v-' + v).classList.toggle('hidden', v !== t));
   if (cur) renderAll();
 };
-function renderAll() { if (!cur) return; $('v-new').classList.contains('hidden') && $('tabs').classList.remove('hidden'); renderTeams(); renderFixtures(); renderStandings(); }
+function renderAll() { if (!cur) return; $('v-new').classList.contains('hidden') && $('tabs').classList.remove('hidden'); renderTeams(); renderFixtures(); renderStandings(); renderProgress(); }
 
 // ===== Teams =====
 function pairSdx(t) {
@@ -489,9 +503,9 @@ window.generateSchedule = async () => {
   if (hasScores() && !confirm('This clears all scores and builds the schedule again. Continue?')) return;
   const s = readSettings(), teams = draftToTeams();
   let fixtures;
-  try { fixtures = E.buildFixtures(teams, Object.assign({}, s, { courtPerGroup: (cur.config || {}).courtPerGroup, knockout: (cur.config || {}).knockout, finalTarget: (cur.config || {}).finalTarget, finalMinutes: (cur.config || {}).finalMinutes })); } catch (e) { msg.innerHTML = `<span class="bad">${esc(e.message)}</span>`; return; }
+  try { fixtures = E.buildFixtures(teams, Object.assign({}, s, { courtPerGroup: (cur.config || {}).courtPerGroup, knockout: (cur.config || {}).knockout || 'semis', finalTarget: (cur.config || {}).finalTarget || 6, finalMinutes: (cur.config || {}).finalMinutes || 25 })); } catch (e) { msg.innerHTML = `<span class="bad">${esc(e.message)}</span>`; return; }
   const arr = fixtures.map(f => { const o = {}; Object.keys(f).forEach(k => { if (f[k] !== undefined) o[k] = f[k]; }); return o; });
-  await update(ref(db, `tournaments/${curId}`), { teams, fixtures: arr, config: Object.assign({}, cur.config, s, { format: 'groups', target: 4, tiebreakAt: 3 }) });
+  await update(ref(db, `tournaments/${curId}`), { teams, fixtures: arr, config: Object.assign({}, cur.config, s, { format: 'groups', target: 4, tiebreakAt: 3, knockout: (cur.config || {}).knockout || 'semis', finalTarget: (cur.config || {}).finalTarget || 6, finalMinutes: (cur.config || {}).finalMinutes || 25 }) });
   const last = fixtures[fixtures.length - 1];
   msg.innerHTML = `<span class="ok">Schedule built: ${fixtures.length} matches, the last one starts at ${last.time}.</span>`;
   toast('Schedule built'); showTab('fixtures');
@@ -502,9 +516,29 @@ window.setFxFilter = f => { fxFilter = f; renderFixtures(); };
 function fixturesArr() { return (cur && cur.fixtures ? Object.values(cur.fixtures) : []).filter(Boolean).sort((a, b) => a.n - b.n); }
 function nextSlot(fx) { const open = fx.filter(f => !E.isDone(f)); return open.length ? Math.min.apply(null, open.map(f => f.slot)) : -1; }
 
+let awayMins = 30;
+window.setAwayMins = v => { awayMins = +v; };
 window.toggleAway = async id => {
-  const on = !(cur.away && cur.away[id]);
-  await update(ref(db, `tournaments/${curId}/away`), { [id]: on ? true : null });
+  const isAway = !!E.activeAway(cur.away)[id];
+  const val = isAway ? null : (awayMins > 0 ? Date.now() + awayMins * 60000 : true);
+  await update(ref(db, `tournaments/${curId}/away`), { [id]: val });
+  toast(isAway ? `${id} is back` : (awayMins > 0 ? `${id} away for ${awayMins} min` : `${id} away until marked back`));
+};
+window.fillCourts = async () => {
+  const fx = fixturesArr(), teams = cur.teams || {}, away = E.activeAway(cur.away), courts = (cur.config && cur.config.courts) || 2;
+  const names = Array.from({ length: courts }, (_, i) => 'Court ' + (i + 1));
+  const taken = new Set(fx.filter(f => f.status === 'playing' && !E.isDone(f)).map(f => f.court));
+  const busy = new Set(); fx.filter(f => f.status === 'playing' && !E.isDone(f)).forEach(f => E.sides(f, teams, fx).forEach(t => t && busy.add(t)));
+  let started = 0;
+  for (const f of E.readyMatches(fx, teams, away)) {
+    const sd = E.sides(f, teams, fx); if (sd.some(t => busy.has(t))) continue;
+    const home = f.group === 'A' ? 'Court 1' : f.group === 'B' ? 'Court 2' : null;
+    const court = (home && !taken.has(home)) ? home : names.find(c => !taken.has(c));
+    if (!court) break;
+    taken.add(court); sd.forEach(t => busy.add(t)); started++;
+    await update(ref(db, `tournaments/${curId}/fixtures/${f.n - 1}`), { status: 'playing', court, startedAt: Date.now() });
+  }
+  toast(started ? `Started ${started} match${started > 1 ? 'es' : ''}` : 'No free court or no match ready');
 };
 window.startMatch = async (n, court) => {
   const fx = fixturesArr(), f = fx.find(x => x.n === n);
@@ -516,22 +550,26 @@ window.stopMatch = async n => { await update(ref(db, `tournaments/${curId}/fixtu
 function renderDesk(fx, teams) {
   const el = $('desk'); if (!el) return;
   if (!fx.length) { el.innerHTML = ''; return; }
-  const away = cur.away || {}, courts = (cur.config && cur.config.courts) || 2;
+  const rawAway = cur.away || {}, away = E.activeAway(rawAway), courts = (cur.config && cur.config.courts) || 2;
   const names = Array.from({ length: courts }, (_, i) => 'Court ' + (i + 1));
   const playing = fx.filter(f => f.status === 'playing' && !E.isDone(f));
   const ready = E.readyMatches(fx, teams, away), held = E.heldMatches(fx, teams, away);
   const tn = id => esc(E.teamName(teams, id));
   const mt = f => { const s = E.sides(f, teams, fx); return `${tn(s[0])} v ${tn(s[1])}`; };
   const freeCourts = names.filter(c => !playing.some(f => f.court === c));
-  const chips = Object.keys(teams).sort().map(id => `<span class="awaychip ${away[id] ? 'away' : ''}" onclick="toggleAway('${id}')" title="${esc(E.teamName(teams, id))}">${id}${away[id] ? ' away' : ''}</span>`).join('');
+  const left = id => { const v = rawAway[id]; return typeof v === 'number' ? Math.max(1, Math.ceil((v - Date.now()) / 60000)) + 'm' : ''; };
+  const chips = Object.keys(teams).sort().map(id => `<span class="awaychip ${away[id] ? 'away' : ''}" onclick="toggleAway('${id}')" title="${esc(E.teamName(teams, id))}">${id}${away[id] ? ' away ' + left(id) : ''}</span>`).join('');
   el.innerHTML = `<div class="card"><h3>Court desk <span class="muted">· start any ready match, in any order</span></h3>
     ${names.map(c => { const f = playing.find(x => x.court === c); return `<div class="court ${f ? 'on' : ''}"><b>${c}</b> ${f ? `<span class="tag" style="background:rgba(255,107,53,.15);color:#FF6B35;border-radius:20px;padding:2px 9px;font-size:.65rem">ON COURT</span><div style="margin:6px 0">#${f.n} ${mt(f)} <span class="muted">${esc(f.stage)}</span></div><button class="btn btn-secondary btn-sm" onclick="stopMatch(${f.n})">Put back in queue</button> <span class="muted">Enter the score below when it ends.</span>` : '<span class="muted">· free</span>'}</div>`; }).join('')}
     <div class="form-label" style="margin-top:10px">Ready to start (${ready.length})</div>
     ${ready.slice(0, 8).map(f => `<div class="readyrow"><span>#${f.n} ${mt(f)} <span class="muted">${esc(f.stage)} · planned ${esc(f.time)}</span></span><span>${freeCourts.length ? freeCourts.map(c => `<button class="btn btn-primary btn-sm" onclick="startMatch(${f.n},'${c}')">${c.replace('Court ', 'Court ')}</button>`).join(' ') : '<span class="muted">no free court</span>'}</span></div>`).join('') || '<p class="muted">Nothing ready right now.</p>'}
     ${held.length ? `<div class="form-label" style="margin-top:10px">Held up by an away team (${held.length})</div>${held.slice(0, 6).map(f => `<div class="readyrow"><span>#${f.n} ${mt(f)}</span><span class="muted">${esc(f.stage)}</span></div>`).join('')}` : ''}
-    <div class="form-label" style="margin-top:12px">Tap a team to mark it away or back</div>${chips}
+    <div class="form-label" style="margin-top:12px">Team not ready? Choose how long, then tap the team. It returns by itself, or tap it again for back now.</div>
+    <div style="margin-bottom:8px"><select class="form-input" style="width:auto;display:inline-block" onchange="setAwayMins(this.value)">${[15, 30, 45, 60, 0].map(m => `<option value="${m}" ${m === awayMins ? 'selected' : ''}>${m ? 'Away ' + m + ' min' : 'Away until I clear it'}</option>`).join('')}</select>
+    <button class="btn btn-primary btn-sm" onclick="fillCourts()">Fill free courts with the next ready matches</button></div>${chips}
   </div>`;
 }
+setInterval(() => { if (cur && tab === 'fixtures') renderFixtures(); }, 20000);
 function renderFixtures() {
   const el = $('fx-list'); if (!el) return;
   if (!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('score-box'))) renderDesk(fixturesArr(), cur.teams || {});
@@ -556,22 +594,16 @@ function side(f, i, teams, fx) {
 function fxCard(f, teams, fx) {
   const done = E.isDone(f), ids = E.sides(f, teams, fx), ready = !!(ids[0] && ids[1]);
   const w1 = done && f.g1 > f.g2, w2 = done && f.g2 > f.g1;
+  const box = (i, v) => `<input class="score-box" id="g${i}-${f.n}" type="number" inputmode="numeric" min="0" max="9" placeholder="0" value="${v != null ? v : ''}" ${ready ? '' : 'disabled'} onkeydown="if(event.key==='Enter')saveScore(${f.n})">`;
   return `<div class="fx ${done ? 'done' : ''}">
     <div class="meta"><b>#${f.n} ${esc(f.court)}</b>${esc(f.stage)}${f.target && f.target !== 4 ? ' · first to ' + f.target : ''}${f.status === 'playing' && !done ? '<br><span class="tag" style="background:rgba(255,107,53,.15);color:#FF6B35;border-radius:20px;padding:2px 9px;font-size:.65rem">ON COURT</span>' : ''}</div>
     <div class="vs">
-      <div class="tm"><span class="${w1 ? 'win' : ''}" style="min-width:0">${side(f, 0, teams, fx)}</span></div>
-      <div class="tm"><span class="${w2 ? 'win' : ''}" style="min-width:0">${side(f, 1, teams, fx)}</span></div>
+      <div class="tm"><span class="${w1 ? 'win' : ''}" style="min-width:0">${side(f, 0, teams, fx)}</span>${box(1, f.g1)}</div>
+      <div class="tm"><span class="${w2 ? 'win' : ''}" style="min-width:0">${side(f, 1, teams, fx)}</span>${box(2, f.g2)}</div>
     </div>
-    <div class="sc">
-      <div class="row">
-        <input class="score-box" id="g1-${f.n}" type="number" inputmode="numeric" min="0" max="9" value="${f.g1 != null ? f.g1 : ''}" ${ready ? '' : 'disabled'}>
-        <span class="muted">–</span>
-        <input class="score-box" id="g2-${f.n}" type="number" inputmode="numeric" min="0" max="9" value="${f.g2 != null ? f.g2 : ''}" ${ready ? '' : 'disabled'}>
-      </div>
-      <div class="row">
-        <button class="btn btn-primary btn-sm" onclick="saveScore(${f.n})" ${ready ? '' : 'disabled'}>${done ? 'Update' : 'Save'}</button>
-        ${f.g1 != null ? `<button class="btn btn-secondary btn-sm" onclick="clearScore(${f.n})">Clear</button>` : ''}
-      </div>
+    <div class="scol">
+      <button class="btn btn-primary savebtn" onclick="saveScore(${f.n})" ${ready ? '' : 'disabled'}>${done ? 'Update score' : 'Save score'}</button>
+      ${f.g1 != null ? `<button class="btn btn-secondary btn-sm" onclick="clearScore(${f.n})">Clear</button>` : ''}
     </div>
   </div>`;
 }
@@ -588,6 +620,14 @@ window.clearScore = async n => {
   if (!confirm('Clear the score for match #' + n + '? Placement matches that depend on it will reopen.')) return;
   await update(ref(db, `tournaments/${curId}/fixtures/${n - 1}`), { g1: null, g2: null, scoredAt: null });
 };
+
+// ===== Progress =====
+function renderProgress() {
+  const box = $('pg-box'); if (!box) return;
+  const fx = fixturesArr();
+  if (!fx.length) { box.innerHTML = '<div class="card muted">Charts appear once the schedule is generated.</div>'; return; }
+  box.innerHTML = window.GroupsCharts.progressHTML(cur.teams || {}, fx);
+}
 
 // ===== Standings =====
 function renderStandings() {

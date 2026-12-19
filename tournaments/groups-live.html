@@ -47,6 +47,9 @@
   tr:last-child td{border-bottom:none}
   .pos{color:var(--accent);font-weight:800}
   tr.hit td{background:rgba(59,255,232,.08)}
+  .tg{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:620px){.tg{grid-template-columns:1fr}}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}.stat b{display:block;font-size:1.3rem}.stat span{font-size:.7rem;color:var(--muted)}
+  .card>svg,.card>div,.card>p{margin:12px 14px}
   .empty{text-align:center;color:var(--muted);padding:40px 10px}
   .note{font-size:.75rem;color:var(--muted);margin-top:4px}
   @media(max-width:520px){.fx{grid-template-columns:64px 1fr auto}}
@@ -57,11 +60,13 @@
 <div class="tabs" id="tabs" style="display:none">
   <button class="tab active" data-t="fixtures" onclick="showTab('fixtures')">Fixtures</button>
   <button class="tab" data-t="tables" onclick="showTab('tables')">Group tables</button>
+  <button class="tab" data-t="progress" onclick="showTab('progress')">Progress</button>
   <button class="tab" data-t="results" onclick="showTab('results')">Final placings</button>
 </div>
 <div class="main" id="main"><div class="empty">Loading…</div></div>
 
 <script src="groups-engine.js"></script>
+<script src="groups-charts.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
@@ -104,6 +109,7 @@ function render(keepFocus) {
   if (!fx.length) { main.innerHTML = '<div class="empty">The schedule will appear here shortly.</div>'; return; }
   if (tab === 'fixtures') main.innerHTML = fixturesView(fx, teams);
   else if (tab === 'tables') main.innerHTML = tablesView(fx, teams);
+  else if (tab === 'progress') main.innerHTML = window.GroupsCharts.progressHTML(teams, fx);
   else main.innerHTML = resultsView(fx, teams);
   if (keepFocus && tab === 'fixtures') { const i = $('q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
 }
@@ -119,12 +125,12 @@ function row(f, teams, fx) {
   const w1 = done && f.g1 > f.g2, w2 = done && f.g2 > f.g1;
   return `<div class="fx ${done ? 'done' : ''} ${hit ? 'hit' : ''}">
     <div class="when"><b>${f.status === 'playing' && !done ? esc(f.court) : esc(f.time)}</b>${f.status === 'playing' && !done ? 'on court' : (done ? '' : 'planned')}</div>
-    <div class="teams"><div class="${w1 ? 'win' : ''}">${nm(0)}</div><div class="${w2 ? 'win' : ''}">${nm(1)}</div><div class="stage">${esc(f.stage)}${f.target && f.target !== 4 ? ' · first to ' + f.target : ''}${ids[0] && (data.away || {})[ids[0]] || ids[1] && (data.away || {})[ids[1]] ? ' · a team is away' : ''}</div></div>
+    <div class="teams"><div class="${w1 ? 'win' : ''}">${nm(0)}</div><div class="${w2 ? 'win' : ''}">${nm(1)}</div><div class="stage">${esc(f.stage)}${f.target && f.target !== 4 ? ' · first to ' + f.target : ''}${ids[0] && E.activeAway(data.away)[ids[0]] || ids[1] && E.activeAway(data.away)[ids[1]] ? ' · a team is away' : ''}</div></div>
     <div class="score">${done ? `<span class="${w1 ? 'w' : ''}">${f.g1}</span><span class="${w2 ? 'w' : ''}">${f.g2}</span>` : ''}</div>
   </div>`;
 }
 function fixturesView(fx, teams) {
-  const away = data.away || {};
+  const away = E.activeAway(data.away);
   const playing = fx.filter(f => f.status === 'playing' && !E.isDone(f));
   const ready = E.readyMatches(fx, teams, away), held = E.heldMatches(fx, teams, away);
   const open = fx.filter(f => !E.isDone(f));
@@ -157,6 +163,7 @@ function resultsView(fx, teams) {
   if (!rank.length) return '<div class="empty">Final placings appear as the placement matches finish.</div>';
   return `<div class="card"><h3>Final placings</h3><table><tbody>${rank.map(r => `<tr><td class="pos">${E.ordinal(r.rank)}</td><td>${esc(E.teamName(teams, r.id))}</td></tr>`).join('')}</tbody></table></div>`;
 }
+setInterval(() => { if (data && !(document.activeElement && document.activeElement.id === 'q')) render(); }, 20000);
 start();
 </script>
 </body>

@@ -409,6 +409,14 @@
     return { A: A, B: B, tbc: tbc, pairs: pairs.length, odd: odd };
   }
 
+  /** Away entries that are still in force: true (until cleared) or a timestamp in the future. */
+  function activeAway(away, now) {
+    now = now || Date.now();
+    var out = {};
+    Object.keys(away || {}).forEach(function (id) { var v = away[id]; if (v === true || (typeof v === 'number' && v > now)) out[id] = true; });
+    return out;
+  }
+
   /** Teams not yet played and not on court whose two sides are known and present. */
   function readyMatches(fixtures, teams, away) {
     away = away || {};
@@ -434,7 +442,7 @@
     DEFAULTS: DEFAULTS, ordinal: ordinal, fmtTime: fmtTime, groupSizes: groupSizes, circleRounds: circleRounds,
     groupPairs: groupPairs, buildFixtures: buildFixtures, validScore: validScore, isDone: isDone,
     standings: standings, groupComplete: groupComplete, resolveRef: resolveRef, sides: sides, refText: refText,
-    teamName: teamName, winnerOf: winnerOf, finalRanking: finalRanking, autoPair: autoPair, readyMatches: readyMatches, heldMatches: heldMatches
+    teamName: teamName, winnerOf: winnerOf, finalRanking: finalRanking, autoPair: autoPair, readyMatches: readyMatches, activeAway: activeAway, heldMatches: heldMatches
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GroupsEngine = api;
 })(typeof window !== 'undefined' ? window : this);
