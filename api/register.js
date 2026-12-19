@@ -8,7 +8,7 @@ const { getDatabase } = require('firebase-admin/database');
 const DB_URL = 'https://deuceandsmash-club-default-rtdb.asia-southeast1.firebasedatabase.app';
 const NODE = 'santaSmashCup'; // node name kept from the first version
 const CAP = 24;
-const CLOSES_AT = Date.parse('2026-12-19T10:00:00+05:30');
+const CLOSES_AT = Date.parse('2026-12-19T18:00:00+05:30'); // 6 PM IST
 const BANDS = ['Fresh Grip', 'Rally Ready', 'Net Worker', 'Court Craft', 'Smash Stack', 'Deuce Dealer', 'Por Tres Royalty', 'D&S member', 'Unrated'];
 
 function getDb() {
@@ -71,7 +71,10 @@ module.exports = async (req, res) => {
         email: clean(b.email, 120) || null,
         memberKey: member ? member.key : null,
         memberName: member ? member.name : null,
-        estimatedBand: BANDS.includes(b.estimatedBand) ? b.estimatedBand : 'Unrated',
+        estimatedBand: clean(b.estimatedBand, 30) || 'Unrated',
+        estimatedSdx: (Number.isFinite(+b.estimatedSdx) && b.estimatedSdx !== null && +b.estimatedSdx >= 0 && +b.estimatedSdx <= 7) ? Math.round(+b.estimatedSdx * 100) / 100 : null,
+        sdxSource: member ? 'member' : (Number.isFinite(+b.estimatedSdx) && b.estimatedSdx !== null ? 'estimate' : 'unrated'),
+        ratingScale: 'SDX',
         estimatedDex: clean(b.estimatedDex, 12) || null,
         assessmentAnswers: answers && answers.length ? answers : null,
         utr,

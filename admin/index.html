@@ -531,7 +531,7 @@
           <th>#</th>
           <th>Name</th>
           <th>Mobile</th>
-          <th>Skill band</th>
+          <th>SDX</th>
           <th>UTR / Screenshot</th>
           <th>Status</th>
           <th>Actions</th>
@@ -598,7 +598,7 @@
         <td style="color:var(--muted)">${i+1}</td>
         <td><strong>${r.name || '—'}</strong>${memberTag}<br><span style="font-size:.72rem;color:var(--muted)">${r.email || ''}</span></td>
         <td>${r.phone || '—'}</td>
-        <td><span class="ssc-band">${r.estimatedBand || '—'}</span></td>
+        <td><span class="ssc-band">${r.estimatedSdx != null ? Number(r.estimatedSdx).toFixed(2) : (r.estimatedBand || '—')}</span>${r.sdxSource ? `<br><span style="font-size:.68rem;color:var(--muted)">${r.sdxSource}</span>` : ''}</td>
         <td style="font-family:monospace;font-size:.8rem">${r.utr || '—'}<br>${screenshotLink}</td>
         <td><span class="ssc-status ${statusClass}">${statusLabel}</span></td>
         <td>
@@ -645,9 +645,9 @@
   window.sscExportCSV = function() {
     const entries = Object.values(_sscData);
     if (!entries.length) { alert('No registrants yet.'); return; }
-    const headers = ['Name','Phone','Email','Band','UTR','Status','Registered'];
+    const headers = ['Name','Phone','Email','SDX','SDX source','UTR','Status','Registered'];
     const rows = entries.map(r => [
-      r.name, r.phone, r.email, r.estimatedBand, r.utr, r.paymentStatus,
+      r.name, r.phone, r.email, r.estimatedSdx != null ? r.estimatedSdx : (r.estimatedBand || ''), r.sdxSource, r.utr, r.paymentStatus,
       r.registeredAt ? new Date(r.registeredAt).toLocaleString() : ''
     ].map(v => `"${(v||'').toString().replace(/"/g,'""')}"`));
     const csv = [headers, ...rows].map(r => r.join(',')).join('\n');

@@ -17,25 +17,23 @@
   // shows a "payment details on WhatsApp" notice instead of a QR.
   const UPI_QR_SRC = '../assets/holiday-upi-qr.png';
 
-  const SKILL_BANDS = [
-    { label: 'Fresh Grip', dex: '50–99', color: '#cbd5e1' },
-    { label: 'Rally Ready', dex: '100–149', color: '#6ee7b7' },
-    { label: 'Net Worker', dex: '150–199', color: '#67e8f9' },
-    { label: 'Court Craft', dex: '200–249', color: '#a3e635' },
-    { label: 'Smash Stack', dex: '250–299', color: '#7dd3fc' },
-    { label: 'Deuce Dealer', dex: '300–349', color: '#c4b5fd' },
-    { label: 'Por Tres Royalty', dex: '350+', color: '#fcd34d' },
+  // Club SDX scale (same levels as SmashDex). Questionnaire score 0 to 8 -> starting SDX = 0.5 + 0.5 x score.
+  const SDX_LEVELS = [
+    { lo: 0, label: 'Beginner', color: '#cbd5e1' },
+    { lo: 1, label: 'Beginner+', color: '#6ee7b7' },
+    { lo: 2, label: 'Lower Intermediate', color: '#67e8f9' },
+    { lo: 3, label: 'Intermediate', color: '#a3e635' },
+    { lo: 4, label: 'Intermediate High', color: '#7dd3fc' },
+    { lo: 5, label: 'Advanced', color: '#c4b5fd' },
+    { lo: 6, label: 'Elite', color: '#fcd34d' },
   ];
 
   function computeBand(answers) {
     const score = answers.reduce((s, v) => s + v, 0); // 0–8
-    if (score <= 1) return 0;
-    if (score <= 2) return 1;
-    if (score <= 3) return 2;
-    if (score <= 4) return 3;
-    if (score <= 5) return 4;
-    if (score <= 6) return 5;
-    return 6;
+    const sdx = Math.round((0.5 + 0.5 * score) * 100) / 100;
+    let lvl = SDX_LEVELS[0];
+    for (const l of SDX_LEVELS) if (sdx >= l.lo) lvl = l;
+    return { label: lvl.label, color: lvl.color, sdx, dex: sdx.toFixed(2) };
   }
 
   const QUESTIONS = [
@@ -165,16 +163,16 @@
     },
 
     showBandResult() {
-      estimatedBand = SKILL_BANDS[computeBand(assessmentAnswers)];
+      estimatedBand = computeBand(assessmentAnswers);
       hide('q-questions-wrap');
       const result = $('q-result');
       result.classList.remove('hidden');
       result.innerHTML = `
         <div class="band-reveal">
-          <p class="band-label">Your estimated Dex band</p>
+          <p class="band-label">Your estimated SDX rating</p>
           <div class="band-chip" style="border-color:${estimatedBand.color};color:${estimatedBand.color}">
             <span class="band-name">${estimatedBand.label}</span>
-            <span class="band-dex">Dex ${estimatedBand.dex}</span>
+            <span class="band-dex">SDX ${estimatedBand.dex}</span>
           </div>
           <p class="band-note">This is an estimate. Your actual rating is worked out after your first matches.</p>
         </div>`;
@@ -262,7 +260,8 @@
           action: 'register',
           name: d.name, phone: d.phone, email: d.email,
           estimatedBand: estimatedBand?.label || 'Unrated',
-          estimatedDex: estimatedBand?.dex || '',
+          estimatedDex: '',
+          estimatedSdx: estimatedBand ? estimatedBand.sdx : null,
           assessmentAnswers: assessmentAnswers.length ? assessmentAnswers : null,
           utr, screenshot,
         });
@@ -625,7 +624,7 @@ footer .addr { margin-top: 4px; font-size: 13px; }
   <section class="register" id="register" aria-label="Registration">
     <div class="reg-head">
       <h2 class="reg-title">Register</h2>
-      <span class="spots" id="reg-count">Registration closes 10AM, 19 Dec</span>
+      <span class="spots" id="reg-count">Registration closes 6PM today or at 24 entries</span>
     </div>
 
     <!-- CLOSED / FULL -->
