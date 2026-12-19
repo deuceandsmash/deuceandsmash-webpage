@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Padel All the Way: Christmas Tournament — Deuce & Smash</title>
+<meta name="description" content="Padel All the Way, a Christmas Americano for Beginner and Beginner+ players at Deuce & Smash, Ivory Estate, Baner. 20 December, 7PM to 9PM. INR 1500 per person.">
+<meta property="og:title" content="Padel All the Way — Christmas Tournament · Deuce & Smash">
+<meta property="og:description" content="20 December, 7PM to 9PM · Beginner and Beginner+ · Americano · INR 1500 per person. Register online.">
+<meta property="og:image" content="https://deuceandsmash.com/assets/padel-mascots.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Pacifico&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script type="module">
+  // ── Event settings ──
+  const EVENT = 'padel';                         // tells /api/register which event this is
+  const UPI_QR_SRC = '../assets/holiday-upi-qr.png'; // same club UPI QR as the Smashdown
+  const FEE = 'INR 1500';
+
+  const $ = id => document.getElementById(id);
+  const show = id => $(id).classList.remove('hidden');
+  const hide = id => $(id).classList.add('hidden');
+
+  // All saving and checking happens in /api/register (server side).
+  async function api(method, body) {
+    const r = await fetch(method === 'GET' ? '/api/register?event=' + EVENT : '/api/register', {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify({ ...body, event: EVENT }) : undefined,
+    });
+    let data = {};
+    try { data = await r.json(); } catch {}
+    return { ok: r.ok, status: r.status, data };
+  }
+
+  // Shrink the payment screenshot in the browser so it uploads fast and stays small.
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const max = 1400;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+        x.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        let q = 0.75, out = c.toDataURL('image/jpeg', q);
+        while (out.length > 800000 && q > 0.35) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+        out.length > 800000 ? reject(new Error('large')) : resolve(out);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.src = url;
+    });
+  }
+
+  window.PAW = {
+    async init() {
+      if (UPI_QR_SRC) {
+        $('qr-box').innerHTML = `<img src="${UPI_QR_SRC}" alt="UPI payment QR for Deuce & Smash" class="qr-img">`;
+      }
+      let info = null;
+      try { const r = await api('GET'); if (r.ok) info = r.data; } catch {}
+      if (!info) return;
+      if (info.full || info.closed) {
+        hide('step-info'); show('step-full');
+        $('full-text').textContent = info.closed
+          ? 'Registration for Padel All the Way has closed. Message us on WhatsApp and we will see if we can fit you in.'
+          : 'All spots are taken. Message us on WhatsApp and we will add you to the waitlist.';
+        $('reg-count').textContent = 'Registration closed';
+      }
+    },
+
+    async submitInfo() {
+      this.clearError('info-error');
+      const name = $('f-name').value.trim();
+      const phone = $('f-phone').value.trim();
+      const email = $('f-email').value.trim();
+
+      if (!name || !phone) { this.showError('info-error', 'Enter your name and mobile number to continue.'); return; }
+      if (phone.replace(/\D/g, '').length < 10) { this.showError('info-error', 'Enter a valid 10-digit mobile number.'); return; }
+      if (!$('f-level').checked) { this.showError('info-error', 'This event is for Beginner and Beginner+ players. Tick the box to confirm your level.'); return; }
+
+      const btn = $('info-submit');
+      btn.disabled = true; btn.textContent = 'Checking…';
+      let res;
+      try { res = await api('POST', { action: 'check', phone }); } catch { res = null; }
+      btn.disabled = false; btn.textContent = 'Continue to payment';
+
+      if (!res || !res.ok) {
+        if (res && res.status === 403) { this.showError('info-error', 'Registration for Padel All the Way has closed.'); return; }
+        this.showError('info-error', 'We could not reach registration just now. Try again, or message us on WhatsApp at +91 90283 37970.');
+        return;
+      }
+      if (res.data.duplicate) {
+        this.showError('info-error', 'This mobile number is already registered. Message us on WhatsApp if you need to change anything.');
+        return;
+      }
+
+      window._regData = { name, phone, email, member: !!res.data.member };
+      $('reg-name-display').textContent = name;
+      if (res.data.member) {
+        const note = $('payment-member-note');
+        note.classList.remove('hidden');
+        note.innerHTML = '<strong>D&amp;S member matched.</strong> Welcome back.';
+      }
+      hide('step-info'); show('step-payment');
+      this.toRegister();
+    },
+
+    toRegister() { $('register').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+
+    async submitPayment() {
+      this.clearError('payment-error');
+      const utr = $('f-utr').value.trim();
+      const fileInput = $('f-screenshot');
+      if (!utr) { this.showError('payment-error', 'Enter the UTR or transaction reference from your payment.'); return; }
+      if (!/^[A-Za-z0-9 ]{6,30}$/.test(utr)) { this.showError('payment-error', 'The UTR should be 6 to 30 letters or numbers, with no symbols.'); return; }
+      if (!fileInput.files || !fileInput.files[0]) { this.showError('payment-error', 'Upload a screenshot of your payment.'); return; }
+
+      const btn = $('payment-submit');
+      btn.disabled = true; btn.textContent = 'Submitting…';
+
+      let screenshot;
+      try { screenshot = await compressImage(fileInput.files[0]); }
+      catch {
+        this.showError('payment-error', 'We could not read that image. Upload the screenshot as a JPG or PNG.');
+        btn.disabled = false; btn.textContent = 'Confirm registration';
+        return;
+      }
+
+      const d = window._regData;
+      let res;
+      try {
+        res = await api('POST', {
+          action: 'register',
+          name: d.name, phone: d.phone, email: d.email,
+          estimatedBand: 'Beginner / Beginner+', estimatedDex: '', estimatedSdx: null,
+          utr, screenshot,
+        });
+      } catch { res = null; }
+
+      if (res && res.ok) { this.showConfirmation(d.name, utr); return; }
+
+      let msg = 'Your registration did not go through. Try again, or message us on WhatsApp at +91 90283 37970.';
+      if (res && res.status === 409 && res.data.error === 'duplicate') msg = 'This mobile number is already registered. Message us on WhatsApp if you need to change anything.';
+      else if (res && res.status === 409 && res.data.error === 'full') msg = 'All spots were just taken. Message us on WhatsApp and we will add you to the waitlist.';
+      else if (res && res.status === 403) msg = 'Registration for Padel All the Way has closed.';
+      else if (res && res.data && res.data.error === 'invalid_utr') msg = 'The UTR should be 6 to 30 letters or numbers, with no symbols.';
+      this.showError('payment-error', msg);
+      btn.disabled = false; btn.textContent = 'Confirm registration';
+    },
+
+    showConfirmation(name, utr) {
+      hide('step-payment'); show('step-done');
+      $('conf-name').textContent = name;
+      $('conf-utr').textContent = utr;
+      this.toRegister();
+    },
+
+    showError(id, msg) { const el = $(id); if (el) { el.textContent = msg; el.classList.remove('hidden'); } },
+    clearError(id) { const el = $(id); if (el) { el.textContent = ''; el.classList.add('hidden'); } },
+
+    whatsapp() {
+      const d = window._regData;
+      const msg = encodeURIComponent(`Hi! I just registered for Padel All the Way on 20 Dec. Name: ${d?.name || ''}.`);
+      window.open('https://wa.me/919028337970?text=' + msg, '_blank');
+    }
+  };
+
+  window.PAW.init();
+</script>
+
+<style>
+:root {
+  --red: #E4202B;
+  --red-deep: #B3111B;
+  --red-dark: #7d0a12;
+  --gold: #FFC93C;
+  --gold-deep: #E0A21B;
+  --cream: #FFF6E3;
+  --cream-dim: rgba(255,246,227,.8);
+  --green: #1F6B35;
+  --green-deep: #124a22;
+  --ink: #2a0a0c;
+  --line: rgba(255,201,60,.85);
+  --line-soft: rgba(255,246,227,.3);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Montserrat', system-ui, sans-serif;
+  color: var(--cream);
+  min-height: 100vh;
+  background: var(--red-deep);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* Flyer background: bright red with a warm orange glow behind the title */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(ellipse 90% 50% at 50% 18%, #ff6a3a 0%, #f23b2c 38%, transparent 74%),
+    linear-gradient(180deg, #e9242e 0%, #cf1521 55%, #a00d17 100%);
+}
+
+.hidden { display: none !important; }
+
+#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+/* Twinkling string lights along the top edge */
+.lights {
+  position: absolute; top: 0; left: 0; right: 0; height: 34px; z-index: 5; pointer-events: none;
+  display: flex; justify-content: space-between; padding: 0 4px; overflow: hidden;
+}
+.lights::before {
+  content: ''; position: absolute; left: -2%; right: -2%; top: -14px; height: 28px;
+  border-bottom: 2px solid rgba(40,10,10,.55); border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+.lights i {
+  position: relative; width: 11px; height: 15px; margin-top: 8px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--c); box-shadow: 0 0 10px 2px var(--c);
+  animation: twinkle 2.4s ease-in-out infinite; animation-delay: var(--d);
+}
+.lights i:nth-child(odd) { margin-top: 14px; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; position: relative; }
+
+/* ── HERO ── */
+.hero { text-align: center; padding: 52px 0 6px; }
+.hero-logo { display: block; width: clamp(200px, 40vw, 300px); height: auto; margin: 0 auto 18px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
+
+.t-padel {
+  position: relative; display: inline-block;
+  font-family: 'Titan One', sans-serif; font-size: clamp(68px, 21vw, 150px); line-height: .95;
+  color: #fff; letter-spacing: .01em; transform: rotate(-3deg);
+  text-shadow: 0 4px 0 #cfcfd6, 0 7px 0 #8f8f98, 0 14px 22px rgba(0,0,0,.35);
+}
+/* Santa hat on the final L */
+.hat { position: absolute; right: -4%; top: -21%; width: 24%; transform: rotate(16deg); filter: drop-shadow(0 3px 5px rgba(0,0,0,.3)); }
+
+.ribbon {
+  display: inline-block; position: relative; margin-top: 10px; padding: 8px clamp(26px, 6vw, 54px);
+  background: linear-gradient(180deg, var(--green) 0%, var(--green-deep) 100%);
+  border: 3px solid var(--gold); border-radius: 6px;
+  outline: 2px dashed rgba(255,246,227,.55); outline-offset: -10px;
+  box-shadow: 0 8px 18px rgba(0,0,0,.3);
+}
+.ribbon span {
+  font-family: 'Titan One', sans-serif; font-size: clamp(26px, 7.6vw, 56px); line-height: 1.1;
+  color: var(--gold); letter-spacing: .02em; text-shadow: 0 3px 0 rgba(0,0,0,.35);
+}
+.script {
+  font-family: 'Pacifico', cursive; font-size: clamp(24px, 6vw, 44px);
+  color: #fff; margin-top: 14px; text-shadow: 0 3px 8px rgba(0,0,0,.3);
+}
+
+/* Detail pills, as on the flyer */
+.pills { display: grid; gap: 12px; max-width: 520px; margin: 26px auto 0; }
+.pill-row {
+  display: flex; align-items: center; gap: 14px; text-align: left;
+  background: var(--cream); color: var(--ink); border: 2px solid var(--gold); border-radius: 18px;
+  padding: 6px 18px 6px 6px; box-shadow: 0 5px 0 rgba(160,13,23,.55), 0 10px 20px rgba(0,0,0,.18);
+  font-weight: 700; font-size: clamp(16px, 4.4vw, 21px);
+}
+.pill-ico {
+  flex: none; width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center;
+  background: linear-gradient(180deg, #e2242f, #a30d17);
+}
+.pill-ico svg { width: 26px; height: 26px; stroke: #fff; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pill-row sup { font-size: .6em; }
+
+.hero-cta { margin: 26px auto 0; max-width: 320px; }
+.hero-cta a { text-decoration: none; }
+
+.mascots { position: relative; width: min(560px, 100%); margin: 34px auto 0; }
+.mascots img {
+  display: block; width: 100%; height: auto; border-radius: 26px; border: 3px solid var(--gold);
+  box-shadow: 0 16px 40px rgba(0,0,0,.35);
+  animation: bob 5s ease-in-out infinite;
+}
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-.4deg); } 50% { transform: translateY(-7px) rotate(.4deg); } }
+
+/* ── INFO CARDS ── */
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 34px; }
+@media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+.card {
+  border: 2px solid var(--line); border-radius: 20px; background: rgba(120,8,16,.38);
+  padding: 22px 24px; box-shadow: inset 0 0 40px rgba(0,0,0,.12);
+}
+.card h2 { font-weight: 700; font-size: 19px; color: var(--gold); text-align: center; margin-bottom: 14px; }
+.card ul { list-style: none; }
+.card li { position: relative; padding-left: 18px; font-size: 16px; margin-bottom: 8px; }
+.card li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--cream); }
+.fee { text-align: center; }
+.fee-amount { font-size: 20px; font-weight: 500; margin-bottom: 8px; }
+.fee-amount strong { font-family: 'Titan One', sans-serif; font-weight: 400; font-size: 34px; color: #fff; display: block; line-height: 1.1; }
+.fee-note { font-size: 14px; color: var(--cream-dim); }
+
+.dress { margin-top: 26px; text-align: center; font-size: 16px; }
+.dress b { color: var(--gold); }
+
+/* ── REGISTER ── */
+.register {
+  margin: 38px auto 0; max-width: 640px; scroll-margin-top: 16px;
+  border: 2px solid var(--line); border-radius: 24px;
+  background: rgba(92,6,13,.6); padding: 28px 26px 30px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.35), inset 0 0 50px rgba(0,0,0,.16);
+}
+.reg-head { text-align: center; margin-bottom: 22px; }
+.reg-title { font-family: 'Titan One', sans-serif; font-weight: 400; font-size: clamp(28px, 7vw, 40px); color: #fff; letter-spacing: .02em; }
+.spots { display: inline-block; margin-top: 10px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 100px; font-size: 13px; font-weight: 600; color: var(--gold); }
+
+.step-title { font-weight: 700; font-size: 20px; color: var(--gold); margin-bottom: 4px; }
+.step-sub { font-size: 14px; color: var(--cream-dim); margin-bottom: 20px; max-width: 56ch; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.form-grid.single { grid-template-columns: 1fr; }
+.span2 { grid-column: 1 / -1; }
+@media (max-width: 540px) { .form-grid { grid-template-columns: 1fr; } }
+.form-field { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 13px; font-weight: 600; color: var(--cream); }
+.form-input {
+  width: 100%; background: rgba(0,0,0,.26); color: var(--cream);
+  border: 1px solid var(--line-soft); border-radius: 12px; padding: 13px 15px;
+  font: 500 15px 'Montserrat', sans-serif; outline: none; transition: border-color .2s, background .2s;
+}
+.form-input::placeholder { color: rgba(255,246,227,.45); }
+.form-input:focus { border-color: var(--gold); background: rgba(0,0,0,.36); }
+.form-hint { font-size: 12px; color: var(--cream-dim); }
+.form-error { font-size: 14px; color: #ffe2e2; background: rgba(0,0,0,.38); border: 1px solid rgba(255,150,150,.6); border-radius: 10px; padding: 11px 14px; margin-bottom: 16px; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.check { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; cursor: pointer; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: rgba(0,0,0,.18); }
+.check input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--gold); }
+
+.btn-primary {
+  display: flex; align-items: center; justify-content: center; width: 100%;
+  background: linear-gradient(180deg, #ffd96b, var(--gold-deep)); color: var(--red-dark);
+  font: 700 16px 'Montserrat', sans-serif; letter-spacing: .02em; padding: 15px 28px;
+  border: none; border-radius: 14px; cursor: pointer;
+  box-shadow: 0 5px 0 #9c6b0a, 0 10px 20px rgba(0,0,0,.28); transition: transform .15s, filter .2s;
+}
+.btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #9c6b0a; }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.btn-wa {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+  background: #25D366; color: #fff; font: 700 16px 'Montserrat', sans-serif;
+  padding: 15px 28px; border: none; border-radius: 14px; cursor: pointer; text-decoration: none; transition: background .2s, transform .15s;
+}
+.btn-wa:hover { background: #1fb857; transform: translateY(-1px); }
+
+/* ── PAYMENT ── */
+.member-note { border: 1px solid var(--line-soft); border-radius: 12px; padding: 12px 16px; font-size: 14px; margin-bottom: 18px; background: rgba(255,201,60,.1); }
+.pay-box { text-align: center; border: 1px solid var(--line-soft); border-radius: 16px; padding: 22px; margin-bottom: 22px; background: rgba(0,0,0,.18); }
+.pay-amount { font-size: 15px; color: var(--cream-dim); }
+.pay-amount strong { display: block; font-family: 'Titan One', sans-serif; font-weight: 400; font-size: 36px; color: #fff; }
+.qr-box { margin: 16px auto 0; }
+.pay-to { font-size: 13px; color: var(--cream-dim); margin-top: 6px; }
+.pay-to b { color: var(--cream); font-weight: 600; }
+.qr-img { display: block; width: min(250px, 100%); height: auto; margin: 0 auto; border-radius: 14px; background: #fff; }
+.qr-pending { font-size: 14px; line-height: 1.6; padding: 6px 4px; }
+.qr-pending a { color: var(--gold); font-weight: 600; }
+
+.upload {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  padding: 22px; border: 1.5px dashed var(--line-soft); border-radius: 12px; cursor: pointer;
+  font-size: 14px; color: var(--cream-dim); transition: border-color .2s, color .2s;
+}
+.upload:hover, .upload.has-file { border-color: var(--gold); color: var(--cream); }
+.upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.upload svg { width: 28px; height: 28px; stroke: var(--gold); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── CONFIRMATION ── */
+.conf { text-align: center; }
+.conf-heading { font-family: 'Titan One', sans-serif; font-weight: 400; font-size: clamp(30px, 8vw, 42px); color: var(--gold); line-height: 1.1; }
+.conf-sub { font-size: 14px; color: var(--cream-dim); margin: 6px 0 20px; }
+.conf-name { font-weight: 700; font-size: 24px; margin-bottom: 18px; }
+.conf-rows { text-align: left; margin-bottom: 22px; }
+.conf-row { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.conf-row:first-child { border-top: 1px solid var(--line-soft); }
+.conf-row span:first-child { color: var(--cream-dim); flex: none; }
+.conf-row span:last-child { font-weight: 600; text-align: right; }
+.pill { display: inline-block; border: 1px solid var(--line); border-radius: 100px; padding: 3px 12px; font-size: 12px; color: var(--gold); }
+.conf-note { font-size: 13px; color: var(--cream-dim); line-height: 1.6; text-align: left; margin-bottom: 20px; }
+.conf-note strong { color: var(--cream); }
+
+.full { text-align: center; padding: 20px 0 6px; }
+.full h3 { font-family: 'Titan One', sans-serif; font-weight: 400; font-size: 30px; margin-bottom: 10px; }
+.full p { font-size: 15px; color: var(--cream-dim); max-width: 42ch; margin: 0 auto 22px; }
+
+footer { text-align: center; padding: 34px 20px 44px; font-size: 14px; color: var(--cream-dim); }
+footer a { color: var(--cream); text-decoration: none; font-weight: 600; }
+.wa-link { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+footer .addr { margin-top: 4px; font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .lights i, .mascots img { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="lights" id="lights" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="hero">
+    <img class="hero-logo" src="../assets/deuce-and-smash-logo.png" alt="Deuce & Smash Padel & Pickleball Club" width="900" height="194">
+
+    <h1>
+      <span class="t-padel">PADEL
+        <svg class="hat" viewBox="0 0 120 100" aria-hidden="true"><path d="M14 78C20 40 44 8 92 14c-14 8-12 24-4 40 4 8 8 16 10 24z" fill="#D8202B"/><path d="M8 74c0-8 10-12 46-12s56 4 58 12-6 14-52 14S8 84 8 74z" fill="#fff"/><circle cx="96" cy="14" r="11" fill="#fff"/></svg>
+      </span><br>
+      <span class="ribbon"><span>ALL THE WAY!</span></span>
+    </h1>
+    <p class="script">Christmas Tournament!</p>
+
+    <div class="pills">
+      <div class="pill-row">
+        <span class="pill-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+        <span>Date: 20<sup>th</sup> Dec 2026</span>
+      </div>
+      <div class="pill-row">
+        <span class="pill-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        <span>Timings: 7pm to 9pm</span>
+      </div>
+      <div class="pill-row">
+        <span class="pill-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-4M11 20v-8M17 20V6"/></svg></span>
+        <span>Level: Beginner &amp; Beginner+</span>
+      </div>
+      <div class="pill-row">
+        <span class="pill-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4v2a3 3 0 0 0 4 2.8M16 6h4v2a3 3 0 0 1-4 2.8M12 13v4M8 20h8"/></svg></span>
+        <span>Format: Americano</span>
+      </div>
+    </div>
+
+    <div class="hero-cta"><a class="btn-primary" href="#register">Register now</a></div>
+
+    <div class="mascots">
+      <img src="../assets/padel-mascots.webp" alt="A pickleball in a Santa suit and a tennis ball elf unwrapping gifts beside a Christmas tree" width="792" height="502">
+    </div>
+  </header>
+
+  <section class="cards" aria-label="Tournament details">
+    <div class="card">
+      <h2>How it works</h2>
+      <ul>
+        <li>Americano: you register on your own and your partner changes every round</li>
+        <li>You play with and against everyone</li>
+        <li>Venue: Deuce &amp; Smash, Ivory Estate, Baner</li>
+      </ul>
+    </div>
+    <div class="card fee">
+      <h2>Entry fee</h2>
+      <p class="fee-amount"><strong>INR 1500</strong> per person</p>
+      <p class="fee-note">Pay by UPI while you register. Your spot is confirmed once we verify your payment.</p>
+    </div>
+  </section>
+
+  <p class="dress"><b>Dress code:</b> Wear red, green or white and bring the festive spirit.</p>
+
+  <section class="register" id="register" aria-label="Registration">
+    <div class="reg-head">
+      <h2 class="reg-title">Register</h2>
+      <span class="spots" id="reg-count">Padel All the Way · 20 Dec · INR 1500</span>
+    </div>
+
+    <!-- CLOSED / FULL -->
+    <div id="step-full" class="full hidden">
+      <h3>Registration closed</h3>
+      <p id="full-text"></p>
+      <a class="btn-wa" href="https://wa.me/919028337970?text=Hi!+I'd+like+to+join+Padel+All+the+Way." target="_blank" rel="noopener">Message us on WhatsApp</a>
+    </div>
+
+    <!-- STEP 1 -->
+    <div id="step-info">
+      <h3 class="step-title">Your details</h3>
+      <p class="step-sub">Step 1 of 2. You register as an individual. Partners rotate every round.</p>
+      <div class="form-grid">
+        <div class="form-field span2">
+          <label class="form-label" for="f-name">Full name *</label>
+          <input class="form-input" id="f-name" type="text" placeholder="As it should appear on the draw" autocomplete="name">
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="f-phone">Mobile number *</label>
+          <input class="form-input" id="f-phone" type="tel" inputmode="tel" placeholder="10-digit number" autocomplete="tel">
+          <div class="form-hint">We match this to your D&amp;S member profile if you have one.</div>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="f-email">Email (optional)</label>
+          <input class="form-input" id="f-email" type="email" placeholder="For event updates" autocomplete="email">
+        </div>
+        <div class="form-field span2">
+          <label class="check"><input type="checkbox" id="f-level"><span>I play at <b>Beginner</b> or <b>Beginner+</b> level and want to join this event.</span></label>
+        </div>
+      </div>
+      <div id="info-error" class="form-error hidden" role="alert"></div>
+      <button class="btn-primary" id="info-submit" onclick="PAW.submitInfo()">Continue to payment</button>
+    </div>
+
+    <!-- STEP 2 -->
+    <div id="step-payment" class="hidden">
+      <h3 class="step-title" id="reg-name-display">Pay and confirm</h3>
+      <p class="step-sub">Step 2 of 2. Pay the entry fee, then upload your screenshot and UTR.</p>
+      <div id="payment-member-note" class="member-note hidden"></div>
+
+      <div class="pay-box">
+        <p class="pay-amount">Entry fee<strong>INR 1500</strong></p>
+        <p class="pay-to">Pay to <b>Deuceandsmash Private Limited</b> with any UPI app. Enter INR 1500 as the amount.</p>
+        <div class="qr-box" id="qr-box">
+          <p class="qr-pending">Payment details are shared on WhatsApp for now.<br>Message <a href="https://wa.me/919028337970?text=Hi!+Please+share+the+payment+details+for+Padel+All+the+Way." target="_blank" rel="noopener">+91 90283 37970</a> and we will send them over.</p>
+        </div>
+        <p class="pay-to" style="margin-top:12px">Paying from the same phone? Take a screenshot of this QR, then choose it from your gallery in your UPI app.</p>
+      </div>
+
+      <div class="form-grid single">
+        <div class="form-field">
+          <label class="form-label" for="f-utr">UTR / transaction reference *</label>
+          <input class="form-input" id="f-utr" type="text" inputmode="numeric" placeholder="12-digit number from your UPI app">
+          <div class="form-hint">Find it on your payment confirmation screen or bank statement.</div>
+        </div>
+        <div class="form-field">
+          <span class="form-label">Payment screenshot *</span>
+          <label class="upload" id="upload-label">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+            <span id="upload-text">Tap to upload your payment screenshot</span>
+            <input type="file" id="f-screenshot" accept="image/*" onchange="
+              document.getElementById('upload-text').textContent = this.files[0] ? this.files[0].name : 'Tap to upload your payment screenshot';
+              document.getElementById('upload-label').classList.toggle('has-file', !!this.files[0]);">
+          </label>
+        </div>
+      </div>
+
+      <div id="payment-error" class="form-error hidden" role="alert"></div>
+      <button class="btn-primary" id="payment-submit" onclick="PAW.submitPayment()">Confirm registration</button>
+      <p class="step-sub" style="text-align:center;margin:16px auto 0">Your spot is confirmed once we verify your payment, usually within a few hours. We will message you on WhatsApp.</p>
+    </div>
+
+    <!-- DONE -->
+    <div id="step-done" class="conf hidden">
+      <div class="conf-heading">You're registered</div>
+      <p class="conf-sub">Payment pending verification</p>
+      <div class="conf-name" id="conf-name"></div>
+      <div class="conf-rows">
+        <div class="conf-row"><span>Event</span><span>Padel All the Way: Christmas Tournament</span></div>
+        <div class="conf-row"><span>Date and time</span><span>Sunday, 20 December 2026, 7PM to 9PM</span></div>
+        <div class="conf-row"><span>Venue</span><span>Deuce &amp; Smash, Ivory Estate, Baner, Pune</span></div>
+        <div class="conf-row"><span>Format</span><span>Americano, Beginner &amp; Beginner+</span></div>
+        <div class="conf-row"><span>UTR</span><span id="conf-utr"></span></div>
+        <div class="conf-row"><span>Payment</span><span><span class="pill">Pending verification</span></span></div>
+      </div>
+      <p class="conf-note"><strong>What happens next:</strong> we verify your payment and confirm on WhatsApp. Keep a screenshot of this screen. Dress code: red, green or white.</p>
+      <button class="btn-wa" onclick="PAW.whatsapp()">Message us on WhatsApp</button>
+    </div>
+  </section>
+
+  <footer>
+    <div>For queries: <a class="wa-link" href="https://wa.me/919028337970" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M16.6 14.3c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1-1.4-.7-2.3-1.2-3.2-2.7-.2-.4.2-.4.7-1.2.1-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.7.7-1 1.4-.9 2.3.4 1.9 2.8 4.2 4.9 5 1.1.4 1.9.4 2.6.3.6-.1 1.6-.7 1.8-1.4.2-.6.2-1.1.1-1.2l-.4-.3z"/></svg>+91 9028337970</a></div>
+    <div class="addr">deuceandsmash.com/padel-all-the-way</div>
+  </footer>
+</div>
+
+<script>
+/* String lights: a row of bulbs that twinkle out of step. */
+(function () {
+  var el = document.getElementById('lights'); if (!el) return;
+  var cols = ['#ff5a5a', '#ffd23c', '#5fe08a', '#6ec6ff', '#ffffff'];
+  var n = Math.max(14, Math.round(window.innerWidth / 46)), html = '';
+  for (var i = 0; i < n; i++) html += '<i style="--c:' + cols[i % cols.length] + ';--d:-' + (i * 0.37 % 2.4).toFixed(2) + 's"></i>';
+  el.innerHTML = html;
+})();
+
+/* Light snowfall: small, slow, kept behind a hard cap so it never gets heavy. */
+(function () {
+  var c = document.getElementById('snow');
+  if (!c) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { c.remove(); return; }
+  var ctx = c.getContext('2d'), w = 0, h = 0, flakes = [], last = performance.now();
+  function make(init) {
+    var r = 0.8 + Math.random() * 2.2;
+    return { x: Math.random() * w, y: init ? Math.random() * h : -8, r: r,
+             v: 14 + r * 9 + Math.random() * 10, ph: Math.random() * 6.28,
+             sw: 8 + Math.random() * 16, o: 0.35 + Math.random() * 0.5 };
+  }
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth; h = window.innerHeight;
+    c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = Math.round(Math.min(70, Math.max(28, w * h / 22000)));
+    while (flakes.length < n) flakes.push(make(true));
+    flakes.length = n;
+  }
+  function tick(t) {
+    var dt = Math.min((t - last) / 1000, 0.05); last = t;
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#fff';
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      f.y += f.v * dt; f.ph += dt * 0.8;
+      if (f.y > h + 8) { flakes[i] = f = make(false); }
+      ctx.globalAlpha = f.o;
+      ctx.beginPath(); ctx.arc(f.x + Math.sin(f.ph) * f.sw, f.y, f.r, 0, 6.2832); ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('resize', resize);
+  resize(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

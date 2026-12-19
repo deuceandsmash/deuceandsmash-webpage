@@ -502,10 +502,11 @@
 
   <div class="ssc-toolbar">
     <div>
-      <span style="font-size:1.1rem;font-weight:700;color:var(--text)">🎄 The Holiday Smashdown — Registrants</span>
+      <span style="font-size:1.1rem;font-weight:700;color:var(--text)">🎄 Holiday event registrants</span>
     </div>
     <div style="display:flex;gap:8px;align-items:center">
-      <a href="../holiday-smashdown/" target="_blank" class="btn btn-secondary" style="font-size:.8rem;padding:6px 14px">View registration page ↗</a>
+      <a href="../holiday-smashdown/" target="_blank" class="btn btn-secondary" style="font-size:.8rem;padding:6px 14px">Smashdown page ↗</a>
+      <a href="../padel-all-the-way/" target="_blank" class="btn btn-secondary" style="font-size:.8rem;padding:6px 14px">Padel All the Way page ↗</a>
       <button class="btn btn-primary" style="font-size:.8rem;padding:6px 14px" onclick="sscExportCSV()">Export CSV</button>
     </div>
   </div>
@@ -515,6 +516,12 @@
     <div class="ssc-stat"><div class="ssc-stat-num" id="ssc-confirmed">—</div><div class="ssc-stat-label">Confirmed</div></div>
     <div class="ssc-stat"><div class="ssc-stat-num" id="ssc-pending">—</div><div class="ssc-stat-label">Pending payment</div></div>
     <div class="ssc-stat"><div class="ssc-stat-num" id="ssc-spots">—</div><div class="ssc-stat-label">Spots left</div></div>
+  </div>
+
+  <div class="ssc-filter-row">
+    <button class="ssc-filter-btn active" data-ssc-cat="all" onclick="sscSetCat('all',this)">All events</button>
+    <button class="ssc-filter-btn" data-ssc-cat="smashdown" onclick="sscSetCat('smashdown',this)">The Holiday Smashdown</button>
+    <button class="ssc-filter-btn" data-ssc-cat="padel" onclick="sscSetCat('padel',this)">Padel All the Way</button>
   </div>
 
   <div class="ssc-filter-row">
@@ -548,6 +555,10 @@
 (function() {
   let _sscData = {};
   let _sscFilter = 'all';
+  let _sscCat = 'all';
+  const SSC_CAPS = { smashdown: 24, padel: 40 };
+  const SSC_NAMES = { smashdown: 'The Holiday Smashdown', padel: 'Padel All the Way' };
+  const sscCatOf = r => r.category || 'smashdown'; // entries saved before categories existed are Smashdown
 
   window.sscLoad = async function sscLoad() {
     try {
@@ -562,7 +573,8 @@
   }
 
   function sscRender() {
-    const entries = Object.entries(_sscData);
+    const allEntries = Object.entries(_sscData);
+    const entries = allEntries.filter(([,r]) => _sscCat === 'all' || sscCatOf(r) === _sscCat);
     const total = entries.length;
     const confirmed = entries.filter(([,r]) => r.paymentStatus === 'confirmed').length;
     const pending = entries.filter(([,r]) => r.paymentStatus === 'pending').length;
@@ -570,11 +582,12 @@
     document.getElementById('ssc-total').textContent = total;
     document.getElementById('ssc-confirmed').textContent = confirmed;
     document.getElementById('ssc-pending').textContent = pending;
-    document.getElementById('ssc-spots').textContent = Math.max(0, 24 - confirmed);
+    document.getElementById('ssc-spots').textContent = _sscCat === 'all' ? '—' : Math.max(0, SSC_CAPS[_sscCat] - entries.filter(([,r]) => r.paymentStatus !== 'rejected').length);
 
-    // Update badge
+    // Update badge (pending across every event)
     const badge = document.getElementById('ssc-badge');
-    if (pending > 0) { badge.style.display = ''; badge.textContent = pending; }
+    const pendingAll = allEntries.filter(([,r]) => r.paymentStatus === 'pending').length;
+    if (pendingAll > 0) { badge.style.display = ''; badge.textContent = pendingAll; }
     else badge.style.display = 'none';
 
     const filtered = entries.filter(([,r]) => _sscFilter === 'all' || r.paymentStatus === _sscFilter);
@@ -591,12 +604,14 @@
       const statusClass = r.paymentStatus === 'confirmed' ? 'confirmed' : r.paymentStatus === 'rejected' ? 'rejected' : 'pending';
       const statusLabel = r.paymentStatus === 'confirmed' ? '✓ Confirmed' : r.paymentStatus === 'rejected' ? '✗ Rejected' : '⏳ Pending';
       const memberTag = r.memberKey ? `<span style="font-size:.7rem;background:rgba(125,197,21,.12);color:#7DC515;border-radius:4px;padding:1px 5px;margin-left:4px">Member</span>` : '';
-      const waMsg = encodeURIComponent(`Hi ${r.name}! 🎄 Your registration for The Holiday Smashdown on 19 Dec has been confirmed. We'll share partner assignments and the full draw soon. See you on court! — Deuce & Smash`);
+      const waMsg = encodeURIComponent(sscCatOf(r) === 'padel'
+        ? `Hi ${r.name}! 🎄 Your registration for Padel All the Way on 20 Dec, 7PM to 9PM, has been confirmed. See you on court! — Deuce & Smash`
+        : `Hi ${r.name}! 🎄 Your registration for The Holiday Smashdown on 19 Dec has been confirmed. We'll share partner assignments and the full draw soon. See you on court! — Deuce & Smash`);
       const screenshotLink = r.hasScreenshot ? `<a href="#" class="ssc-screenshot-link" onclick="sscViewShot('${key}');return false">View screenshot</a>` : (r.paymentScreenshot ? `<a href="${r.paymentScreenshot}" target="_blank" class="ssc-screenshot-link">View screenshot</a>` : '—');
 
       return `<tr>
         <td style="color:var(--muted)">${i+1}</td>
-        <td><strong>${r.name || '—'}</strong>${memberTag}<br><span style="font-size:.72rem;color:var(--muted)">${r.email || ''}</span></td>
+        <td><strong>${r.name || '—'}</strong>${memberTag}<br><span style="font-size:.68rem;color:var(--muted)">${SSC_NAMES[sscCatOf(r)] || ''}</span><br><span style="font-size:.72rem;color:var(--muted)">${r.email || ''}</span></td>
         <td>${r.phone || '—'}</td>
         <td><span class="ssc-band">${r.estimatedSdx != null ? Number(r.estimatedSdx).toFixed(2) : (r.estimatedBand || '—')}</span>${r.sdxSource ? `<br><span style="font-size:.68rem;color:var(--muted)">${r.sdxSource}</span>` : ''}</td>
         <td style="font-family:monospace;font-size:.8rem">${r.utr || '—'}<br>${screenshotLink}</td>
@@ -615,9 +630,16 @@
     }).join('');
   }
 
+  window.sscSetCat = function(cat, btn) {
+    _sscCat = cat;
+    document.querySelectorAll('[data-ssc-cat]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    sscRender();
+  };
+
   window.sscSetFilter = function(filter, btn) {
     _sscFilter = filter;
-    document.querySelectorAll('.ssc-filter-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('[data-ssc-filter]').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     sscRender();
   };
@@ -643,17 +665,17 @@
   };
 
   window.sscExportCSV = function() {
-    const entries = Object.values(_sscData);
+    const entries = Object.values(_sscData).filter(r => _sscCat === 'all' || sscCatOf(r) === _sscCat);
     if (!entries.length) { alert('No registrants yet.'); return; }
-    const headers = ['Name','Phone','Email','SDX','SDX source','UTR','Status','Registered'];
+    const headers = ['Event','Name','Phone','Email','SDX','SDX source','UTR','Status','Registered'];
     const rows = entries.map(r => [
-      r.name, r.phone, r.email, r.estimatedSdx != null ? r.estimatedSdx : (r.estimatedBand || ''), r.sdxSource, r.utr, r.paymentStatus,
+      SSC_NAMES[sscCatOf(r)], r.name, r.phone, r.email, r.estimatedSdx != null ? r.estimatedSdx : (r.estimatedBand || ''), r.sdxSource, r.utr, r.paymentStatus,
       r.registeredAt ? new Date(r.registeredAt).toLocaleString() : ''
     ].map(v => `"${(v||'').toString().replace(/"/g,'""')}"`));
     const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
     const a = document.createElement('a');
     a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-    a.download = 'holiday-smashdown-registrants.csv';
+    a.download = (_sscCat === 'padel' ? 'padel-all-the-way' : _sscCat === 'smashdown' ? 'holiday-smashdown' : 'holiday-events') + '-registrants.csv';
     a.click();
   };
 

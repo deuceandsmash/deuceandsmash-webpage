@@ -7,8 +7,11 @@ const { getDatabase } = require('firebase-admin/database');
 
 const DB_URL = 'https://deuceandsmash-club-default-rtdb.asia-southeast1.firebasedatabase.app';
 const NODE = 'santaSmashCup'; // node name kept from the first version
-const CAP = 24;
-const CLOSES_AT = Date.parse('2026-12-19T18:00:00+05:30'); // 6 PM IST
+// Events that share this endpoint and the same database node. Each entry carries a `category`.
+const EVENTS = {
+  smashdown: { cap: 24, closesAt: Date.parse('2026-12-19T18:00:00+05:30') }, // 6 PM IST
+  padel:     { cap: 40, closesAt: Date.parse('2026-12-20T17:00:00+05:30') }, // Padel All the Way, 5 PM IST on the day
+};
 const BANDS = ['Fresh Grip', 'Rally Ready', 'Net Worker', 'Court Craft', 'Smash Stack', 'Deuce Dealer', 'Por Tres Royalty', 'D&S member', 'Unrated'];
 
 function getDb() {
@@ -19,7 +22,8 @@ function getDb() {
 }
 const last10 = s => String(s || '').replace(/\D/g, '').slice(-10);
 const clean = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
-const active = regs => Object.values(regs || {}).filter(r => r && r.paymentStatus !== 'rejected');
+const catOf = r => r.category || 'smashdown'; // entries saved before categories existed are Smashdown
+const active = (regs, cat) => Object.values(regs || {}).filter(r => r && r.paymentStatus !== 'rejected' && catOf(r) === cat);
 
 async function findMember(d, phone) {
   const snap = await d.ref('members').get();
@@ -36,20 +40,23 @@ module.exports = async (req, res) => {
     const d = getDb();
 
     if (req.method === 'GET') {
+      const cat = req.query && req.query.event === 'padel' ? 'padel' : 'smashdown';
       const snap = await d.ref(`${NODE}/registrants`).get();
-      const n = active(snap.val()).length;
-      return res.status(200).json({ full: n >= CAP, closed: Date.now() >= CLOSES_AT });
+      const n = active(snap.val(), cat).length;
+      return res.status(200).json({ full: n >= EVENTS[cat].cap, closed: Date.now() >= EVENTS[cat].closesAt });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
 
     const b = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const cat = b.event === 'padel' ? 'padel' : 'smashdown';
+    const { cap: CAP, closesAt: CLOSES_AT } = EVENTS[cat];
     const phone = last10(b.phone);
     if (phone.length !== 10) return res.status(400).json({ error: 'invalid_phone' });
     if (Date.now() >= CLOSES_AT) return res.status(403).json({ error: 'closed' });
 
     if (b.action === 'check') {
       const snap = await d.ref(`${NODE}/registrants`).get();
-      if (active(snap.val()).some(r => last10(r.phone) === phone)) return res.status(200).json({ duplicate: true });
+      if (active(snap.val(), cat).some(r => last10(r.phone) === phone)) return res.status(200).json({ duplicate: true });
       const member = await findMember(d, phone);
       return res.status(200).json({ duplicate: false, member: !!member });
     }
@@ -67,6 +74,7 @@ module.exports = async (req, res) => {
       const regsRef = d.ref(`${NODE}/registrants`);
       const key = regsRef.push().key;
       const record = {
+        category: cat,
         name, phone,
         email: clean(b.email, 120) || null,
         memberKey: member ? member.key : null,
@@ -88,7 +96,7 @@ module.exports = async (req, res) => {
       let outcome = 'ok';
       const tx = await regsRef.transaction(cur => {
         const regs = cur || {};
-        const act = active(regs);
+        const act = active(regs, cat);
         if (act.some(r => last10(r.phone) === phone)) { outcome = 'duplicate'; return; }
         if (act.length >= CAP) { outcome = 'full'; return; }
         outcome = 'ok';
