@@ -184,7 +184,7 @@
         groupMatches.push({ kind: 'group', group: L, stage: 'Group ' + L, t1: L + (p[0] + 1), t2: L + (p[1] + 1) });
       });
     });
-    var perGroupCourt = o.courts === 2 && o.courtPerGroup !== false && o.courtPerGroup !== undefined ? !!o.courtPerGroup : false;
+    var perGroupCourt = o.courts === 2 && (o.courtPerGroup === true || (o.courtPerGroup == null && o.knockout === 'semis'));
     var ordered = perGroupCourt ? [] : orderIntoSlots(groupMatches, o.courts, o.seed || 7);
 
     var fixtures = [];
