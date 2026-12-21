@@ -334,6 +334,10 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
 .gpick-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
 .gpick-l button{min-height:54px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-family:var(--ui);font-size:16px;padding:8px 10px;text-align:left}
 .gpick-l button.on{border-color:var(--yellow)}.gpick-l button:disabled{opacity:.35}
+.simtag{font-style:normal;font-size:11px;font-weight:700;color:#ffd27a;background:rgba(201,133,0,.18);border-radius:999px;padding:1px 7px;margin-right:4px}
+.simbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;color:var(--text);font-family:var(--ui);font-size:14px}.simbox b{flex-basis:100%;color:#ffd27a}
+.pl .sw{width:28px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--card3);color:var(--text2);font-size:14px}
+.swdup{display:flex;gap:8px;align-items:center;font-family:var(--ui);font-size:14px;margin:6px 0 8px;color:var(--text2)}.swdup input{width:20px;height:20px}
 .gpick-cat{font-family:var(--ui);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
 .gpick-l button.gst,.gp-sel.gst{color:var(--text2);font-style:italic}
 .gpick-l small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
@@ -680,6 +684,9 @@ async function commit(e, action = 'update', peopleOnly = false) {
   const doc = buildDoc(e, id, now);
   if (peopleOnly) await update(ref(db, `entries/${id}`), { players: doc.players, games: doc.games, notes: doc.notes, updatedBy: doc.updatedBy, updatedAt: doc.updatedAt });
   else { await set(ref(db, `entries/${id}`), doc); syncPending(doc); await writeAccounts(doc, e._acctMids || {}).catch(err => toast('Member account not updated: ' + err.message, 5000)); }
+  for (const d of e._dupes || []) if (MEMBERS[d.id]) update(ref(clubDb, `members/${d.id}`), { active: false, duplicateOf: d.into, notes: ((MEMBERS[d.id].notes || '') + ` · Duplicate of ${(MEMBERS[d.into] || {}).name || d.into} (front desk ${now.slice(0, 10)})`).replace(/^ · /, ''), updatedAt: now })
+    .then(() => { MEMBERS[d.id] = { ...MEMBERS[d.id], active: false, duplicateOf: d.into }; }).catch(err => toast('Couldn\'t mark the duplicate member: ' + err.message, 5000));
+  e._dupes = [];
   e.createdAt = doc.createdAt; e.createdBy = doc.createdBy;
   push(ref(db, `entryLog/${id}`), { at: now, by: USER, action: isNew ? 'create' : action, summary: `${doc.startTime} ${doc.courts.join(',')} · due ${doc.totals.due} · paid ${doc.paid} · ${doc.status}` }).catch(() => {});
   const mids = doc.players.filter(p => p.id).map(p => p.id);
@@ -1035,7 +1042,7 @@ function renderEditor() {
     <div class="chips-pick">${sorted(CFG.sources).map(([k, s]) => `<button class="pick ${e.source === k ? 'on' : ''}" data-source="${k}" ${dis}>${esc(s.label)}</button>`).join('')}</div></div>`;
 
   h += `<div class="sec"><h4>Players <small>${e.players.length} of ${c.expected} · can be completed during play · ★ = who booked</small></h4>
-    <div class="players">${e.players.map((p, i) => `<span class="pl ${p.fill ? 'fill' : ''}"><button class="star ${p.booker ? 'on' : ''}" data-booker="${i}" title="Booked by" ${pdis}>★</button>${esc(p.name)}${p.fill ? ' <small>D&S fill-in</small>' : p.id ? accAfter(e, p.id, p.key) : ' <small>not a member</small>'}${e.type === 'event' || e.type === 'party' ? '' : `<button class="fi ${p.fill ? 'on' : ''}" data-fillp="${i}" title="${p.fill ? 'Charge this player again' : 'Mark as D&S fill-in (court share not charged)'}" ${dis}>D&S</button>`}<button class="x" data-rmp="${i}" aria-label="Remove" ${pdis}>✕</button></span>`).join('') || '<span class="sub">No players yet. Add at least who booked.</span>'}</div>
+    <div class="players">${e.players.map((p, i) => `<span class="pl ${p.fill ? 'fill' : ''}"><button class="star ${p.booker ? 'on' : ''}" data-booker="${i}" title="Booked by" ${pdis}>★</button>${esc(p.name)}${p.fill ? ' <small>D&S fill-in</small>' : p.id ? accAfter(e, p.id, p.key) : ' <small>not a member</small>'}${e.type === 'event' || e.type === 'party' ? '' : `<button class="fi ${p.fill ? 'on' : ''}" data-fillp="${i}" title="${p.fill ? 'Charge this player again' : 'Mark as D&S fill-in (court share not charged)'}" ${dis}>D&S</button>`}${p.fill ? '' : `<button class="sw" data-swap="${i}" title="Wrong person? Swap for the right member — items, payments and games move across" aria-label="Swap for another member">⇄</button>`}<button class="x" data-rmp="${i}" aria-label="Remove" ${pdis}>✕</button></span>`).join('') || '<span class="sub">No players yet. Add at least who booked.</span>'}</div>
     <div class="search"><input id="pq" placeholder="Search members by name or phone…" autocomplete="off"><div class="dd hidden" id="pdd"></div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${EDIT_LOCK ? '' : '<button class="btn btn-sm" data-act="fill">+ D&S fill-in player</button>'}<button class="btn btn-sm" data-act="newmember">+ New member</button></div>
     <div id="nmForm"></div></div>`;
@@ -1653,11 +1660,11 @@ async function checkAccounts(e) {
   }
 }
 async function writeAccounts(doc, oldMids) {
-  const keys = new Map(); for (const p of doc.players || []) if (p.id && !p.fill) keys.set(p.key, p.id);
-  for (const [k, mid] of Object.entries(oldMids)) if (!keys.has(k)) keys.set(k, mid);
+  const pairs = []; for (const p of doc.players || []) if (p.id && !p.fill) pairs.push([p.key, p.id, true]);
+  for (const [k, mid] of Object.entries(oldMids)) if (!pairs.some(([pk, pm]) => pk === k && pm === mid)) pairs.push([k, mid, false]);   // removed or swapped-out member
   const touched = new Set();
-  for (const [key, mid] of keys) {
-    const a = await loadAcct(mid, true), w = keys.has(key) && (doc.players || []).some(p => p.key === key && p.id) ? wantedTx(doc, key) : {};
+  for (const [key, mid, live] of pairs) {
+    const a = await loadAcct(mid, true), w = live ? wantedTx(doc, key) : {};
     const pname = ((doc.players || []).find(p => p.key === key) || {}).name || (doc.tabs && doc.tabs[key] && doc.tabs[key].name) || '';
     for (const kind of ['credit', 'owed', 'prevDues', 'useCredit']) {
       const id = `${doc.id}_${key}_${kind}`, cur = (a.tx || {})[id];
@@ -1794,8 +1801,10 @@ $('#sheet').addEventListener('click', async ev => {
     if (EDIT_LOCK && Math.round(calc(E).due) !== Math.round(before)) { E.players.splice(+d.rmp, 0, p); return toast('Removing this player would change the bill. Only an owner can do that now.', 4000); }
     return renderEditor(); }
   if (d.act === 'fill') { const n = E.players.filter(p => p.fill).length + 1; addPlayer({ key: 'fill-' + uid(), id: '', name: 'D&S fill-in' + (n > 1 ? ' ' + n : ''), fill: true }); return; }
+  if (d.swap != null) return openSwap(+d.swap);
   if (d.act === 'newmember') return newMemberForm();
   if (d.act === 'createmember') return createMember();
+  if (d.act === 'createmember-force') return createMember(true);
   if (d.pick) { const m = MEMBERS[d.pick]; if (m) addPlayer({ key: m.id, id: m.id, name: m.name }); return; }
   if (d.typed) { showGuestLevelPicker(d.typed); return; }
   if (d.guestlevel) { addGuestPlayer(d.guestname, d.guestlevel); return; }
@@ -1872,6 +1881,27 @@ $('#sheet').addEventListener('keydown', ev => {
 });
 
 /* ── Players & members ── */
+// Spelling-tolerant name matching: Shurav ≈ Saurav, Bhattachairya ≈ Battachariya
+const nameKey = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ')
+  .replace(/sh/g, 's').replace(/ph/g, 'f').replace(/([bdgkt])h/g, '$1').replace(/ch/g, 'c').replace(/w/g, 'v').replace(/z/g, 'j').replace(/q/g, 'k')
+  .replace(/y\b/g, 'i').replace(/ee|ii|ey/g, 'i').replace(/oo|uu/g, 'u').replace(/(.)\1+/g, '$1').replace(/\s+/g, ' ').trim();
+function lev(a, b) { const m = a.length, n = b.length; if (!m || !n) return m || n; let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
+const simWord = (a, b) => 1 - lev(a, b) / Math.max(a.length, b.length);
+function nameSim(q, m) {
+  const qt = nameKey(q).split(' ').filter(Boolean), names = [m.name, m.fullName].filter(Boolean).map(nameKey);
+  if (!qt.length) return 0;
+  let best = 0;
+  for (const nm of names) { const mt = nm.split(' ').filter(Boolean); if (!mt.length) continue;
+    const per = qt.map(w => Math.max(...mt.map(x => w.length >= 3 && x.startsWith(w) ? 1 : simWord(w, x))));
+    best = Math.max(best, per.reduce((x, y) => x + y, 0) / per.length, simWord(qt.join(''), mt.join(''))); }
+  return best;
+}
+function similarMembers(name, exclude = new Set(), min = 0.72) {
+  return Object.values(MEMBERS).filter(m => m && m.id && m.active !== false && !exclude.has(m.id)).map(m => ({ m, sc: nameSim(name, m) }))
+    .filter(x => x.sc >= min).sort((a, b) => b.sc - a.sc).slice(0, 5).map(x => x.m);
+}
+const phoneTail = m => { const d = String(m.phone || '').replace(/\D/g, ''); return d.length >= 4 ? '·· ' + d.slice(-4) : ''; };
 function searchMembers(q) {
   const dd = $('#pdd'); q = q.trim().toLowerCase();
   if (q.length < 1) { dd.classList.add('hidden'); return; }
@@ -1880,8 +1910,9 @@ function searchMembers(q) {
     ((m.name || '').toLowerCase().includes(q) || (m.fullName || '').toLowerCase().includes(q) || (qd.length >= 4 && String(m.phone || '').replace(/\D/g, '').includes(qd))))
     .sort((a, b) => ((a.name || '').toLowerCase().startsWith(q) ? 0 : 1) - ((b.name || '').toLowerCase().startsWith(q) ? 0 : 1) || (a.name || '').localeCompare(b.name || '')).slice(0, 8);
   const raw = $('#pq').value.trim();
-  dd.innerHTML = hits.map((m, i) => `<button data-pick="${esc(m.id)}" class="${i === 0 ? 'hl' : ''}"><span>${esc(m.name)}${m.fullName && m.fullName !== m.name ? ` <small>${esc(m.fullName)}</small>` : ''}</span><small>${esc(m.levelOverride || m.membership || '')}</small></button>`).join('')
-    + `<button data-act="newmember"><span>+ Add "${esc(raw)}" as a new member</span><small>recommended</small></button>`
+  if (q.length >= 3 && hits.length < 8) { const got = new Set(hits.map(h => h.id)); for (const m of similarMembers(raw, new Set([...have, ...got]))) if (hits.length < 8) { m._similar = true; hits.push(m); } }
+  dd.innerHTML = hits.map((m, i) => `<button data-pick="${esc(m.id)}" class="${i === 0 ? 'hl' : ''}"><span>${m._similar ? '<em class="simtag">similar spelling</em> ' : ''}${esc(m.name)}${m.fullName && m.fullName !== m.name ? ` <small>${esc(m.fullName)}</small>` : ''}</span><small>${esc(m.levelOverride || m.membership || '')}</small></button>`).join('')
+    + `<button data-act="newmember"><span>+ Add "${esc(raw)}" as a new member</span><small>${hits.length ? 'only if none of the above' : 'recommended'}</small></button>`
     + `<button data-typed="${esc(raw)}"><span>Add "${esc(raw)}" as a guest</span><small>choose level →</small></button>`;
   dd.classList.remove('hidden');
 }
@@ -1910,6 +1941,39 @@ function addGuestPlayer(name, level) {
   addPlayer({ key: 'guest-' + uid(), id: '', name, guestLevel: level, guestSeed: seed });
   $('#nmForm').innerHTML = '';
 }
+// Swap a player on this booking for the correct member record (e.g. a duplicate created with a misspelling).
+// The player's tab key stays the same, so their items, payments, account entries and games all move with them.
+function openSwap(i) {
+  const p = E.players[i]; if (!p) return;
+  closeGamePicker();
+  const ov = document.createElement('div'); ov.id = 'gpick'; ov.className = 'gpick';
+  const have = new Set(E.players.map(x => x.id).filter(Boolean));
+  const draw = q => {
+    q = (q || '').trim(); const ql = q.toLowerCase();
+    let list = q.length >= 1 ? Object.values(MEMBERS).filter(m => m && m.active !== false && !have.has(m.id) && ((m.name || '').toLowerCase().includes(ql) || (m.fullName || '').toLowerCase().includes(ql))).slice(0, 8) : [];
+    const sim = similarMembers(q || p.name, new Set([...have, ...list.map(m => m.id)]), 0.66);
+    return `<div class="gpick-in"><div class="gpick-h"><b>Swap ${esc(p.name)} for…</b><button class="btn btn-sm" data-gpx="1">Cancel</button></div>
+      <input id="swq" placeholder="Search members by name or phone" value="${esc(q)}" autocomplete="off" style="width:100%;margin-bottom:10px">
+      ${sim.length ? `<div class="gpick-cat">Similar names</div><div class="gpick-l">${sim.map(m => `<button data-swto="${esc(m.id)}">${esc(m.name)}<small>${esc(m.fullName && m.fullName !== m.name ? m.fullName : '')} ${phoneTail(m)}</small></button>`).join('')}</div>` : ''}
+      ${list.length ? `<div class="gpick-cat">Search results</div><div class="gpick-l">${list.map(m => `<button data-swto="${esc(m.id)}">${esc(m.name)}<small>${esc(m.fullName && m.fullName !== m.name ? m.fullName : '')} ${phoneTail(m)}</small></button>`).join('')}</div>` : ''}
+      ${p.id ? `<label class="swdup"><input type="checkbox" id="swDup" checked> Mark <b>${esc(p.name)}</b> as a duplicate, so it stops appearing in searches</label>` : ''}
+      <div class="sub">Items, payments, member-account entries and games on this booking move to the member you pick. Saves when you save the booking.</div></div>`;
+  };
+  ov.innerHTML = draw('');
+  ov.addEventListener('input', ev => { if (ev.target.id === 'swq') { const v = ev.target.value, pos = ev.target.selectionStart, dup = ($('#swDup') || {}).checked; ov.innerHTML = draw(v); const inp = $('#swq'); inp.focus(); inp.setSelectionRange(pos, pos); if ($('#swDup')) $('#swDup').checked = dup !== false; } });
+  ov.addEventListener('click', ev => {
+    if (ev.target === ov || ev.target.closest('[data-gpx]')) return closeGamePicker();
+    const b = ev.target.closest('[data-swto]'); if (!b) return;
+    const m = MEMBERS[b.dataset.swto]; if (!m) return;
+    const oldId = p.id, markDup = oldId && ($('#swDup') || {}).checked;
+    p.id = m.id; p.name = m.name; delete p.guestLevel; delete p.guestSeed;
+    for (const g of E.games || []) if ([g.a1, g.a2, g.b1, g.b2].includes(p.key)) g._saved = null;   // re-send those games with the right name
+    if (markDup) (E._dupes ||= []).push({ id: oldId, into: m.id });
+    closeGamePicker(); warmAccts([p]); renderEditor();
+    toast(`Swapped to ${m.name}. Save the booking to apply.`, 4000);
+  });
+  document.body.appendChild(ov); setTimeout(() => { const i2 = $('#swq'); if (i2) i2.focus(); }, 30);
+}
 function newMemberForm() {
   const typed = ($('#pq') || {}).value || '';
   $('#nmForm').innerHTML = `<div class="payform" style="margin-top:12px"><div class="cat" style="margin:0">New member · saved to the members list</div>
@@ -1919,9 +1983,15 @@ function newMemberForm() {
   const dd = $('#pdd'); if (dd) dd.classList.add('hidden');
   $('#nmName').focus();
 }
-async function createMember() {
+async function createMember(force) {
   const name = $('#nmName').value.trim(), phone = $('#nmPhone').value.trim();
   if (!name) { $('#nmErr').textContent = 'Name is required.'; return; }
+  if (!force) {   // a member with a similar name is far more likely than a new person: ask first
+    const have = new Set(E.players.map(p => p.id).filter(Boolean)), sim = similarMembers(name + ' ' + $('#nmFull').value, have, 0.7);
+    if (sim.length) { $('#nmErr').innerHTML = `<div class="simbox"><b>Is it one of these members?</b> Similar names are already on the list:
+      ${sim.map(m => `<button class="btn btn-sm" data-pick="${esc(m.id)}">${esc(m.name)}${m.fullName && m.fullName !== m.name ? ' · ' + esc(m.fullName) : ''}${phoneTail(m) ? ' <small>' + phoneTail(m) + '</small>' : ''}</button>`).join('')}
+      <button class="btn btn-sm btn-ghost" data-act="createmember-force">None of these — add ${esc(name)} as new</button></div>`; return; }
+  }
   const dupe = Object.values(MEMBERS).find(m => m && ((m.name || '').toLowerCase() === name.toLowerCase() || (phone && phone.replace(/\D/g, '').length >= 10 && String(m.phone || '').replace(/\D/g, '').endsWith(phone.replace(/\D/g, '').slice(-10)))));
   if (dupe) { $('#nmErr').innerHTML = `Looks like <b>${esc(dupe.name)}</b> already exists. <button class="btn btn-sm" data-pick="${esc(dupe.id)}">Use ${esc(dupe.name)}</button>`; return; }
   let id = slug(name) || 'member', n = 2; while (MEMBERS[id]) id = slug(name) + '-' + n++;
