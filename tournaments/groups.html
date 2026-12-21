@@ -697,7 +697,7 @@ window.sdxSend = async () => {
     const [a, b] = E.sides(f, teams, fx); const ta = teams[a], tb = teams[b]; if (!ta || !tb) return;
     const A = [ta.p1, ta.p2].map(n => idOf[nrm(n)]), B = [tb.p1, tb.p2].map(n => idOf[nrm(n)]);
     const id = `${curId}-m${f.n}`; keep.add(id);
-    batch[`openPlayMatches/${id}`] = { teamA: A.map(nameOf), teamB: B.map(nameOf), teamAIds: A, teamBIds: B, a: f.g1, b: f.g2, date: tdate, source: 'tournament', tournamentId: curId, round: f.slot || f.n, note: `${cur.name} · ${f.label || f.stage || 'Match ' + f.n}` };
+    batch[`openPlayMatches/${id}`] = { teamA: A.map(nameOf), teamB: B.map(nameOf), teamAIds: A, teamBIds: B, a: f.g1, b: f.g2, date: tdate, source: 'tournament', status: 'confirmed', format: 'competitive', enteredAt: new Date().toISOString(), tournamentId: curId, round: f.slot || f.n, note: `${cur.name} · ${f.label || f.stage || 'Match ' + f.n}` };
   });
   Object.keys(op).forEach(k => { if (k.indexOf(curId + '-m') === 0 && !keep.has(k)) batch[`openPlayMatches/${k}`] = null; });
   const rank = E.finalRanking(teams, fx).sort((x, y) => x.rank - y.rank);
