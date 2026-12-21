@@ -229,6 +229,7 @@
   <div id="v-standings" class="hidden">
     <div class="tg" id="st-groups"></div>
     <div class="card" id="st-final"></div>
+    <div class="card" id="sdx-card"></div>
   </div>
 </div>
 
@@ -396,7 +397,7 @@ window.showTab = t => {
   ['teams', 'fixtures', 'standings', 'progress'].forEach(v => $('v-' + v).classList.toggle('hidden', v !== t));
   if (cur) renderAll();
 };
-function renderAll() { if (!cur) return; $('v-new').classList.contains('hidden') && $('tabs').classList.remove('hidden'); renderTeams(); renderFixtures(); renderStandings(); renderProgress(); }
+function renderAll() { if (!cur) return; $('v-new').classList.contains('hidden') && $('tabs').classList.remove('hidden'); renderTeams(); renderFixtures(); renderStandings(); renderProgress(); renderSdxCard(); }
 
 // ===== Teams =====
 function pairSdx(t) {
@@ -630,6 +631,85 @@ function renderProgress() {
 }
 
 // ===== Standings =====
+// ===== Send results to SDX =====
+const nrm = x => String(x || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const last10 = x => String(x || '').replace(/\D/g, '').slice(-10);
+function lev(a, b) { const m = [...Array(a.length + 1)].map((_, i) => [i]); for (let j = 1; j <= b.length; j++) m[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return m[a.length][b.length]; }
+let sdxCtx = null, sdxPick = {};   // sdxPick: normalized player name -> member id (confirmed by staff)
+function renderSdxCard() {
+  const c = $('sdx-card'); if (!c || !cur || sdxCtx) return;   // keep an open review on screen
+  const done = fixturesArr().filter(E.isDone).length, total = fixturesArr().length;
+  const sent = cur.sdx && cur.sdx.sentAt ? `<p style="color:var(--success);margin:0 0 10px">Sent to SDX on ${new Date(cur.sdx.sentAt).toLocaleString()} (${cur.sdx.matches} matches). Sending again replaces them.</p>` : '';
+  c.innerHTML = `<h3>Send results to SDX</h3>${sent}<p style="color:var(--muted);margin:0 0 10px">When every match is scored, this saves all matches to the member database so SDX ratings update, and adds the tournament card in Admin → Tournaments. You will see a check first. ${done} of ${total} matches scored.</p><button class="btn btn-primary" onclick="sdxReview()">Review and send to SDX</button><div id="sdx-box" style="margin-top:12px"></div>`;
+}
+window.sdxReview = async () => {
+  const box = $('sdx-box'); box.innerHTML = '<p>Checking players against the member database…</p>';
+  try {
+    const [mS, rS, oS] = await Promise.all([get(ref(db, 'members')), get(ref(db, 'santaSmashCup/registrants')), get(ref(db, 'openPlayMatches'))]);
+    const members = mS.val() || {}, regs = rS.val() || {}, op = oS.val() || {};
+    const fx = fixturesArr(), teams = cur.teams || {};
+    const played = fx.filter(E.isDone), notPlayed = fx.filter(f => !E.isDone(f));
+    const names = []; const seen = new Set();
+    played.forEach(f => E.sides(f, teams, fx).forEach(id => { const t = teams[id]; if (t) [t.p1, t.p2].forEach(n => { const k = nrm(n); if (k && !seen.has(k)) { seen.add(k); names.push(String(n).trim()); } }); }));
+    const mem = Object.keys(members).map(id => ({ id, name: String(members[id].name || members[id].fullName || '').trim(), n: nrm(members[id].name || members[id].fullName), ph: last10(members[id].phone) })).filter(m => m.n);
+    const resolve = nm => {
+      const k = nrm(nm);
+      if (sdxPick[k]) return { id: sdxPick[k], how: 'confirmed' };
+      const ex = mem.filter(m => m.n === k); if (ex.length === 1) return { id: ex[0].id, how: 'name' };
+      const reg = Object.values(regs).find(r => r && nrm(r.name) === k);
+      if (reg) {
+        if (reg.memberKey && members[reg.memberKey]) return { id: reg.memberKey, how: 'registration' };
+        const ph = last10(reg.phone); const byPh = ph.length === 10 ? mem.filter(m => m.ph === ph) : [];
+        if (byPh.length === 1) return { id: byPh[0].id, how: 'phone' };
+      }
+      const sc = mem.map(m => ({ m, d: lev(k, m.n) })).sort((a, b) => a.d - b.d);
+      const sug = sc[0] && sc[0].d <= 3 && (!sc[1] || sc[1].d > sc[0].d) ? sc[0].m.id : '';
+      return { id: '', sug, how: 'none' };
+    };
+    sdxCtx = { members, played, notPlayed, rows: names.map(n => ({ name: n, ...resolve(n) })), op, mem };
+    renderSdxReview();
+  } catch (e) { box.innerHTML = `<p style="color:var(--danger)">Could not check: ${esc(e.message || e)}</p>`; }
+};
+window.sdxConfirm = i => { const r = sdxCtx.rows[i], v = $('sdx-sel-' + i).value; if (!v) return toast('Pick the member first', 'bad'); sdxPick[nrm(r.name)] = v; sdxReview(); };
+function renderSdxReview() {
+  const { rows, played, notPlayed, members, op, mem } = sdxCtx, box = $('sdx-box');
+  const bad = rows.filter(r => !r.id);
+  const ids = rows.filter(r => r.id).map(r => r.id), dup = ids.filter((x, i) => ids.indexOf(x) !== i);
+  const opts = '<option value="">Choose member…</option>' + mem.slice().sort((a, b) => a.name.localeCompare(b.name)).map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  const already = Object.keys(op).filter(k => k.indexOf(curId + '-m') === 0).length;
+  const list = rows.map((r, i) => r.id
+    ? `<div class="trow"><span>${esc(r.name)}</span><span style="color:var(--success)">✓ ${esc(members[r.id].name || members[r.id].fullName)}</span></div>`
+    : `<div class="trow" style="flex-wrap:wrap;gap:6px"><span style="color:var(--danger);flex:1;min-width:160px">${esc(r.name)}: no member found</span><select class="form-input" id="sdx-sel-${i}" style="width:auto;max-width:240px">${opts.replace(`value="${r.sug}"`, `value="${r.sug}" selected`)}</select><button class="btn btn-secondary btn-sm" onclick="sdxConfirm(${i})">Confirm</button></div>`).join('');
+  box.innerHTML = `<p><b>${played.length}</b> scored matches, <b>${rows.length}</b> players. ${notPlayed.length ? `<span style="color:var(--danger)">${notPlayed.length} matches have no score and will be left out.</span>` : 'Every match has a score.'}${already ? ` ${already} matches from this tournament are already saved and will be replaced.` : ''}</p>
+    ${bad.length ? `<p style="color:var(--danger)">${bad.length} player${bad.length > 1 ? 's' : ''} could not be matched to a member. Choose the right member for each and press Confirm. Nothing is saved until every player is matched.</p>` : ''}
+    ${dup.length ? `<p style="color:var(--danger)">Two players resolve to the same member: ${esc([...new Set(dup)].map(i => members[i].name).join(', '))}. Fix before sending.</p>` : ''}
+    <div style="max-height:320px;overflow:auto;margin:8px 0">${list}</div>
+    <button class="btn btn-primary" ${bad.length || dup.length || !played.length ? 'disabled' : ''} onclick="sdxSend()">Send ${played.length} matches to SDX</button>`;
+}
+window.sdxSend = async () => {
+  if (!sdxCtx || sdxCtx.rows.some(r => !r.id)) return;
+  const { rows, played, members, op } = sdxCtx, fx = fixturesArr(), teams = cur.teams || {};
+  const idOf = {}; rows.forEach(r => { idOf[nrm(r.name)] = r.id; });
+  const nameOf = id => String(members[id].name || members[id].fullName).trim();
+  const tdate = (cur.config && cur.config.date) || new Date().toISOString().slice(0, 10);
+  const batch = {}; const keep = new Set();
+  played.forEach(f => {
+    const [a, b] = E.sides(f, teams, fx); const ta = teams[a], tb = teams[b]; if (!ta || !tb) return;
+    const A = [ta.p1, ta.p2].map(n => idOf[nrm(n)]), B = [tb.p1, tb.p2].map(n => idOf[nrm(n)]);
+    const id = `${curId}-m${f.n}`; keep.add(id);
+    batch[`openPlayMatches/${id}`] = { teamA: A.map(nameOf), teamB: B.map(nameOf), teamAIds: A, teamBIds: B, a: f.g1, b: f.g2, date: tdate, source: 'tournament', tournamentId: curId, round: f.slot || f.n, note: `${cur.name} · ${f.label || f.stage || 'Match ' + f.n}` };
+  });
+  Object.keys(op).forEach(k => { if (k.indexOf(curId + '-m') === 0 && !keep.has(k)) batch[`openPlayMatches/${k}`] = null; });
+  const rank = E.finalRanking(teams, fx).sort((x, y) => x.rank - y.rank);
+  const tn = id => { const t = teams[id]; return t ? `${nameOf(idOf[nrm(t.p1)])} / ${nameOf(idOf[nrm(t.p2)])}` : ''; };
+  const wins = id => E.standings(teams, fx, id.charAt(0)).find(r => r.id === id);
+  batch[`tournaments/_meta/${curId}`] = { key: curId, name: cur.name, format: 'Groups + semifinals', sport: 'padel', date: tdate, time: (cur.config && cur.config.startTime) || '', players: rows.length, courts: (cur.config && cur.config.courts) || 2, rounds: fx.length, roundsDone: played.length, status: 'completed', winner: rank[0] ? tn(rank[0].id) : null, standings: rank.slice(0, 4).map(r => ({ pos: r.rank, name: tn(r.id), pts: ((wins(r.id) || {}).W) || 0 })), updatedAt: Date.now() };
+  batch[`tournaments/${curId}/status`] = 'completed';
+  batch[`tournaments/${curId}/sdx`] = { sentAt: Date.now(), matches: played.length };
+  try { await update(ref(db), batch); toast(`Saved ${played.length} matches to SDX`); sdxCtx = null; renderSdxCard(); }
+  catch (e) { toast('Not saved: ' + (e.message || e), 'bad'); }
+};
+
 function renderStandings() {
   const box = $('st-groups'); if (!box) return;
   const fx = fixturesArr(), teams = cur.teams || {};
