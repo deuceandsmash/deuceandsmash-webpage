@@ -11,6 +11,7 @@ Static site, published by Vercel from this repo. **Every push to `main` goes liv
 | `/tournaments/` | Tournament admin & scoreboards |
 | `/ops/` | Owners-only ops dashboard (Google sign-in) |
 | `/ops/entry/` | Front-desk booking entry (club account + owners) |
+| `/finance/` | Owners-only finance: GST, expenses, TDS. Data under `expenses/finance` in the ops database. No names, PANs or amounts belong in this repo |
 | `/bazaar/` | Bazaar: public listing of gear for sale (new + pre-owned). Firebase project `deuceandsmash-bazaar` |
 | `/bazaar/admin/` | Bazaar owners' admin (Google sign-in, owners only) |
 | `google376c53379fc20b77.html` | Google Search Console verification — keep |

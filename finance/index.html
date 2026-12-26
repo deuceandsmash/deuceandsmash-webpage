@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>D&S Finance — Deuce & Smash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#0E0E2C; --card:#16163C; --card2:#1C1C48; --line:#2A2A57; --grid:#24244C; --axis:#3A3A6A;
+  --text:#F2F2F7; --text2:#B9B9D3; --muted:#8C8CB0;
+  --yellow:#F5D628; --navy:#0E0E2C;
+  --padel:#3987e5; --pickle:#5fa30f;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+  --good:#0ca30c; --goodText:#3ccf3c; --warn:#fab219; --serious:#ec835a; --crit:#e05555;
+  --r:14px;
+  --head:'Bebas Neue', Impact, sans-serif;
+  --body:'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --ui:'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page);color:var(--text);font-family:var(--body);font-size:16px}
+button,input,select{font-family:var(--ui);font-size:14px}
+button{cursor:pointer}
+.hidden{display:none!important}
+#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.gate-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:40px 32px;text-align:center}
+.gate-card img{width:260px;max-width:80%}
+.gate-msg{margin:18px 0;color:var(--text2);font-family:var(--ui);font-size:14px}
+header{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:1440px;margin:0 auto;padding:12px 20px}
+.brand{font-family:var(--head);font-size:30px;letter-spacing:.05em;display:flex;gap:10px;align-items:center;margin-right:auto}
+.brand img{height:26px}
+nav{display:flex;gap:4px;max-width:1440px;margin:0 auto;padding:0 20px;overflow-x:auto}
+nav a{font-family:var(--head);font-size:21px;letter-spacing:.05em;color:var(--muted);text-decoration:none;padding:8px 14px;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{color:var(--yellow);border-color:var(--yellow)}
+main{max-width:1440px;margin:0 auto;padding:18px 20px 80px}
+.btn{border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:999px;padding:8px 15px;font-weight:600;text-decoration:none;display:inline-block}
+.btn.pri{background:var(--yellow);color:var(--navy);border-color:var(--yellow)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .l{font-size:14px;color:var(--text2);text-transform:uppercase;font-weight:600}
+.kpi .v{font-size:32px;font-weight:600;margin-top:4px}
+.kpi .f{font-family:var(--ui);font-size:12.5px;color:var(--muted);margin-top:4px}
+.card{margin-bottom:16px}
+h3{font-family:var(--head);font-weight:400;font-size:24px;letter-spacing:.04em;margin-bottom:8px}
+.note{font-family:var(--ui);font-size:13px;color:var(--muted);margin:6px 0;line-height:1.5}
+.banner{border:1px solid #6b5310;background:#2a2412;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-family:var(--ui);font-size:14px;line-height:1.5}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-family:var(--ui);font-size:13.5px;font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th.l,td.l{text-align:left}
+td small{display:block;color:var(--muted)}
+tr.tot td{font-weight:600;border-top:1px solid var(--axis)}
+input,select{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;min-width:0}
+input[type=checkbox]{width:18px;height:18px}
+td input[type=number]{width:96px;text-align:right}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-family:var(--ui);font-size:12.5px;color:var(--text2)}
+.ok{color:#3ccf3c}.due{color:#fab219}
+#modal{position:fixed;inset:0;background:rgba(5,5,20,.75);z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+#modal>div{width:100%;max-width:720px;background:var(--page);border:1px solid var(--line);border-radius:18px;padding:20px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0A0A20;border:1px solid var(--axis);border-radius:10px;padding:10px 16px;font-family:var(--ui);font-size:14px;z-index:30}
+</style>
+</head>
+<body>
+<section id="gate"><div class="gate-card">
+  <img src="/assets/deuce-and-smash-logo.png" alt="Deuce &amp; Smash">
+  <div class="gate-msg" id="gateMsg">Finance — owners only</div>
+  <div id="gateBody"></div>
+</div></section>
+<div id="app" class="hidden">
+  <header>
+    <div class="row">
+      <div class="brand"><img src="/assets/deuce-and-smash-logo.png" alt="Deuce &amp; Smash">FINANCE</div>
+      <a class="btn sm" href="/ops/">Ops dashboard</a>
+      <button class="btn sm" id="refresh">Refresh</button>
+      <button class="btn sm" id="signOut">Sign out</button>
+    </div>
+    <nav id="nav"><a href="#gst">GST</a><a href="#cash">Cash</a><a href="#expenses">Expenses</a><a href="#tds">TDS</a><a href="#setup">Setup</a></nav>
+  </header>
+  <main><div id="view"></div></main>
+</div>
+<div id="modal" class="hidden"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
