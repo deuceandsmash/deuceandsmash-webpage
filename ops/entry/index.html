@@ -667,7 +667,7 @@ function buildDoc(e, id, now) {
   return {
     id, date: e.date, dateMs: dateMsIST(e.date), start: e.start, minutes: e.minutes, startTime: hm24(e.start), endTime: hm24(e.start + e.minutes),
     sport: e.sport, courts: e.courts, type: e.type, source: e.source, level: e.type === 'open_play' ? (e.level || '') : '', group: e.type === 'open_play' ? (e.group || 'Community') : '',
-    players: e.players.map(p => ({ key: p.key, id: p.id || '', name: p.name, fill: !!p.fill, booker: !!p.booker })),
+    players: e.players.map(p => ({ key: p.key, id: p.id || '', name: p.name, fill: !!p.fill, booker: !!p.booker, ...(!p.id && !p.fill ? { guest: true, ...(p.guestLevel ? { guestLevel: p.guestLevel, guestSeed: GUEST_SEEDS[p.guestLevel] ?? 2.5 } : {}) } : {}) })),
     charge: { mode: c.isEv ? 'event' : e.charge.mode || 'court', rateCard: c.auto, peakMin: c.cc.peak, offMin: c.cc.off, override: e.charge.override === '' ? null : e.charge.override ?? null,
       overrideReason: e.charge.overrideReason || '', perPerson: c.perPerson, eventFee: c.isEv ? +e.charge.eventFee || 0 : null },
     items: cleanItems, itemsDetail, itemSnap: snap,
@@ -1048,8 +1048,8 @@ function renderEditor() {
 
   h += `<div class="sec"><h4>Players <small>${e.players.length} of ${c.expected} · can be completed during play · ★ = who booked</small></h4>
     <div class="players">${e.players.map((p, i) => `<span class="pl ${p.fill ? 'fill' : ''}"><button class="star ${p.booker ? 'on' : ''}" data-booker="${i}" title="Booked by" ${pdis}>★</button>${esc(p.name)}${p.fill ? ' <small>D&S fill-in</small>' : p.id ? accAfter(e, p.id, p.key) : ' <small>not a member</small>'}${e.type === 'event' || e.type === 'party' ? '' : `<button class="fi ${p.fill ? 'on' : ''}" data-fillp="${i}" title="${p.fill ? 'Charge this player again' : 'Mark as D&S fill-in (court share not charged)'}" ${dis}>D&S</button>`}${p.fill ? '' : `<button class="sw" data-swap="${i}" title="Wrong person? Swap for the right member — items, payments and games move across" aria-label="Swap for another member">⇄</button>`}<button class="x" data-rmp="${i}" aria-label="Remove" ${pdis}>✕</button></span>`).join('') || '<span class="sub">No players yet. Add at least who booked.</span>'}</div>
-    <div class="search"><input id="pq" placeholder="Search members by name or phone…" autocomplete="off"><div class="dd hidden" id="pdd"></div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${EDIT_LOCK ? '' : '<button class="btn btn-sm" data-act="fill">+ D&S fill-in player</button>'}<button class="btn btn-sm" data-act="newmember">+ New member</button></div>
+    <div class="search"><input id="pq" placeholder="Search members, or type a walk-in's name…" autocomplete="off"><div class="dd hidden" id="pdd"></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${EDIT_LOCK ? '' : '<button class="btn btn-sm" data-act="fill">+ D&S fill-in player</button>'}<button class="btn btn-sm" data-act="addguest" title="A walk-in who isn't a member: no profile needed">+ Guest (walk-in)</button><button class="btn btn-sm" data-act="newmember">+ New member</button></div>
     <div id="nmForm"></div></div>`;
 
   h += `<div class="sec"><h4>Court charge</h4>`;
@@ -1126,7 +1126,7 @@ const saveLabel = c => E.status === 'booked' && c.remaining > 0.5 ? 'Save · kee
 const STD_GUESTS = ['Unknown', 'Beginner', 'Intermediate', 'Advanced'].map(l => ({ key: 'guest:' + l, name: 'Guest – ' + l, from: '', guest: true }));
 const isStdGuest = k => typeof k === 'string' && k.startsWith('guest:');
 function gamePool(e, withGuests = true) {
-  const pool = e.players.filter(p => p.id || p.guestSeed != null).map(p => ({ key: p.key, name: p.name, from: '', guestSeed: p.guestSeed }));
+  const pool = e.players.filter(p => p.id || (!p.fill && p.name)).map(p => ({ key: p.key, name: p.name, from: '', guestSeed: p.id ? undefined : (p.guestSeed ?? GUEST_SEEDS.Unknown) }));
   if (withGuests) pool.push(...STD_GUESTS);
   if (e.type === 'open_play') for (const x of Object.values(ENTRIES)) {
     if (!x || x.id === e.id || x.date !== e.date || x.type !== 'open_play' || x.sport !== 'padel' || x.status === 'cancelled') continue;
@@ -1344,7 +1344,7 @@ async function writeGames(e, id) {
     const mid_ = k => (MEMBERS[k] ? k : '');
     // Collect guest seeds for any non-member players in this game
     const guestSeeds = {};
-    [g.a1, g.a2, g.b1, g.b2].forEach(k => { const p = e.players.find(x => x.key === k); if (p && p.guestSeed != null) guestSeeds[p.name] = p.guestSeed; });
+    [g.a1, g.a2, g.b1, g.b2].forEach(k => { const p = e.players.find(x => x.key === k); if (p && !p.id && !p.fill) guestSeeds[String(p.name).replace(/[.#$/\[\]]/g, ' ').trim() || 'Guest'] = p.guestSeed ?? GUEST_SEEDS.Unknown; });
     await set(ref(clubDb, `openPlayMatches/${matchId}`), { date: e.date, format: 'openplay', teamA, teamB, teamAIds: [mid_(g.a1), mid_(g.a2)], teamBIds: [mid_(g.b1), mid_(g.b2)], a: sc.a, b: sc.b, score: sc.score, sets: sc.sets, setsData: sc.setsData,
       status: 'confirmed', enteredAt: now, note: `Desk — ${teamA.join(' & ')} vs ${teamB.join(' & ')}`, source: 'desk', bookingId: id, court: e.courts.join(','), session: e.type === 'open_play' ? 'desk-' + id : '',
       ...(Object.keys(guestSeeds).length ? { guestSeeds } : {}) });
@@ -1609,7 +1609,7 @@ function validate() {
   if (!e.date) errs.push('Pick a date.');
   if (!e.courts.length) errs.push('Pick a court.');
   if (e.courts.some(ct => cf[ct])) errs.push('A court is double-booked.');
-  if (!e.players.length) errs.push('Add who booked.');
+  if (!e.players.length) { const raw = (($('#pq') || {}).value || '').trim(); errs.push(raw ? `"${raw}" isn't added yet: tap "+ Guest (walk-in)" for a walk-in, or pick the member from the list.` : 'Add who booked: pick a member, or type a walk-in\'s name and tap "+ Guest (walk-in)".'); }
   if (!c.isEv && e.charge.mode !== 'player' && e.charge.override !== '' && e.charge.override != null && !e.charge.overrideReason) errs.push('Give a reason for the overridden charge.');
   if (c.isEv && !(+e.charge.eventFee > 0)) errs.push('Enter the event fee.');
   if (e.sport === 'padel') errs.push(...gameProblems(e));
@@ -1833,8 +1833,9 @@ $('#sheet').addEventListener('click', async ev => {
   if (d.act === 'createmember') return createMember();
   if (d.act === 'createmember-force') return createMember(true);
   if (d.pick) { const m = MEMBERS[d.pick]; if (m) addPlayer({ key: m.id, id: m.id, name: m.name }); return; }
-  if (d.typed) { showGuestLevelPicker(d.typed); return; }
-  if (d.guestlevel) { addGuestPlayer(d.guestname, d.guestlevel); return; }
+  if (d.typed) { addGuestPlayer(d.typed); return; }
+  if (d.act === 'addguest') { const raw = (($('#pq') || {}).value || '').trim(); if (raw) return addGuestPlayer(raw); $('#pq').focus(); return toast('Type the walk-in\'s name in the box, then tap "+ Guest (walk-in)" again.'); }
+  if (d.guestlevel) { const p = E.players.find(x => x.key === d.guestkey); if (p) { p.guestLevel = d.guestlevel; p.guestSeed = GUEST_SEEDS[d.guestlevel] ?? 2.5; } $('#nmForm').innerHTML = ''; return renderEditor(); }
   if (d.gpick) { const g = E.games.find(x => x.lid === d.g); if (g) openGamePicker(g, d.gpick, gamePool(E)); return; }
   if (d.gedit || d.gdone) { const g = E.games.find(x => x.lid === (d.gedit || d.gdone)); if (g) g._edit = !!d.gedit; return renderEditor(); }
   if (d.gaddset || d.grmset) { const g = E.games.find(x => x.lid === (d.gaddset || d.grmset)); if (g) { const S = setsOf(g); if (d.gaddset) S.push({ a: '', b: '' }); else S.pop(); syncScore(g); } return renderEditor(); }
@@ -1939,8 +1940,10 @@ function searchMembers(q) {
   const raw = $('#pq').value.trim();
   if (q.length >= 3 && hits.length < 8) { const got = new Set(hits.map(h => h.id)); for (const m of similarMembers(raw, new Set([...have, ...got]))) if (hits.length < 8) { m._similar = true; hits.push(m); } }
   dd.innerHTML = hits.map((m, i) => `<button data-pick="${esc(m.id)}" class="${i === 0 ? 'hl' : ''}"><span>${m._similar ? '<em class="simtag">similar spelling</em> ' : ''}${esc(m.name)}${m.fullName && m.fullName !== m.name ? ` <small>${esc(m.fullName)}</small>` : ''}</span><small>${esc(m.levelOverride || m.membership || '')}</small></button>`).join('')
-    + `<button data-act="newmember"><span>+ Add "${esc(raw)}" as a new member</span><small>${hits.length ? 'only if none of the above' : 'recommended'}</small></button>`
-    + `<button data-typed="${esc(raw)}"><span>Add "${esc(raw)}" as a guest</span><small>choose level →</small></button>`;
+  const guestBtn = `<button data-typed="${esc(raw)}"><span>+ Add "${esc(raw)}" as a guest</span><small>walk-in · no profile needed</small></button>`,
+    memberBtn = `<button data-act="newmember"><span>+ Add "${esc(raw)}" as a new member</span><small>${hits.length ? 'only if none of the above' : 'saves a profile'}</small></button>`;
+  // No member matches → the guest option comes first, so Enter adds the walk-in straight away
+  dd.innerHTML = hits.length ? dd.innerHTML + memberBtn + guestBtn : guestBtn.replace('<button ', '<button class="hl" ') + memberBtn;
   dd.classList.remove('hidden');
 }
 function addPlayer(p) {
@@ -1952,21 +1955,22 @@ function addPlayer(p) {
   const q = $('#pq'); if (q) q.focus();
 }
 const GUEST_SEEDS = {'Beginner':0.75,'Intermediate':3.0,'Advanced':5.5,'Unknown':2.5};
-function showGuestLevelPicker(name) {
-  const dd = $('#pdd'); if (dd) dd.classList.add('hidden');
-  $('#nmForm').innerHTML = `<div class="payform" style="margin-top:12px">
-    <div class="cat" style="margin:0">Guest level for <b>${esc(name)}</b></div>
+// Padel only: the guest's rough level seeds other players' ratings. Optional; Unknown is used until one is picked.
+function showGuestLevelPicker(p) {
+  const f = $('#nmForm'); if (!f) return;
+  f.innerHTML = `<div class="payform" style="margin-top:12px">
+    <div class="cat" style="margin:0">Level for <b>${esc(p.name)}</b> <small style="color:var(--muted)">(optional · used for padel ratings)</small></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-      ${['Unknown','Beginner','Intermediate','Advanced'].map(l =>
-        `<button class="btn btn-sm" data-guestlevel="${esc(l)}" data-guestname="${esc(name)}">${l}</button>`).join('')}
-    </div>
-    <div class="sub" style="margin-top:8px">Pick the closest level — this sets the SDX seed used to calculate other players' ratings.</div>
-  </div>`;
+      ${['Unknown', 'Beginner', 'Intermediate', 'Advanced'].map(l => `<button class="btn btn-sm${(p.guestLevel || 'Unknown') === l ? ' btn-primary' : ''}" data-guestlevel="${esc(l)}" data-guestkey="${esc(p.key)}">${l}</button>`).join('')}
+    </div></div>`;
 }
-function addGuestPlayer(name, level) {
-  const seed = GUEST_SEEDS[level] ?? 2.5;
-  addPlayer({ key: 'guest-' + uid(), id: '', name, guestLevel: level, guestSeed: seed });
-  $('#nmForm').innerHTML = '';
+// A walk-in who isn't a member: added straight away by name, no profile needed
+function addGuestPlayer(name) {
+  name = String(name || '').trim().replace(/\s+/g, ' '); if (!name) return;
+  const p = { key: 'guest-' + uid(), id: '', name, ...(E.sport === 'padel' ? { guestLevel: 'Unknown', guestSeed: GUEST_SEEDS.Unknown } : {}) };
+  addPlayer(p);
+  if (!E.players.includes(p)) return;   // refused (bill locked)
+  if (E.sport === 'padel') showGuestLevelPicker(p);
 }
 // Swap a player on this booking for the correct member record (e.g. a duplicate created with a misspelling).
 // The player's tab key stays the same, so their items, payments, account entries and games all move with them.
