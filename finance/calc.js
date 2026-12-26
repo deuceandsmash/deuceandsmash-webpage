@@ -144,3 +144,19 @@ export function moneyByDay(sheetRecs, deskEntries, topups, cutover, methods) {
   for (const t of topups) if (t.date >= cutover) add(t.date, t.method, t.amount);
   return out;
 }
+
+// GST credit expected on club setup spend. Only 'expected' lines add to the carried credit:
+// 'in portal balance' is already inside the opening figure, 'not claimable' is dropped.
+export const SETUP_STATUS = ['expected', 'in portal balance', 'not claimable'];
+export function setupCredit(lines) {
+  const t = Object.fromEntries(SETUP_STATUS.map(s => [s, 0]));
+  for (const l of Object.values(lines || {})) t[l.status in t ? l.status : 'expected'] += +l.gst || 0;
+  return t;
+}
+export function setupWarnings(date, registeredFrom = '2026-03-27') {
+  const out = [];
+  if (!date) return ['no invoice date'];
+  if (date < registeredFrom) out.push('before GST registration');
+  if (date < '2026-04-01') out.push('claim deadline was 30 Nov 2026');
+  return out;
+}

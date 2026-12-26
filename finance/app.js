@@ -84,8 +84,8 @@ function viewCash() {
 
 // ── GST ──
 function viewGst() {
-  const R = rates(), start = cutover().slice(0, 7), opening = (F.settings || {}).openingCredit;
-  const all = C.gstMonths(SALES, F.months || {}, R, firstMonth(), ym > nowYm() ? ym : nowYm(), start, opening);
+  const R = rates(), start = cutover().slice(0, 7), opening = (F.settings || {}).openingCredit, setupDue = C.setupCredit(F.setupItc).expected;
+  const all = C.gstMonths(SALES, F.months || {}, R, firstMonth(), ym > nowYm() ? ym : nowYm(), start, (+opening || 0) + setupDue);
   const M = all.find(x => x.ym === ym) || C.gstMonths([], F.months || {}, R, ym, ym)[0];
   const inMonth = SALES.filter(s => s.date.startsWith(ym));
   const classes = Object.keys(R).filter(k => M.by[k]);
@@ -115,6 +115,7 @@ function viewGst() {
   return `<div class="bar">${monthPicker()}${['day', 'week', 'month'].map(g => `<button class="btn sm ${grain === g ? 'pri' : ''}" data-grain="${g}">${g === 'day' ? 'Daily' : g === 'week' ? 'Weekly' : 'Monthly'}</button>`).join('')}<button class="btn sm" data-act="csv">Download sales CSV</button></div>
     ${ym + '-01' < cutover() ? `<div class="banner">Unverified month: sales come from the Google Sheet and may differ from the returns your auditor filed.${inMonth.some(s => s.cls === 'beverage') ? ` The sheet doesn't say which drink was sold, so all drinks are taxed at ${R.beverage.rate}%.` : ''}</div>` : ''}
     ${ym >= start && opening === undefined ? `<div class="banner">No opening credit balance entered, so ${fm(start)} starts from zero. Add the GST portal balance in <a href="#setup" style="color:inherit">Setup</a>.</div>` : ''}
+    ${ym >= start && setupDue ? `<div class="banner">The credit carried from ${fm(start)} includes ${inr(setupDue)} expected on setup costs, not yet on the GST portal. Don’t rely on it to reduce a payment until your auditor confirms it.</div>` : ''}
     <div class="kpis">${kpi('Output GST', inr(M.output), `on ${inr(M.gross)} of sales · CGST ${inr(M.output / 2)} + SGST ${inr(M.output / 2)}`)}
       ${kpi('Input credit', inr(M.credit), `${inr(M.confirmed)} confirmed in GSTR-2B`)}
       ${kpi('Reverse charge to pay', inr(M.rcm), 'on rent, paid in cash, then claimed')}
@@ -173,12 +174,29 @@ function viewTds() {
 }
 
 // ── Setup ──
+function setupCard() {
+  const L = Object.entries(F.setupItc || {}).sort((a, b) => String(a[1].date).localeCompare(String(b[1].date))), t = C.setupCredit(F.setupItc);
+  return `<div class="card"><h3>GST credit from setup costs</h3>
+    <p class="note">“Expected” lines are added to the credit carried into ${fm(cutover().slice(0, 7))}. Mark a line “in portal balance” if the opening balance above already includes it. Credit on civil and construction work is often blocked, so check those with your auditor.</p>
+    <p class="note">Expected <b>${inr(t.expected)}</b> · In portal balance ${inr(t['in portal balance'])} · Not claimable ${inr(t['not claimable'])}</p>
+    ${table(['Item', 'Invoice date', 'Bill total', 'GST in bill', 'Status', ''], L.map(([id, l]) => tr([
+      `${esc(l.item)}<small>${esc([l.supplier, l.invoiceNo].filter(Boolean).join(' · '))}</small>${C.setupWarnings(l.date).map(w => `<small class="due">${w}</small>`).join('')}`,
+      l.date ? fd(l.date) + ' ' + l.date.slice(0, 4) : '—', inr(l.bill), inr(l.gst),
+      `<select data-sstat="${id}">${C.SETUP_STATUS.map(s => `<option ${l.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`,
+      `<button class="btn sm" data-sdel="${id}" aria-label="Remove ${esc(l.item)}">✕</button>`])))}
+    <form id="sf" class="form" style="margin-top:12px">
+      <label>Item<input name="item" required></label><label>Supplier<input name="supplier"></label><label>Invoice number<input name="invoiceNo"></label>
+      <label>Invoice date<input name="date" type="date"></label><label>Bill total incl. GST ₹<input name="bill" type="number" min="0" step="0.01"></label>
+      <label>GST in bill ₹<input name="gst" type="number" min="0" step="0.01" required></label></form>
+    <div class="bar" style="margin:10px 0 0"><button class="btn sm pri" data-act="sadd">+ Add setup credit</button><button class="btn sm" data-act="scsv">Download CSV</button></div></div>`;
+}
 function viewSetup() {
   const R = rates();
   return `<div class="card"><h3>GST rates on sales</h3><p class="note">All prices include GST. Changing a rate recalculates every month. A 0% rate needs the reason your auditor gave.</p>
     ${table(['Sale type', 'Rate %', 'Basis / auditor note'], Object.entries(R).map(([k, r]) => tr([r.label, `<input type="number" min="0" max="40" step="0.5" value="${r.rate}" data-rate="${k}">`, `<input data-basis="${k}" value="${esc(r.basis || '')}" size="30">`])))}</div>
     <div class="card"><h3>Front desk takes over from the sheet</h3><p class="note">Sales before this date come from the Google Sheet; from this date, from front-desk entries.</p><input type="date" id="cutover" value="${cutover()}"></div>
     <div class="card"><h3>Opening GST credit balance</h3><p class="note">The input credit balance on the GST portal (electronic credit ledger) at the start of ${fm(cutover().slice(0, 7))}. Ask your auditor. Older months are unverified, so their leftover credit is not carried in.</p><input type="number" min="0" step="0.01" id="opening" aria-label="Opening GST credit balance" value="${(F.settings || {}).openingCredit ?? ''}"></div>
+    ${setupCard()}
     <div class="card"><h3>Load a data file</h3><p class="note">Loads rent agreements, past payments or supplier invoices from a private .json file. Lines already here are left as they are.</p><input type="file" id="imp" accept=".json,application/json"></div>`;
 }
 
@@ -247,6 +265,14 @@ document.addEventListener('click', async e => {
   if (b.dataset.grain) { grain = b.dataset.grain; return render(); }
   if (b.dataset.act === 'csv') return CSV && CSV();
   if (b.dataset.act === 'add') return editLine();
+  if (b.dataset.act === 'sadd') {
+    if (!$('#sf').reportValidity()) return;
+    const v = Object.fromEntries(new FormData($('#sf')));
+    return write({ ['setupItc/' + push(ref(db, ROOT + '/setupItc')).key]: { ...v, bill: +v.bill || 0, gst: +v.gst || 0, status: 'expected' } });
+  }
+  if (b.dataset.act === 'scsv') return csv('DS-setup-GST-credit.csv', [['Item', 'Supplier', 'Invoice no', 'Invoice date', 'Bill total', 'GST', 'Status', 'Check'],
+    ...Object.values(F.setupItc || {}).map(l => [l.item, l.supplier, l.invoiceNo, l.date, l.bill, l.gst, l.status, C.setupWarnings(l.date).join('; ')])]);
+  if (b.dataset.sdel && confirm(`Remove "${F.setupItc[b.dataset.sdel].item}"?`)) return write({ ['setupItc/' + b.dataset.sdel]: null });
   if (b.dataset.edit) return editLine(b.dataset.edit);
   if (b.dataset.del && confirm(`Remove "${F.months[ym].lines[b.dataset.del].name}" from ${fm(ym)}?`)) return write({ [lp(ym, b.dataset.del)]: null });
   if (b.dataset.act === 'std') {
@@ -261,6 +287,7 @@ document.addEventListener('change', e => {
   if (t.id === 'imp') return t.files[0] && importFile(t.files[0]);
   if (t.id === 'cutover' && t.value) return write({ 'settings/cutover': t.value }).then(load);
   if (t.id === 'opening') return write({ 'settings/openingCredit': t.value === '' ? null : Math.max(0, +t.value || 0) });
+  if (d.sstat) return write({ [`setupItc/${d.sstat}/status`]: t.value });
   if (d.cash) return write({ [`cash/${ym}/${d.cash}`]: t.value === '' ? null : d.cash === 'note' ? t.value.trim() : Math.max(0, +t.value || 0) });
   if (d.amt) { const l = F.months[ym].lines[d.amt], amount = Math.max(0, +t.value || 0); return write({ [lp(ym, d.amt, 'amount')]: amount, ...(l.tdsRate && (l.tds > 0 || !l.amount) ? { [lp(ym, d.amt, 'tds')]: Math.round(amount * l.tdsRate / 100) } : {}) }); }
   if (d.itc) return write({ [lp(ym, d.itc, 'itc')]: t.value });
