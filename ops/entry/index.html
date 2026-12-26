@@ -153,7 +153,12 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
 .msg.ok{background:rgba(12,163,12,.12);color:#9be89b}
 .msg.info{background:var(--card);color:var(--text2)}
 /* Day close */
-.strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.strip{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:14px;padding-bottom:4px;scrollbar-width:thin}
+.strip button{flex:none}
+.strip-nav{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-family:var(--ui)}
+.strip-nav button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px}
+.strip-nav button:disabled{opacity:.4}
+.strip-nav .due-t{color:#ff9d8f}.strip-nav .warn-t{color:#ffd27a}
 .strip button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-family:var(--ui);font-size:13px;text-align:left;min-width:108px}
 .strip button b{display:block;font-size:15px;margin-bottom:3px}
 .strip button.cur{outline:2px solid var(--yellow);outline-offset:-1px}
@@ -1389,8 +1394,18 @@ function closeWatch() {
   if (!pendUnsub) pendUnsub = onValue(ref(db, 'pending'), sn => { PENDING = sn.val() || {}; if (VIEW === 'close') renderClose(); }, () => {});
   loadStrip();
 }
-async function loadStrip() {
-  const days = []; for (let i = 0; i <= WINDOW_DAYS; i++) days.push(addDays(todayISO(), -i));
+// Day strip on Close day: the desk sees today + the 5 days before; owners get 14 days at a time and can page back through history
+let STRIP_END = null, STRIP_KEY = null;
+const stripLen = () => IS_OWNER ? 14 : WINDOW_DAYS + 1;
+async function loadStrip(force = false, pinned = false) {
+  const today = todayISO(), n = stripLen();
+  let end = IS_OWNER ? (STRIP_END || today) : today;
+  if (IS_OWNER && !pinned && (DAYISO > end || DAYISO < addDays(end, -(n - 1)))) end = DAYISO >= today ? today : (addDays(DAYISO, 6) > today ? today : addDays(DAYISO, 6));
+  if (end > today) end = today;
+  STRIP_END = end;
+  if (!force && STRIP && STRIP_KEY === end) { if (VIEW === 'close') renderClose(); return; }
+  STRIP_KEY = end;
+  const days = []; for (let i = 0; i < n; i++) days.push(addDays(end, -i));
   try {
     STRIP = await Promise.all(days.map(async iso => {
       const [es, cs, ts] = await Promise.all([get(query(ref(db, 'entries'), orderByChild('date'), equalTo(iso))), get(ref(db, `closes/${iso}`)).catch(() => null),
@@ -1398,9 +1413,12 @@ async function loadStrip() {
       const m = dayMoney(es.val(), Object.values((ts && ts.val()) || {})), c = cs && cs.val();
       return { iso, n: m.n, pend: m.pending, st: !c ? (m.n ? 'open' : 'empty') : c.fp !== m.fp ? 'changed' : c.flag === 'gap' ? 'gap' : 'ok' };
     }));
+    if (STRIP_KEY !== end) return;   // a newer page was asked for meanwhile
   } catch { STRIP = null; }
   if (VIEW === 'close') renderClose();
 }
+function stripNav(dir) { const today = todayISO(), n = stripLen(); let end = addDays(STRIP_END || today, dir * n); if (end > today) end = today; STRIP_END = end; STRIP = null; STRIP_KEY = null; renderClose();
+  loadStrip(true, true); }   // pinned: stay on the page asked for even if the open day is outside it
 const STRIP_LBL = { open: ['due', 'Not closed'], empty: ['info', 'No bookings'], changed: ['warn', 'Changed since close'], gap: ['warn', 'Closed · gap'], ok: ['ok', 'Closed ✓'] };   // 'gap' only on closes made with the old counted version
 function renderClose() {
   const host = $('#viewClose'); if (!host || VIEW !== 'close') return;
@@ -1408,7 +1426,13 @@ function renderClose() {
   let h = '';
   const sd = STRIP && STRIP.find(d => d.iso === iso);   // keep the chip for the day on screen live
   if (sd && CLOSE !== undefined) sd.st = !CLOSE ? (m.n ? 'open' : 'empty') : CLOSE.fp !== m.fp ? 'changed' : CLOSE.flag === 'gap' ? 'gap' : 'ok';
-  if (STRIP) h += `<div class="strip">${STRIP.map(d => { const [cls, l] = STRIP_LBL[d.st]; return `<button data-cday="${d.iso}" class="${d.iso === iso ? 'cur' : ''}"><b>${d.iso === todayISO() ? 'Today' : fdw(d.iso)}</b><span class="chip ${cls}">${l}</span></button>`; }).join('')}</div>`;
+  const chips = STRIP ? (IS_OWNER ? STRIP.slice().reverse() : STRIP).map(d => { const [cls, l] = STRIP_LBL[d.st]; return `<button data-cday="${d.iso}" class="${d.iso === iso ? 'cur' : ''}"><b>${d.iso === todayISO() ? 'Today' : fdw(d.iso)}</b><span class="chip ${cls}">${l}</span></button>`; }).join('') : '';
+  if (IS_OWNER) {
+    const first = addDays(STRIP_END || todayISO(), -(stripLen() - 1)), atToday = (STRIP_END || todayISO()) >= todayISO();
+    const nOpen = STRIP ? STRIP.filter(d => d.st === 'open').length : 0, nCh = STRIP ? STRIP.filter(d => d.st === 'changed').length : 0;
+    h += `<div class="strip-nav"><button data-snav="-1">‹ Earlier</button><span class="sub">${fdw(first)} – ${fdw(STRIP_END || todayISO())}${STRIP ? ` · ${nOpen ? `<b class="due-t">${nOpen} not closed</b>` : 'all closed'}${nCh ? ` · <b class="warn-t">${nCh} changed since close</b>` : ''}` : ' · loading…'}</span><button data-snav="1" ${atToday ? 'disabled' : ''}>Later ›</button></div>`;
+  }
+  if (STRIP) h += `<div class="strip" id="stripRow">${chips}</div>`;
   h += `<div class="cl-grid"><div>`;
   if (iso > todayISO()) h += `<div class="card"><div class="msg info">This day hasn't happened yet, so there's nothing to close.</div></div>`;
   else if (!canCloseDay(iso)) h += `<div class="card"><div class="msg info">Days more than ${WINDOW_DAYS} days ago can only be closed or reviewed by an owner.</div></div>`;
@@ -1420,6 +1444,8 @@ function renderClose() {
   }
   h += `</div><div>${pendingCard()}</div></div>`;
   host.innerHTML = h;
+  const cur = host.querySelector('#stripRow button.cur'), row = host.querySelector('#stripRow');
+  if (cur && row) row.scrollLeft = cur.offsetLeft - row.offsetLeft - (row.clientWidth - cur.offsetWidth) / 2;
 }
 function closedCard(c, m) {
   const t = new Date(c.closedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -1504,12 +1530,13 @@ async function doCloseDay() {
   try {
     await set(ref(db, `closes/${iso}`), rec);
     push(ref(db, `closeLog/${iso}`), { at: now, by: USER, version: rec.version, collected, billed: rec.billed, note, pendingTotal: rec.pendingTotal }).catch(() => {});
-    CL = null; toast('Day closed ✓'); loadStrip();
+    CL = null; toast('Day closed ✓'); loadStrip(true);
   } catch (err) { if (b) { b.disabled = false; b.textContent = 'Close the day'; } toast(/permission/i.test(err.message) ? 'Not allowed: only an owner can close days more than 5 days old.' : 'Couldn\'t close: ' + err.message, 4500); }
 }
 $('#viewClose').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.cday) return setDay(b.dataset.cday);
+  if (b.dataset.snav) return stripNav(+b.dataset.snav);
   if (b.dataset.act === 'doclose') return doCloseDay();
   if (b.dataset.popen) {
     try { const sn = await get(ref(db, `entries/${b.dataset.popen}`)); const x = sn.val(); if (!x || x.status === 'deleted') return toast('That booking no longer exists.');
