@@ -356,6 +356,7 @@ const REV_PARTS = [
 const MODES = [
   { k: 'upi', label: 'UPI', c: HEX.s1 }, { k: 'card', label: 'Card', c: HEX.s2 }, { k: 'cash', label: 'Cash', c: HEX.s3 },
   { k: 'hudle', label: 'Hudle', c: HEX.s4 }, { k: 'khelomore', label: 'KheloMore', c: HEX.s5 },
+  { k: 'bank', label: 'Bank transfer', c: '#8a6fd1' }, { k: 'credit', label: 'Member credit', c: '#4fa3a5' },
   { k: 'unrecorded', label: 'Not recorded (July)', c: '#6b6b92' }
 ];
 const ISSUES = {
@@ -380,6 +381,32 @@ const SEV_LABEL = { critical: 'Critical', serious: 'Serious', warning: 'Check', 
 const chip = sev => `<span class="chip ${sev}">${ICON[sev]}${SEV_LABEL[sev]}</span>`;
 
 /* ═══════════════════ Data prep ═══════════════════ */
+// Where the numbers come from: the Google Sheet before the switch-over date, front-desk (Ops entry) bookings from it.
+// Stored at config/dataSource so an owner can move it; this is the default if nothing is stored.
+const DEFAULT_CUT = '2027-01-01';
+let CUT = DEFAULT_CUT, CUTINFO = null, SHEETBK = [];
+const TYPE_LABEL = { group: 'Group', individual: 'Individual', open_play: 'Open play', event: 'Event', party: 'Party' };
+// A front-desk booking in the same shape as a synced sheet row, with its revenue already worked out
+function fromDesk(x) {
+  const T = x.totals || {}, courts = x.courts || [], isEv = x.type === 'event' || x.type === 'party';
+  const status = x.status === 'cancelled' ? 'cancelled' : x.status === 'no_show' ? 'no_show' : 'played';
+  const pm = {}; let paid = 0;
+  const add = (m, a) => { a = +a || 0; if (!a) return; paid += a; const k = m === 'khelo' ? 'khelomore' : m; pm[k] = (pm[k] || 0) + a; };
+  if (Array.isArray(x.pays)) for (const p of x.pays) add(p.method, p.amount); else for (const [m, v] of Object.entries(x.payments || {})) add(m, v);
+  const court = +T.court || 0, fillLoss = Math.min(+T.fillLoss || 0, court), other = +T.other || 0;
+  const rvPre = { court: 0, racquet: +T.racquet || 0, balls: +T.balls || 0, beverage: +T.beverage || 0, events: 0 };
+  if (isEv) rvPre.events = court - fillLoss + other; else rvPre.court = court - fillLoss + other;
+  const collect = T.collect != null ? +T.collect : +T.due || 0;
+  const pl = x.players || [], booker = pl.find(p => p.booker) || pl[0] || {};
+  return { src: 'app', id: x.id, date: x.date, status, name: booker.name || '', players: pl.map(p => p.name), category: x.type || 'group', type: TYPE_LABEL[x.type] || x.type || '',
+    startMin: x.start, start: x.startTime || hhmm(x.start), minutes: x.minutes, sport: x.sport, courts, sheetRow: null, notes: x.notes || '', rvPre,
+    billed: { court, racquet: rvPre.racquet, balls: rvPre.balls, beverage: rvPre.beverage, event: isEv ? court : 0, total: Math.round(+T.bill || (court + rvPre.racquet + rvPre.balls + rvPre.beverage + other)) },
+    paid: { total: paid, ...pm }, beverage: rvPre.beverage,
+    outstanding: status === 'played' ? Math.max(0, Math.round(collect - paid)) + Math.round(+T.owedOut || 0) : 0, underpaid: 0,
+    noShowLoss: status === 'no_show' ? Math.max(0, court - paid) : 0,
+    fillIn: fillLoss > 0 ? { players: +T.fills || 1, shortfall: fillLoss, collected: court - fillLoss } : null,
+    segments: x.minutes ? [{ sport: x.sport, start: x.start, minutes: x.minutes, courts: courts.length || 1, rental: court, assignedCourts: courts }] : [], flags: [] };
+}
 let BK = [], DAYS = [], DAY = {}, FIRST = null, LAST = null, META = null, FIRST_SEEN = {}, APP = [], ALLAPP = [], CLOSES = {}, CLOSELOG = {}, PENDING = {}, ACCTX = {}, TOPUPDAY = {};
 
 function bookerKey(b) {
@@ -391,7 +418,7 @@ function bookerKey(b) {
 function zDay() {
   return {
     rev: { court: 0, racquet: 0, balls: 0, beverage: 0, events: 0, total: 0 },
-    collected: 0, receivable: 0, modes: { upi: 0, card: 0, cash: 0, hudle: 0, khelomore: 0, unrecorded: 0 },
+    collected: 0, receivable: 0, modes: { upi: 0, card: 0, cash: 0, hudle: 0, khelomore: 0, bank: 0, credit: 0, unrecorded: 0 },
     bookings: 0, minutes: 0, used: { padel: 0, pickle: 0 }, outside: { padel: 0, pickle: 0 },
     court: { P1: 0, P2: 0, K1: 0, K2: 0, K3: 0 }, hour: { padel: new Array(24).fill(0), pickle: new Array(24).fill(0) },
     courtRev: { padel: 0, pickle: 0 },
@@ -399,16 +426,18 @@ function zDay() {
     noShow: { n: 0, loss: 0 }, issues: 0, list: []
   };
 }
-function prep(raw) {
-  BK = []; DAY = {}; FIRST_SEEN = {};
-  for (const b of Object.values(raw || {})) {
-    if (!b || !b.date) continue;
+function prep(raw, apps = []) {
+  BK = []; DAY = {}; FIRST_SEEN = {}; SHEETBK = [];
+  const today = IST_TODAY();
+  const src = [...Object.values(raw || {}).filter(b => b && b.date), ...apps.filter(x => x.date >= CUT && x.date <= today && x.status !== 'deleted').map(fromDesk)];
+  for (const b of src) {
     const flags = b.flags || [];
     const played = b.status !== 'no_show' && b.status !== 'cancelled';
     const partial = flags.some(f => f.startsWith('partial_play_discount'));
     const bl = b.billed || {}, pd = b.paid || {};
     const rv = { court: 0, racquet: 0, balls: 0, beverage: 0, events: 0 };
-    if (played) {
+    if (b.rvPre) { if (played) Object.assign(rv, b.rvPre); else rv.court = pd.total || 0; }
+    else if (played) {
       rv.court = bl.court || 0; rv.racquet = bl.racquet || 0; rv.balls = bl.balls || 0;
       const isEv = ['event', 'party', 'coaching'].includes(b.category);
       const rest = (bl.total || 0) - (rv.court + rv.racquet + rv.balls + (bl.event || 0));
@@ -442,11 +471,13 @@ function prep(raw) {
     const issues = flags.map(f => f.split(':')[0]).filter(k => ISSUES[k] && ISSUES[k].sev !== 'info');
     if (!String(b.name || '').trim()) b.name = '(no name)';
     const rec = { ...b, flags, played, partial, rv, receivable, occ, courtBySport, issueKeys: issues, key: bookerKey(b) };
-    BK.push(rec);
+    if (b.src === 'app') BK.push(rec);
+    else { SHEETBK.push(rec); if (b.date < CUT) BK.push(rec); }
   }
-  BK.sort((a, b) => a.date.localeCompare(b.date) || (a.startMin ?? 9999) - (b.startMin ?? 9999) || a.sheetRow - b.sheetRow);
+  BK.sort((a, b) => a.date.localeCompare(b.date) || (a.startMin ?? 9999) - (b.startMin ?? 9999) || (a.sheetRow || 0) - (b.sheetRow || 0));
   FIRST = BK.length ? BK[0].date : null;
-  LAST = META && META.lastDate ? META.lastDate : (BK.length ? BK[BK.length - 1].date : null);
+  LAST = META && META.lastDate ? (META.lastDate < CUT ? META.lastDate : addDays(CUT, -1)) : (BK.length ? BK[BK.length - 1].date : null);
+  if (today >= CUT) LAST = today;   // front-desk bookings are live, so today is included
   if (BK.length && BK[BK.length - 1].date > LAST) LAST = BK[BK.length - 1].date;
   DAYS = [];
   if (FIRST) for (let d = FIRST; d <= LAST; d = addDays(d, 1)) { DAYS.push(d); DAY[d] = zDay(); }
@@ -801,7 +832,7 @@ function viewDay() {
         ...(b.fillIn ? [{ l: 'D&S fill-in', v: `${b.fillIn.players} player · −${inr(b.fillIn.shortfall)}` }] : []),
         ...(b.receivable ? [{ l: 'To collect', v: inr(b.receivable) }] : []),
         ...issues.map(k => ({ l: 'Issue', v: ISSUES[k].label })),
-        { l: 'Sheet row', v: '#' + b.sheetRow }
+        b.src === 'app' ? { l: 'Source', v: 'Front desk' } : { l: 'Sheet row', v: '#' + b.sheetRow }
       ]) + (o.inferred ? `<div class="r" style="margin-top:4px"><span>Court inferred from overlaps</span></div>` : ''));
       return `<div class="tl-b ${o.sport}" style="left:${L(o.s)};width:${((o.e - o.s) / span * 100).toFixed(3)}%" data-tip="${t}">
         <div class="n">${esc(b.name)}</div><div class="t">${hhmm(o.s)}–${hhmm(o.e)} · ${inrK(b.rv.total)}</div>${issues.length ? '<span class="bang">!</span>' : ''}</div>`;
@@ -811,7 +842,7 @@ function viewDay() {
   }).join('');
   h += `<div class="grid"><div class="card c12"><div class="card-h"><div><h3>Courts</h3><div class="sub">Every booking on its court. Shaded columns are peak hours. % is each court's fill for the day.</div></div></div>
     ${occ.length ? `<div class="tl-wrap"><div class="tl"><div class="tl-axis">${axis}</div>${rows}</div></div>` : '<div class="empty">No court bookings recorded on this day.</div>'}
-    <div class="tl-legend"><span><i class="sp" style="background:var(--padel)"></i>Padel (P1, P2)</span><span><i class="sp" style="background:var(--pickle)"></i>Pickleball (K1–K3)</span><span><span class="chip warning" style="padding:0 6px">!</span> Has a data issue</span><span>Courts are inferred for sheet entries; exact once the entry form is live.</span></div></div>`;
+    <div class="tl-legend"><span><i class="sp" style="background:var(--padel)"></i>Padel (P1, P2)</span><span><i class="sp" style="background:var(--pickle)"></i>Pickleball (K1–K3)</span><span><span class="chip warning" style="padding:0 6px">!</span> Has a data issue</span><span>${dayISO >= CUT ? "Courts as entered at the front desk." : "Courts are inferred for sheet entries."}</span></div></div>`;
 
   // Payment split + revenue mix for the day
   const modes = MODES.map(mo => ({ l: mo.label, v: A.modes[mo.k], c: mo.c, sw: true })).filter(i => i.v > 0);
@@ -821,13 +852,13 @@ function viewDay() {
 
   // Bookings table
   const list = d.list;
-  h += `<div class="card c12"><div class="card-h"><div><h3>Bookings</h3><div class="sub">${list.length} rows from the sheet</div></div></div>
+  h += `<div class="card c12"><div class="card-h"><div><h3>Bookings</h3><div class="sub">${list.length} booking${list.length === 1 ? '' : 's'} from ${dayISO >= CUT ? 'the front desk' : 'the sheet'}</div></div></div>
     ${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Time</th><th class="l">Name</th><th class="l">Type</th><th class="l">Courts</th><th>Mins</th><th>Billed</th><th>Paid</th><th>Revenue</th><th class="l">Paid via</th><th class="l">Notes / issues</th></tr></thead><tbody>
     ${list.map(b => {
       const courts = [...new Set(b.occ.map(o => o.c))].join(', ') || '—';
       const via = MODES.filter(mo => b.paid && b.paid[mo.k]).map(mo => mo.label).join(', ') || '—';
       const iss = b.issueKeys.map(k => chip(ISSUES[k].sev) + ' ' + esc(ISSUES[k].label)).join('<br>');
-      return `<tr><td class="l">${b.start ? hhmm(b.startMin) : '—'}</td><td class="l">${esc(b.name)}</td><td class="l muted">${esc(b.type)}</td><td class="l">${courts}</td><td>${b.minutes || '—'}</td>
+      return `<tr><td class="l">${b.start ? hhmm(b.startMin) : '—'}</td><td class="l">${b.src === 'app' ? `<a href="/ops/entry/?date=${b.date}&open=${encodeURIComponent(b.id)}" target="_blank" rel="noopener">${esc(b.name)}</a>${b.status === 'cancelled' ? ' <span class="chip info">cancelled</span>' : b.status === 'no_show' ? ' <span class="chip info">no-show</span>' : ''}` : esc(b.name)}</td><td class="l muted">${esc(b.type)}</td><td class="l">${courts}</td><td>${b.minutes || '—'}</td>
         <td>${inr(b.billed ? b.billed.total : 0)}</td><td>${inr(b.paid ? b.paid.total : 0)}</td><td>${inr(b.rv.total)}</td><td class="l muted">${via}</td>
         <td class="wrap">${iss}${iss && b.notes ? '<br>' : ''}${esc(b.notes || '')}</td></tr>`;
     }).join('')}</tbody></table></div>` : '<div class="empty">Nothing recorded.</div>'}</div></div>`;
@@ -1349,7 +1380,7 @@ function viewHealth() {
     ${kpi('To check', num(open.filter(i => i.def.sev === 'warning').length), `${chip('warning')}`)}
   </div>`;
 
-  h += reconCard(a, b);
+  h += sourceCard() + reconCard(a, b);
   // Tally by period
   const groups = [];
   if (healthGroup === 'month') { for (const mo of [...new Set(DAYS.filter(x => x >= a && x <= b).map(x => x.slice(0, 7)))]) { const ds = DAYS.filter(x => x >= a && x <= b && x.startsWith(mo)); groups.push({ l: fmonth(mo), from: ds[0], to: ds[ds.length - 1] }); } }
@@ -1405,6 +1436,23 @@ function viewHealth() {
 }
 
 /* ═══════════════════ Sheet vs app (parallel run) ═══════════════════ */
+// Switch-over date: owners can move it; every tab re-reads after a save
+function sourceCard() {
+  const live = IST_TODAY() >= CUT, by = CUTINFO && CUTINFO.updatedBy ? ` · set by ${esc(CUTINFO.updatedBy)} on ${fd(new Date(Date.parse(CUTINFO.updatedAt) + 330 * 60000).toISOString().slice(0, 10))}` : CUTINFO ? '' : ' · default';
+  return `<div class="grid" style="margin-bottom:16px"><div class="card c12"><div class="card-h"><div><h3>Data source</h3>
+    <div class="sub">Every tab uses the Google Sheet for days before <b>${fd(CUT)} ${CUT.slice(0, 4)}</b> and front-desk (Ops entry) bookings from that day on${live ? '' : ' (not reached yet)'}. Deleted desk bookings are left out; cancelled and no-show ones count as on the sheet.${by}</div></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="sub" for="cutIn">Switch-over date</label><input type="date" id="cutIn" value="${CUT}" style="font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line, #444);background:var(--card2);color:inherit">
+    <button class="btn btn-sm" id="cutSave">Save</button></div></div></div></div>`;
+}
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#cutSave')) return;
+  const v = ($('#cutIn') || {}).value || '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v === CUT) return;
+  if (!confirm(`Switch the dashboard to front-desk data from ${fd(v)} ${v.slice(0, 4)}?\n\nDays before it will use the Google Sheet; days from it on will use the front-desk bookings.`)) { $('#cutIn').value = CUT; return; }
+  const btn = $('#cutSave'); btn.textContent = 'Saving…'; btn.disabled = true;
+  try { await update(ref(db, 'config/dataSource'), { cutover: v, updatedBy: auth.currentUser.email, updatedAt: new Date().toISOString() }); await load(true); }
+  catch (err) { alert('Couldn\'t save: ' + (err.message || err)); btn.textContent = 'Save'; btn.disabled = false; }
+});
 let reconOpen = null;
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1bJjALACMOADOMFFzkkOHxoqe7D9xizEd6JqC_McjAB4/edit';
 const deskLink = e => `/ops/entry/?date=${e.date}&open=${encodeURIComponent(e.id)}`;
@@ -1417,7 +1465,7 @@ function reconCard(a, b) {
   const appStart = APP.map(x => x.date).sort()[0], from = a > appStart ? a : appStart;
   if (from > b) return `<div class="grid" style="margin-bottom:16px">${head}<div class="empty">The desk app started on ${fd(appStart)}, after this period.</div></div></div>`;
   const apps = APP.filter(x => x.date >= from && x.date <= b && x.status !== 'cancelled' && x.status !== 'deleted');
-  const sheet = BK.filter(x => x.date >= from && x.date <= b && x.played);
+  const sheet = SHEETBK.filter(x => x.date >= from && x.date <= b && x.played);
   const used = new Set(), pairs = [], appOnly = [];
   for (const e of apps.sort((p, q) => p.date.localeCompare(q.date) || p.start - q.start)) {
     let best = null, bd = 31;
@@ -1683,8 +1731,9 @@ function banners() {
   if (META) {
     const ran = META.ranAt ? new Date(META.ranAt) : null, age = ran ? (Date.now() - ran) / 36e5 : Infinity;
     if (META.ok === false) h += `<div class="banner crit">${ICON.critical.replace('<svg', '<svg width="18" height="18" style="flex:none;color:#ff9d9d;margin-top:2px"')}<div><b>The last sync failed</b> (${esc(new Date(META.failedAt).toLocaleString('en-IN'))}): ${esc(META.error || '')}<br>Showing data from the last successful sync.</div></div>`;
-    else if (age > 30) h += `<div class="banner warn">${ICON.warning.replace('<svg', '<svg width="18" height="18" style="flex:none;color:#ffd27a;margin-top:2px"')}<div><b>Data is ${Math.floor(age)} hours old.</b> The morning sync hasn't run. Check the D&S Ops Sync script's triggers.</div></div>`;
+    else if (age > 30 && IST_TODAY() < CUT) h += `<div class="banner warn">${ICON.warning.replace('<svg', '<svg width="18" height="18" style="flex:none;color:#ffd27a;margin-top:2px"')}<div><b>Data is ${Math.floor(age)} hours old.</b> The morning sync hasn't run. Check the D&S Ops Sync script's triggers.</div></div>`;
     $('#sync').innerHTML = ran ? `<span class="dot ${META.ok === false ? 'crit' : age > 30 ? 'warn' : ''}"></span>Synced ${ran.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${num(META.bookingCount)} bookings` : '';
+    if (IST_TODAY() >= CUT) $('#sync').innerHTML = `<span class="dot"></span>Front desk from ${fd(CUT)} · sheet before`;
   }
   $('#banners').innerHTML = h;
 }
@@ -1713,9 +1762,12 @@ async function load(isRefresh) {
   try {
     const [bs, ms, es, cs, cl, ps, ax] = await Promise.all([get(ref(db, 'sheetBookings')), get(ref(db, 'meta/sync')), get(ref(db, 'entries')).catch(() => null),
       get(ref(db, 'closes')).catch(() => null), get(ref(db, 'closeLog')).catch(() => null), get(ref(db, 'pending')).catch(() => null), get(ref(db, 'accountTx')).catch(() => null)]);
-    META = ms.val(); prep(bs.val());
+    META = ms.val();
+    const ds = await get(ref(db, 'config/dataSource')).catch(() => null);
+    CUTINFO = (ds && ds.val()) || null; CUT = (CUTINFO && /^\d{4}-\d{2}-\d{2}$/.test(CUTINFO.cutover || '')) ? CUTINFO.cutover : DEFAULT_CUT;
     ALLAPP = Object.values((es && es.val()) || {}).filter(x => x && x.date);
     APP = ALLAPP.filter(x => x.status !== 'deleted');
+    prep(bs.val(), APP);
     CLOSES = (cs && cs.val()) || {}; CLOSELOG = (cl && cl.val()) || {}; PENDING = (ps && ps.val()) || {};
     ACCTX = (ax && ax.val()) || {}; TOPUPDAY = {};
     for (const [mid, tx] of Object.entries(ACCTX)) for (const t of Object.values(tx || {})) if (t.kind === 'topup') (TOPUPDAY[t.date] ||= []).push({ ...t, mid });
