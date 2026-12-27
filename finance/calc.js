@@ -82,7 +82,8 @@ export function standardLines(ym, templates) {
   return out;
 }
 export function lineTax(l) {
-  const gst = l.gstMode === 'rcm' ? exclTax(l.amount, +l.rate || 0) : l.gstMode === 'incl' ? inclTax(l.amount, +l.rate || 0) : 0;
+  const stated = l.gstAmt === undefined || l.gstAmt === null || l.gstAmt === '' ? null : r2(l.gstAmt);   // GST as printed on the invoice
+  const gst = l.gstMode === 'rcm' ? exclTax(l.amount, +l.rate || 0) : l.gstMode === 'incl' ? (stated ?? inclTax(l.amount, +l.rate || 0)) : 0;
   const credit = l.itc === 'blocked' ? 0 : gst;
   return { gst, rcm: l.gstMode === 'rcm' ? gst : 0, credit, confirmed: l.itc === 'confirmed' ? gst : 0, net: r2((+l.amount || 0) - (+l.tds || 0)) };
 }
@@ -159,4 +160,15 @@ export function setupWarnings(date, registeredFrom = '2026-03-27') {
   if (date < registeredFrom) out.push('before GST registration');
   if (date < '2026-04-01') out.push('claim deadline was 30 Nov 2026');
   return out;
+}
+
+// One expense line per filled row of a supplier invoice
+export const PURCHASE_TYPES = { balls: ['Balls', 'Balls purchase', 5], water: ['Beverages', 'Packaged water purchase', 5], drinks: ['Beverages', 'Flavoured drinks purchase', 40], other: ['Consumables', 'Other consumables', 18] };
+export function purchaseLines(head, rows) {
+  return rows.filter(r => +r.amount > 0 && PURCHASE_TYPES[r.type]).map(r => {
+    const [cat, name] = PURCHASE_TYPES[r.type];
+    return { name, cat, payee: head.supplier || '', supplierGstin: head.supplierGstin || '', invoiceNo: head.invoiceNo || '', invoiceDate: head.invoiceDate, period: head.invoiceDate.slice(0, 7),
+      paidOn: head.paidOn || '', paid: !!head.paidOn, mode: head.mode || '', amount: r2(r.amount), qty: +r.qty || 0, gstMode: 'incl', rate: +r.rate || 0,
+      ...(r.gst === '' || r.gst === undefined ? {} : { gstAmt: r2(r.gst) }), itc: 'expected', tds: 0, tdsPaid: false, order: 60 };
+  });
 }

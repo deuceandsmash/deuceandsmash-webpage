@@ -104,10 +104,10 @@ function viewGst() {
     const by = {};
     const slot = k => by[k] ||= { gross: 0, tax: 0, cls: {}, credit: 0, lines: [] };
     for (const s of inMonth) { const b = slot(key(s.date)); b.lines.push(s); b.gross += s.amount; b.tax += taxOf(s); b.cls[s.cls] = (b.cls[s.cls] || 0) + taxOf(s); }
-    for (const [, l] of linesOf(ym)) { const c = C.lineTax(l).credit; if (!c) continue; const d = l.paidOn || l.invoiceDate || ym + '-01'; if (d.startsWith(ym)) slot(key(d)).credit += c; }
+    for (const [, l] of linesOf(ym)) { const c = C.lineTax(l).credit; if (!c) continue; const d = [l.paidOn, l.invoiceDate].find(x => String(x || '').startsWith(ym)) || ym + '-01'; slot(key(d)).credit += c; }
     breakdown = table([grain === 'day' ? 'Day' : 'Week from', 'Sales incl. GST', ...classes.map(k => R[k].label + ' GST'), ...MODE, 'Output GST', 'Input credit', 'Net'],
       Object.keys(by).sort().map(k => { const b = by[k]; return tr([fd(k), inr(b.gross), ...classes.map(c => inr(b.cls[c] || 0)), ...cells(b.lines), inr(b.tax), inr(b.credit), inr(b.tax - b.credit)]); }))
-      + `<p class="note">Input credit sits on the date the expense was paid, or the 1st of the month if no date is recorded. Weeks are cut at the month's edges.</p>`;
+      + `<p class="note">Input credit sits on the payment or invoice date, or the 1st of the month if neither falls in this month. Weeks are cut at the month's edges.</p>`;
   }
   const money = Object.entries(monthMoney(ym)).filter(([, v]) => v);
   CSV = () => csv(`DS-GST-sales-${ym}.csv`, [['Date', 'Type', 'Source', 'Amount incl GST', 'Paid in cash', 'Paid by other modes', 'Not yet paid', 'Rate %', 'Taxable value', 'CGST', 'SGST', ...MODE, 'Total GST', 'Basis for 0%'],
@@ -134,24 +134,25 @@ function viewGst() {
 const GSTMODE = { none: 'No GST', incl: 'GST in bill', rcm: 'Reverse charge' };
 function viewExpenses() {
   const L = linesOf(ym), t = L.map(([, l]) => ({ l, ...C.lineTax(l) })), spend = t.filter(x => x.l.cat !== 'Loan');
-  CSV = () => csv(`DS-expenses-${ym}.csv`, [['Item', 'Category', 'Paid to', 'For month', 'Amount', 'GST type', 'Rate %', 'GST', 'Credit status', 'TDS', 'Net payable', 'Paid', 'Paid on', 'TDS paid out', 'Invoice no', 'Note'],
-    ...t.map(({ l, gst, net }) => [l.name, l.cat, l.payee, l.period, l.amount, GSTMODE[l.gstMode], l.rate, gst, gst ? l.itc : '', l.tds, net, l.paid ? 'Yes' : 'No', l.paidOn, l.tds ? (l.tdsPaid ? 'Yes' : 'No') : '', l.invoiceNo, l.note])]);
+  CSV = () => csv(`DS-expenses-${ym}.csv`, [['Item', 'Category', 'Paid to', 'For month', 'Invoice date', 'Supplier GSTIN', 'Quantity', 'Bill attached', 'Amount', 'GST type', 'Rate %', 'GST', 'Credit status', 'TDS', 'Net payable', 'Paid', 'Paid on', 'TDS paid out', 'Invoice no', 'Note'],
+    ...t.map(({ l, gst, net }) => [l.name, l.cat, l.payee, l.period, l.invoiceDate, l.supplierGstin, l.qty, l.billId ? 'Yes' : 'No', l.amount, GSTMODE[l.gstMode], l.rate, gst, gst ? l.itc : '', l.tds, net, l.paid ? 'Yes' : 'No', l.paidOn, l.tds ? (l.tdsPaid ? 'Yes' : 'No') : '', l.invoiceNo, l.note])]);
   const have = new Set(L.map(([id]) => id));
   const missing = Object.entries(C.standardLines(ym, templates())).filter(([id]) => !have.has(id));
-  return `<div class="bar">${monthPicker()}<button class="btn sm pri" data-act="add">+ Add expense</button>${missing.length ? `<button class="btn sm" data-act="std">Add standard lines (${missing.length})</button>` : ''}<button class="btn sm" data-act="csv">Download CSV</button></div>
+  return `<div class="bar">${monthPicker()}<button class="btn sm pri" data-act="add">+ Add expense</button><button class="btn sm pri" data-act="buy">+ Purchase invoice</button>${missing.length ? `<button class="btn sm" data-act="std">Add standard lines (${missing.length})</button>` : ''}<button class="btn sm" data-act="csv">Download CSV</button></div>
     <div class="kpis">${kpi('Expenses', inr(sum(spend, x => x.l.amount)), `${spend.filter(x => x.l.amount > 0).length} lines, before reverse charge`)}
       ${kpi('Input credit', inr(sum(t, x => x.credit)), `${inr(sum(t, x => x.rcm))} of it via reverse charge`)}
       ${kpi('TDS held back', inr(sum(t, x => x.l.tds)))}
       ${kpi('Still to pay', inr(sum(t.filter(x => !x.l.paid), x => x.net)), 'net of TDS')}</div>
-    <div class="card"><h3>Paid in ${fm(ym)}</h3>${table(['Item', 'Amount', 'GST', 'Credit', 'TDS', 'Net payable', 'Paid', ''],
+    <div class="card"><h3>Expenses · ${fm(ym)}</h3>${table(['Item', 'Date paid', 'Amount', 'GST', 'Credit', 'TDS', 'Net payable', 'Paid', ''],
       t.map(({ l, gst, net }, i) => { const id = L[i][0]; return tr([
-        `${esc(l.name)}<small>${esc([l.cat, l.payee, l.period && l.period !== ym ? 'for ' + fm(l.period) : '', l.unverified ? 'unverified' : ''].filter(Boolean).join(' · '))}</small>`,
+        `${esc(l.name)}<small>${esc([l.cat, l.payee, l.period && l.period !== ym ? 'for ' + fm(l.period) : '', l.qty ? 'qty ' + l.qty : '', l.invoiceNo ? 'inv ' + l.invoiceNo : '', l.unverified ? 'unverified' : ''].filter(Boolean).join(' · '))}</small>`,
+        `<input type="date" data-date="${id}" value="${esc(l.paidOn || '')}" aria-label="Date paid for ${esc(l.name)}">`,
         `<input type="number" min="0" step="0.01" value="${l.amount}" data-amt="${id}" aria-label="Amount for ${esc(l.name)}">`,
         gst ? `${inr(gst)}<small>${GSTMODE[l.gstMode]} ${l.rate}%</small>` : '—',
         gst ? `<select data-itc="${id}">${['expected', 'confirmed', 'blocked'].map(s => `<option ${l.itc === s ? 'selected' : ''}>${s}</option>`).join('')}</select>` : '—',
         l.tds ? inr(l.tds) : '—', inr(net),
         `<input type="checkbox" data-paid="${id}" ${l.paid ? 'checked' : ''} aria-label="Paid">`,
-        `<button class="btn sm" data-edit="${id}">Edit</button> <button class="btn sm" data-del="${id}" aria-label="Remove ${esc(l.name)}">✕</button>`]); }))}
+        `${l.billId ? `<button class="btn sm" data-bill="${esc(l.billId)}">Bill</button> ` : ''}<button class="btn sm" data-edit="${id}">Edit</button> <button class="btn sm" data-del="${id}" aria-label="Remove ${esc(l.name)}">✕</button>`]); }))}
       <p class="note">Amounts for reverse-charge lines exclude GST. For "GST in bill" lines, enter the bill total. "Confirmed" means the credit shows in GSTR-2B. ✕ removes the line from this month only.</p></div>`;
 }
 
@@ -232,7 +233,7 @@ function editLine(id) {
     ${f('rate', 'GST rate %', 'number', 'min="0" max="40" step="0.5"')}${f('tds', 'TDS ₹', 'number', 'min="0" step="1"')}
     ${f('invoiceNo', 'Invoice number')}${f('invoiceDate', 'Invoice date', 'date')}${f('supplierGstin', 'Supplier GSTIN')}${f('billLink', 'Bill link (Drive)', 'url')}
     ${f('paidOn', 'Paid on', 'date')}<label>Paid by<select name="mode">${['', 'Company bank', 'UPI', 'Cash'].map(v => `<option ${l.mode === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-    ${f('note', 'Note')}</form>
+    ${f('note', 'Note')}<label>${l.billId ? 'Replace bill' : 'Attach bill'} (photo or PDF)<input id="bf" type="file" accept="image/*,application/pdf"></label></form>
     <div class="bar" style="margin:16px 0 0">${l.billLink && /^https:/i.test(l.billLink) ? `<a class="btn" href="${esc(l.billLink)}" target="_blank" rel="noopener">Open bill</a>` : ''}<button class="btn pri" id="save">Save</button><button class="btn" id="cancel">Cancel</button></div></div>`;
   $('#modal').classList.remove('hidden');
   $('#cancel').onclick = () => $('#modal').classList.add('hidden');
@@ -243,19 +244,93 @@ function editLine(id) {
     const key = id || push(ref(db, ROOT + '/months')).key;
     const line = { order: 200, paid: false, tdsPaid: false, period: ym, ...l, ...v };
     if (v.paidOn) line.paid = true;
-    if (await write({ [lp(ym, key)]: line })) $('#modal').classList.add('hidden');
+    if (v.amount !== +l.amount || v.rate !== +l.rate || v.gstMode !== l.gstMode) delete line.gstAmt;   // printed GST no longer matches
+    const file = $('#bf').files[0];
+    if (file) { const billId = await saveBill(file); if (!billId) return; line.billId = billId; }
+    if (await write({ [lp(ym, key)]: line })) { $('#modal').classList.add('hidden'); if (file && l.billId) dropBill(l.billId); }
+  };
+}
+
+// ── Bills. Kept in the database (free plan), apart from the figures so they only download when opened ──
+const BILLS = 'expenses/financeBills';
+async function billData(file) {
+  if (file.type === 'application/pdf') {
+    if (file.size > 1.5e6) throw new Error('That PDF is over 1.5 MB. Attach a photo or a smaller PDF.');
+    return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
+  }
+  if (!file.type.startsWith('image/')) throw new Error('Attach a photo or a PDF.');
+  const img = await createImageBitmap(file);
+  for (const [max, q] of [[1800, .75], [1500, .65], [1200, .6], [900, .55]]) {
+    const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const out = c.toDataURL('image/jpeg', q); if (out.length < 600000) return out;
+  }
+  throw new Error('That photo is too large to attach.');
+}
+async function saveBill(file) {
+  try {
+    const data = await billData(file), id = push(ref(db, BILLS)).key;
+    await update(ref(db, BILLS + '/' + id), { name: file.name, data, at: new Date().toISOString() });
+    return id;
+  } catch (e) { toast('Bill not saved: ' + e.message); return null; }
+}
+const billUsed = id => Object.values(F.months || {}).some(m => Object.values(m.lines || {}).some(l => l.billId === id));
+async function dropBill(id) { if (!billUsed(id)) try { await remove(ref(db, BILLS + '/' + id)); } catch (e) { /* left behind, harmless */ } }
+async function openBill(id) {
+  let b; try { b = (await get(ref(db, BILLS + '/' + id))).val(); } catch (e) { return toast('Could not open: ' + e.message); }
+  if (!b || !/^data:(image\/jpeg|application\/pdf);base64,/.test(b.data)) return toast('That bill is not there.');
+  const url = URL.createObjectURL(await (await fetch(b.data)).blob());
+  $('#modal').innerHTML = `<div><h3>${esc(b.name)}</h3><div class="bar"><a class="btn pri" href="${url}" download="${esc(b.name.replace(/\.[^.]*$/, '') + (b.data.startsWith('data:image') ? '.jpg' : '.pdf'))}">Download</a><button class="btn" id="cancel">Close</button></div>
+    ${b.data.startsWith('data:image') ? `<img src="${url}" alt="Bill" style="max-width:100%">` : '<p class="note">Download the PDF to view it.</p>'}</div>`;
+  $('#modal').classList.remove('hidden');
+  $('#cancel').onclick = () => { $('#modal').classList.add('hidden'); URL.revokeObjectURL(url); };
+}
+
+// ── Supplier invoice for balls and drinks ──
+function purchaseForm() {
+  const types = Object.entries(C.PURCHASE_TYPES);
+  $('#modal').innerHTML = `<div><h3>Purchase invoice</h3><form id="pf">
+    <div class="form"><label>Supplier<input name="supplier" required></label><label>Supplier GSTIN<input name="supplierGstin"></label><label>Invoice number<input name="invoiceNo" required></label>
+      <label>Invoice date<input name="invoiceDate" type="date" required></label><label>Date paid<input name="paidOn" type="date"></label>
+      <label>Paid by<select name="mode"><option></option><option>Company bank</option><option>UPI</option><option>Cash</option></select></label>
+      <label>Invoice photo or PDF<input id="pbill" type="file" accept="image/*,application/pdf"></label></div>
+    <p class="note">Fill one row for each kind of item on the invoice. Leave the rest empty.</p>
+    <div class="tw"><table><thead><tr><th class="l">Item</th><th>Qty</th><th>Total incl. GST ₹</th><th>GST %</th><th>GST ₹ on invoice</th></tr></thead><tbody>${types.map(([k, [, name, rate]]) => `<tr><td class="l">${name}</td>
+      <td><input type="number" min="0" step="1" name="qty_${k}" aria-label="${name} quantity"></td><td><input type="number" min="0" step="0.01" name="amount_${k}" aria-label="${name} total"></td>
+      <td><input type="number" min="0" max="40" step="0.5" name="rate_${k}" value="${rate}" aria-label="${name} GST rate"></td><td><input type="number" min="0" step="0.01" name="gst_${k}" placeholder="auto" aria-label="${name} GST amount"></td></tr>`).join('')}</tbody></table></div></form>
+    <div class="bar" style="margin:16px 0 0"><button class="btn pri" id="save">Save</button><button class="btn" id="cancel">Cancel</button></div></div>`;
+  $('#modal').classList.remove('hidden');
+  $('#cancel').onclick = () => $('#modal').classList.add('hidden');
+  $('#save').onclick = async () => {
+    if (!$('#pf').reportValidity()) return;
+    const v = Object.fromEntries(new FormData($('#pf')));
+    const lines = C.purchaseLines(v, types.map(([k]) => ({ type: k, qty: v['qty_' + k], amount: v['amount_' + k], rate: v['rate_' + k], gst: v['gst_' + k] })));
+    if (!lines.length) return toast('Enter the total for at least one item.');
+    const same = Object.values(F.months || {}).some(m => Object.values(m.lines || {}).some(l => l.invoiceNo === v.invoiceNo && (l.payee || '').toLowerCase() === v.supplier.toLowerCase()));
+    if (same && !confirm(`Invoice ${v.invoiceNo} from ${v.supplier} is already entered. Add it again?`)) return;
+    $('#save').disabled = true;
+    const file = $('#pbill').files[0], billId = file ? await saveBill(file) : '';
+    if (file && !billId) { $('#save').disabled = false; return; }
+    const m = v.invoiceDate.slice(0, 7), ch = {};
+    for (const l of lines) ch[lp(m, push(ref(db, ROOT + '/months')).key)] = billId ? { ...l, billId } : l;
+    ym = m;
+    if (await write(ch)) { $('#modal').classList.add('hidden'); toast(`Added to ${fm(m)}.`); } else $('#save').disabled = false;
   };
 }
 
 async function importFile(file) {
   let d; try { d = JSON.parse(await file.text()); } catch { return toast('That file could not be read.'); }
   if (d.kind !== 'ds-finance') return toast('That is not a D&S finance data file.');
-  const ok = k => /^[A-Za-z0-9_-]+$/.test(k), ch = {}; let added = 0, kept = 0;
+  const ok = k => /^[A-Za-z0-9_-]+$/.test(k), ch = {}; let added = 0, kept = 0, dated = 0;
   for (const [id, t] of Object.entries(d.templates || {})) if (ok(id)) { if ((F.templates || {})[id]) kept++; else { ch['templates/' + id] = t; added++; } }
-  for (const [m, v] of Object.entries(d.months || {})) for (const [id, l] of Object.entries(v.lines || {})) if (/^\d{4}-\d{2}$/.test(m) && ok(id)) { if (((F.months || {})[m]?.lines || {})[id]) kept++; else { ch[lp(m, id)] = l; added++; } }
-  if (!added) return toast('Nothing new in that file.');
-  if (!confirm(`Load ${added} new entries? ${kept} already here will be left as they are.`)) return;
-  if (await write(ch)) toast(`Loaded ${added} entries.`);
+  for (const [m, v] of Object.entries(d.months || {})) for (const [id, l] of Object.entries(v.lines || {})) if (/^\d{4}-\d{2}$/.test(m) && ok(id)) { const old = ((F.months || {})[m]?.lines || {})[id];
+    if (!old) { ch[lp(m, id)] = l; added++; }
+    else if (!old.paidOn && l.paidOn) { ch[lp(m, id, 'paidOn')] = l.paidOn; ch[lp(m, id, 'paid')] = true; dated++; }   // fill a blank date only
+    else kept++; }
+  if (!added && !dated) return toast('Nothing new in that file.');
+  if (!confirm(`Load ${added} new entries and add ${dated} missing payment dates? ${kept} already here will be left as they are.`)) return;
+  if (await write(ch)) toast(`Loaded ${added} entries, dated ${dated}.`);
 }
 
 document.addEventListener('click', async e => {
@@ -265,6 +340,8 @@ document.addEventListener('click', async e => {
   if (b.dataset.grain) { grain = b.dataset.grain; return render(); }
   if (b.dataset.act === 'csv') return CSV && CSV();
   if (b.dataset.act === 'add') return editLine();
+  if (b.dataset.act === 'buy') return purchaseForm();
+  if (b.dataset.bill) return openBill(b.dataset.bill);
   if (b.dataset.act === 'sadd') {
     if (!$('#sf').reportValidity()) return;
     const v = Object.fromEntries(new FormData($('#sf')));
@@ -274,7 +351,11 @@ document.addEventListener('click', async e => {
     ...Object.values(F.setupItc || {}).map(l => [l.item, l.supplier, l.invoiceNo, l.date, l.bill, l.gst, l.status, C.setupWarnings(l.date).join('; ')])]);
   if (b.dataset.sdel && confirm(`Remove "${F.setupItc[b.dataset.sdel].item}"?`)) return write({ ['setupItc/' + b.dataset.sdel]: null });
   if (b.dataset.edit) return editLine(b.dataset.edit);
-  if (b.dataset.del && confirm(`Remove "${F.months[ym].lines[b.dataset.del].name}" from ${fm(ym)}?`)) return write({ [lp(ym, b.dataset.del)]: null });
+  if (b.dataset.del && confirm(`Remove "${F.months[ym].lines[b.dataset.del].name}" from ${fm(ym)}?`)) {
+    const billId = F.months[ym].lines[b.dataset.del].billId;
+    if (await write({ [lp(ym, b.dataset.del)]: null }) && billId) dropBill(billId);
+    return;
+  }
   if (b.dataset.act === 'std') {
     const have = new Set(linesOf(ym).map(([id]) => id)), ch = {};
     for (const [id, l] of Object.entries(C.standardLines(ym, templates()))) if (!have.has(id)) ch[lp(ym, id)] = l;
@@ -289,7 +370,8 @@ document.addEventListener('change', e => {
   if (t.id === 'opening') return write({ 'settings/openingCredit': t.value === '' ? null : Math.max(0, +t.value || 0) });
   if (d.sstat) return write({ [`setupItc/${d.sstat}/status`]: t.value });
   if (d.cash) return write({ [`cash/${ym}/${d.cash}`]: t.value === '' ? null : d.cash === 'note' ? t.value.trim() : Math.max(0, +t.value || 0) });
-  if (d.amt) { const l = F.months[ym].lines[d.amt], amount = Math.max(0, +t.value || 0); return write({ [lp(ym, d.amt, 'amount')]: amount, ...(l.tdsRate && (l.tds > 0 || !l.amount) ? { [lp(ym, d.amt, 'tds')]: Math.round(amount * l.tdsRate / 100) } : {}) }); }
+  if (d.amt) { const l = F.months[ym].lines[d.amt], amount = Math.max(0, +t.value || 0); return write({ [lp(ym, d.amt, 'amount')]: amount, [lp(ym, d.amt, 'gstAmt')]: null, ...(l.tdsRate && (l.tds > 0 || !l.amount) ? { [lp(ym, d.amt, 'tds')]: Math.round(amount * l.tdsRate / 100) } : {}) }); }
+  if (d.date) return write({ [lp(ym, d.date, 'paidOn')]: t.value, ...(t.value ? { [lp(ym, d.date, 'paid')]: true } : {}) });
   if (d.itc) return write({ [lp(ym, d.itc, 'itc')]: t.value });
   if (d.paid) return write({ [lp(ym, d.paid, 'paid')]: t.checked, [lp(ym, d.paid, 'paidOn')]: t.checked ? (F.months[ym].lines[d.paid].paidOn || today()) : '' });
   for (const [k, field] of [['tdsp', 'tdsPaid'], ['tdsd', 'tdsPaidOn'], ['tdsr', 'tdsRef']]) if (d[k]) { const [m, id] = d[k].split('|'); return write({ [lp(m, id, field)]: k === 'tdsp' ? t.checked : t.value }); }
