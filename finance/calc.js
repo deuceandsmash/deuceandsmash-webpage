@@ -29,7 +29,7 @@ export function salesLines(sheetRecs, deskEntries, cutover) {
   const split = (from, paid) => {
     const mine = out.slice(from), billed = mine.reduce((s, x) => s + x.amount, 0);
     let cash = 0, other = 0;
-    for (const [k, v] of paid) { if (k === 'cash') cash += +v || 0; else if (OTHER_MODES.includes(k)) other += +v || 0; }
+    for (const [m, v] of paid) { const k = m === 'khelo' ? 'khelomore' : m; if (k === 'cash') cash += +v || 0; else if (OTHER_MODES.includes(k)) other += +v || 0; }
     const base = Math.max(billed, cash + other) || 1;
     for (const x of mine) { x.cash = x.amount * cash / base; x.other = x.amount * other / base; x.unpaid = Math.max(0, x.amount - x.cash - x.other); }
   };
@@ -135,7 +135,7 @@ export const blankTemplates = () => Object.fromEntries(BLANK_LINES.map(([name, c
 
 // Money received per day and method. Member top-ups count on the day they were paid.
 export function moneyByDay(sheetRecs, deskEntries, topups, cutover, methods) {
-  const out = {}, add = (date, k, v) => { if (!date || !methods.includes(k) || !+v) return; const d = out[date] ||= {}; d[k] = r2((d[k] || 0) + +v); };
+  const out = {}, add = (date, m, v) => { const k = m === 'khelo' ? 'khelomore' : m; if (!date || !methods.includes(k) || !+v) return; const d = out[date] ||= {}; d[k] = r2((d[k] || 0) + +v); };
   for (const b of sheetRecs) if (b.date < cutover) for (const [k, v] of Object.entries(b.paid || {})) add(b.date, k, v);
   for (const e of deskEntries) {
     if (e.date < cutover || e.status === 'deleted') continue;

@@ -27,7 +27,9 @@ const toast = t => { $('#toast')?.remove(); const d = document.createElement('di
 
 let F = {}, SALES = [], MONEY = {}, ym = nowYm(), grain = 'month';
 const rates = () => Object.fromEntries(Object.entries(C.DEFAULT_RATES).map(([k, v]) => [k, { ...v, ...((F.rates || {})[k] || {}) }]));
-const cutover = () => (F.settings || {}).cutover || '2027-01-01';
+// Switch-over date from sheet to front desk: the same setting the Ops dashboard uses
+let CUT = '2027-01-01';
+const cutover = () => CUT;
 const templates = () => ({ ...C.blankTemplates(), ...(F.templates || {}) });
 const linesOf = m => Object.entries(((F.months || {})[m] || {}).lines || {}).sort((a, b) => (a[1].order || 99) - (b[1].order || 99) || a[1].name.localeCompare(b[1].name));
 const firstMonth = () => [...Object.keys(F.months || {}), ...SALES.map(s => s.date.slice(0, 7)), nowYm()].sort()[0];
@@ -195,7 +197,7 @@ function viewSetup() {
   const R = rates();
   return `<div class="card"><h3>GST rates on sales</h3><p class="note">All prices include GST. Changing a rate recalculates every month. A 0% rate needs the reason your auditor gave.</p>
     ${table(['Sale type', 'Rate %', 'Basis / auditor note'], Object.entries(R).map(([k, r]) => tr([r.label, `<input type="number" min="0" max="40" step="0.5" value="${r.rate}" data-rate="${k}">`, `<input data-basis="${k}" value="${esc(r.basis || '')}" size="30">`])))}</div>
-    <div class="card"><h3>Front desk takes over from the sheet</h3><p class="note">Sales before this date come from the Google Sheet; from this date, from front-desk entries.</p><input type="date" id="cutover" value="${cutover()}"></div>
+    <div class="card"><h3>Front desk takes over from the sheet</h3><p class="note">Sales before <b>${fd(cutover())} ${cutover().slice(0, 4)}</b> come from the Google Sheet; from that day, from front-desk entries. This follows the Ops dashboard; change it there under Data health.</p></div>
     <div class="card"><h3>Opening GST credit balance</h3><p class="note">The input credit balance on the GST portal (electronic credit ledger) at the start of ${fm(cutover().slice(0, 7))}. Ask your auditor. Older months are unverified, so their leftover credit is not carried in.</p><input type="number" min="0" step="0.01" id="opening" aria-label="Opening GST credit balance" value="${(F.settings || {}).openingCredit ?? ''}"></div>
     ${setupCard()}
     <div class="card"><h3>Load a data file</h3><p class="note">Loads rent agreements, past payments or supplier invoices from a private .json file. Lines already here are left as they are.</p><input type="file" id="imp" accept=".json,application/json"></div>`;
@@ -366,7 +368,6 @@ document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (t.id === 'ym') { ym = t.value; return render(); }
   if (t.id === 'imp') return t.files[0] && importFile(t.files[0]);
-  if (t.id === 'cutover' && t.value) return write({ 'settings/cutover': t.value }).then(load);
   if (t.id === 'opening') return write({ 'settings/openingCredit': t.value === '' ? null : Math.max(0, +t.value || 0) });
   if (d.sstat) return write({ [`setupItc/${d.sstat}/status`]: t.value });
   if (d.cash) return write({ [`cash/${ym}/${d.cash}`]: t.value === '' ? null : d.cash === 'note' ? t.value.trim() : Math.max(0, +t.value || 0) });
@@ -388,9 +389,11 @@ async function load() {
   try {
     const fin = (await get(ref(db, ROOT))).val() || {}; F = fin;
     const [bs, es, ax] = await Promise.all([get(ref(db, 'sheetBookings')), get(ref(db, 'entries')), get(ref(db, 'accountTx'))]);
+    const cut = ((await get(ref(db, 'config/dataSource'))).val() || {}).cutover;
+    CUT = /^\d{4}-\d{2}-\d{2}$/.test(cut || '') ? cut : '2027-01-01';
     const sheet = Object.values(bs.val() || {}).filter(b => b && b.date).map(b => ({ date: b.date, category: b.category, rv: C.sheetRevenue(b), paid: b.paid || {} }));
     const desk = Object.values(es.val() || {}).filter(Boolean);
-    SALES = C.salesLines(sheet, desk, cutover());
+    SALES = C.salesLines(sheet, desk.filter(x => x.date <= today()), cutover());   // future bookings aren't sales yet
     const topups = Object.values(ax.val() || {}).flatMap(tx => Object.values(tx || {})).filter(t => t.kind === 'topup');
     MONEY = C.moneyByDay(sheet, desk, topups, cutover(), Object.keys(METHODS));
     $('#gate').classList.add('hidden'); $('#app').classList.remove('hidden'); render();
