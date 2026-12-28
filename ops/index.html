@@ -228,6 +228,7 @@ select{background:var(--card);border:1px solid var(--line);color:var(--text);bor
   .card{padding:14px}
   .daybar h2{font-size:30px}
 }
+  .sp-share{display:inline-flex;align-items:center;gap:6px}.sp-share i{width:9px;height:9px;border-radius:2px;display:inline-block}
 </style>
 </head>
 <body>
@@ -349,9 +350,15 @@ const isPeakHour = (dow, h) => (dow === 0 || dow === 6) ? ((h >= 6 && h < 11) ||
 const REV_PARTS = [
   { k: 'court', label: 'Court rental', c: HEX.s1 },
   { k: 'racquet', label: 'Racquet rental', c: HEX.s2 },
-  { k: 'balls', label: 'Ball sales', c: HEX.s3 },
+  { k: 'balls', label: 'Ball sales', c: '#2bb3c0' },
   { k: 'beverage', label: 'Beverages', c: HEX.s4 },
   { k: 'events', label: 'Events & coaching', c: HEX.s5 }
+];
+// Charts: court rental split by sport (rev.courtPadel + rev.courtPickle = rev.court)
+const REV_PARTS_SP = [
+  { k: 'courtPadel', label: 'Padel court rental', c: HEX.padel },
+  { k: 'courtPickle', label: 'Pickleball court rental', c: HEX.pickle },
+  ...REV_PARTS.slice(1)
 ];
 const MODES = [
   { k: 'upi', label: 'UPI', c: HEX.s1 }, { k: 'card', label: 'Card', c: HEX.s2 }, { k: 'cash', label: 'Cash', c: HEX.s3 },
@@ -417,7 +424,8 @@ function bookerKey(b) {
 }
 function zDay() {
   return {
-    rev: { court: 0, racquet: 0, balls: 0, beverage: 0, events: 0, total: 0 },
+    rev: { court: 0, racquet: 0, balls: 0, beverage: 0, events: 0, total: 0, courtPadel: 0, courtPickle: 0 },
+    revSport: { padel: 0, pickle: 0 },
     collected: 0, receivable: 0, modes: { upi: 0, card: 0, cash: 0, hudle: 0, khelomore: 0, bank: 0, credit: 0, unrecorded: 0 },
     bookings: 0, minutes: 0, used: { padel: 0, pickle: 0 }, outside: { padel: 0, pickle: 0 },
     court: { P1: 0, P2: 0, K1: 0, K2: 0, K3: 0 }, hour: { padel: new Array(24).fill(0), pickle: new Array(24).fill(0) },
@@ -459,18 +467,23 @@ function prep(raw, apps = []) {
       if (s.start == null || !s.minutes) continue;
       for (const c of (s.assignedCourts || [])) occ.push({ c, sport: s.sport, s: s.start, e: s.start + s.minutes, inferred: !!s.courtInferred });
     }
-    // court + event revenue split by sport (for revenue per court-hour)
-    const courtBySport = { padel: 0, pickle: 0 };
+    // Revenue split by sport, weighted by each segment's court rental (or court-minutes).
+    // courtBySport = court + events (for revenue per court-hour); revBySport = everything on the booking,
+    // racquets, balls and drinks included; rentBySport = court rental alone (for the stacked charts).
+    const courtBySport = { padel: 0, pickle: 0 }, revBySport = { padel: 0, pickle: 0 }, rentBySport = { padel: 0, pickle: 0 };
+    const sw = {};
     if (segs.length) {
       const totR = sum(segs, s => s.rental || 0), totM = sum(segs, s => (s.minutes || 0) * (s.courts || 1));
-      for (const s of segs) {
-        const w = totR ? (s.rental || 0) / totR : totM ? (s.minutes || 0) * (s.courts || 1) / totM : 1 / segs.length;
-        courtBySport[s.sport] += (rv.court + rv.events) * w;
-      }
+      for (const s of segs) if (s.sport === 'padel' || s.sport === 'pickle')
+        sw[s.sport] = (sw[s.sport] || 0) + (totR ? (s.rental || 0) / totR : totM ? (s.minutes || 0) * (s.courts || 1) / totM : 1 / segs.length);
     }
+    if (!Object.keys(sw).length) sw[b.sport === 'pickle' || /pick/i.test(b.type || b.category || '') ? 'pickle' : 'padel'] = 1;
+    const swT = sum(Object.values(sw), x => x) || 1;
+    for (const sp in sw) { const w = sw[sp] / swT; courtBySport[sp] += (rv.court + rv.events) * w; revBySport[sp] += rv.total * w; rentBySport[sp] += rv.court * w; }
+    rv.courtPadel = rentBySport.padel; rv.courtPickle = rentBySport.pickle;
     const issues = flags.map(f => f.split(':')[0]).filter(k => ISSUES[k] && ISSUES[k].sev !== 'info');
     if (!String(b.name || '').trim()) b.name = '(no name)';
-    const rec = { ...b, flags, played, partial, rv, receivable, occ, courtBySport, issueKeys: issues, key: bookerKey(b) };
+    const rec = { ...b, flags, played, partial, rv, receivable, occ, courtBySport, revBySport, issueKeys: issues, key: bookerKey(b) };
     if (b.src === 'app') BK.push(rec);
     else { SHEETBK.push(rec); if (b.date < CUT) BK.push(rec); }
   }
@@ -492,7 +505,7 @@ function prep(raw, apps = []) {
     for (const m of MODES) d.modes[m.k] += p[m.k] || 0;
     if (b.played) { d.bookings++; d.minutes += b.minutes || 0; }
     else { d.noShow.n++; d.noShow.loss += b.noShowLoss || 0; }
-    for (const s of SPORTS) d.courtRev[s] += b.courtBySport[s];
+    for (const s of SPORTS) { d.courtRev[s] += b.courtBySport[s]; d.revSport[s] += b.revBySport[s]; }
     if (b.fillIn) { d.fill.n++; d.fill.players += b.fillIn.players || 1; d.fill.lost += b.fillIn.shortfall || 0; d.fill.enabled += b.fillIn.collected || 0; }
     if (p.hudle) { d.agg.hudle += p.hudle; d.agg.hudleN++; }
     if (p.khelomore) { d.agg.khelomore += p.khelomore; d.agg.khelomoreN++; }
@@ -536,7 +549,7 @@ function agg(from, to) {
     for (const k in d.modes) A.modes[k] += d.modes[k];
     A.bookings += d.bookings; A.minutes += d.minutes;
     for (const s of SPORTS) {
-      A.used[s] += d.used[s]; A.outside[s] += d.outside[s]; A.courtRev[s] += d.courtRev[s];
+      A.used[s] += d.used[s]; A.outside[s] += d.outside[s]; A.courtRev[s] += d.courtRev[s]; A.revSport[s] += d.revSport[s];
       const nc = COURTS[s].length;
       A.avail[s] += OPEN_HOURS * 60 * nc;
       for (let h = OPEN_H; h < CLOSE_H; h++) {
@@ -745,6 +758,14 @@ function kpi(label, val, foot = '', hero = false, tipHtml) {
   return `<div class="kpi${hero ? ' hero' : ''}"${tipHtml ? ` data-tip="${tip(tipHtml)}"` : ''}><div class="lab">${esc(label)}</div><div class="val">${val}</div>${foot ? `<div class="foot">${foot}</div>` : ''}</div>`;
 }
 
+// Revenue card for one sport: amount, share of all revenue, and what it's made of
+function sportKpi(A, sp, deltaHtml = '') {
+  const v = A.revSport[sp], share = A.rev.total ? v / A.rev.total : NaN, rent = sp === 'padel' ? A.rev.courtPadel : A.rev.courtPickle;
+  const name = sp === 'padel' ? 'Padel' : 'Pickleball';
+  return kpi(`${name} revenue`, inr(v), `<span class="sp-share"><i style="background:${HEX[sp]}"></i>${pct(share, 0)} of revenue</span>${deltaHtml ? ' ' + deltaHtml : ''}`, false,
+    tipRows(`${name} revenue`, [{ l: 'Court rental', v: inr(rent), c: HEX[sp] }, { l: 'Events, racquets, balls & drinks on these bookings', v: inr(v - rent) }, { l: 'Total', v: inr(v) }, { l: 'Share of all revenue', v: pct(share, 1) }, { l: 'Per court-hour (court & events)', v: inr(A.revpachS(sp)) }]));
+}
+
 /* ═══════════════════ Period filter ═══════════════════ */
 const PRESETS = [['7d', '7D'], ['30d', '30D'], ['90d', '90D'], ['mtd', 'This month'], ['lm', 'Last month'], ['all', 'All time'], ['custom', 'Custom']];
 let period = store.get('period', { p: '30d' });
@@ -805,6 +826,8 @@ function viewDay() {
   </div>`;
   h += `<div class="kpis">
     ${kpi('Revenue', inr(A.rev.total), vs(A.rev.total, x => x.rev.total), true)}
+    ${sportKpi(A, 'padel', vs(A.revSport.padel, x => x.revSport.padel))}
+    ${sportKpi(A, 'pickle', vs(A.revSport.pickle, x => x.revSport.pickle))}
     ${kpi('Collected', inr(A.collected), A.receivable ? `<span class="delta down">${inr(A.receivable)} to collect</span>` : `<span>Fully tallied</span>`)}
     ${kpi('Court-hours', hrs(A.used.padel + A.used.pickle), vs(A.used.padel + A.used.pickle, x => x.used.padel + x.used.pickle))}
     ${kpi('Padel utilisation', pct(A.util('padel'), 0), vs(A.util('padel'), x => x.util('padel'), true, 'pp'))}
@@ -846,7 +869,7 @@ function viewDay() {
 
   // Payment split + revenue mix for the day
   const modes = MODES.map(mo => ({ l: mo.label, v: A.modes[mo.k], c: mo.c, sw: true })).filter(i => i.v > 0);
-  const mix = REV_PARTS.map(p => ({ l: p.label, v: A.rev[p.k], c: p.c, sw: true })).filter(i => i.v > 0);
+  const mix = REV_PARTS_SP.map(p => ({ l: p.label, v: A.rev[p.k], c: p.c, sw: true })).filter(i => i.v > 0);
   h += `<div class="card c6"><div class="card-h"><div><h3>Money in</h3><div class="sub">How the day's ${inr(A.collected)} was paid</div></div></div>${modes.length ? barList(modes, inr) : '<div class="empty">No payments recorded.</div>'}</div>`;
   h += `<div class="card c6"><div class="card-h"><div><h3>Revenue mix</h3><div class="sub">What the day's ${inr(A.rev.total)} was made of</div></div></div>${mix.length ? barList(mix, inr) : '<div class="empty">No revenue recorded.</div>'}</div>`;
 
@@ -1054,6 +1077,8 @@ function viewRevenue() {
   const dlt = (cur, f, up = true) => P ? `${delta(cur, f(P), up)} <span>vs prev ${A.ndays}d</span>` : '';
   let h = `<div class="kpis">
     ${kpi('Revenue', inr(A.rev.total), dlt(A.rev.total, x => x.rev.total), true, tipRows('Revenue', [{ l: 'Billed for play, after D&S fill-in discounts', v: '' }, { l: 'plus beverages, events & coaching', v: '' }]))}
+    ${sportKpi(A, 'padel', dlt(A.revSport.padel, x => x.revSport.padel))}
+    ${sportKpi(A, 'pickle', dlt(A.revSport.pickle, x => x.revSport.pickle))}
     ${kpi('Revenue / court-hour', inr(A.revpach), dlt(A.revpach, x => x.revpach) + ` <span>Padel ${inr(A.revpachS('padel'))} · Pickle ${inr(A.revpachS('pickle'))}</span>`, false,
         tipRows('Revenue per available court-hour', [{ l: 'All revenue ÷ court-hours available', v: '' }, { l: 'Per sport: court & event revenue only', v: '' }]))}
     ${kpi('Collected', inr(A.collected), dlt(A.collected, x => x.collected))}
@@ -1068,12 +1093,12 @@ function viewRevenue() {
   const useWeeks = labels.length > 120;
   const totAll = DAYS.map(x => DAY[x].rev.total), r7 = rolling(totAll).slice(idxA, idxB + 1);
   h += `<div class="grid">` + chartCard('c12', 'Daily revenue', 'Stacked by source · line = 7-day average', {
-    legend: [...REV_PARTS.map(p => ({ l: p.label, c: p.c })), { l: '7-day average', c: 'var(--yellow)', line: 1 }],
+    legend: [...REV_PARTS_SP.map(p => ({ l: p.label, c: p.c })), { l: '7-day average', c: 'var(--yellow)', line: 1 }],
     draw: w => stackedCols(w, { labels, xFmt: fd, aria: 'Daily revenue by source',
-      series: REV_PARTS.map(p => ({ c: p.c, values: labels.map(x => DAY[x].rev[p.k]) })),
+      series: REV_PARTS_SP.map(p => ({ c: p.c, values: labels.map(x => DAY[x].rev[p.k]) })),
       lines: [{ c: '#F5D628', values: r7 }],
-      tip: i => { const x = labels[i], d = DAY[x]; return tipRows(fdw(x), [...REV_PARTS.filter(p => d.rev[p.k]).map(p => ({ l: p.label, v: inr(d.rev[p.k]), c: p.c })), { l: 'Total', v: inr(d.rev.total) }, { l: '7-day average', v: r7[i] == null ? '—' : inr(r7[i]) }, { l: 'Collected', v: inr(d.collected) }]); } }),
-    table: () => ({ head: ['Date', ...REV_PARTS.map(p => p.label), 'Total', 'Collected'], rows: labels.map(x => [fdw(x), ...REV_PARTS.map(p => inr(DAY[x].rev[p.k])), inr(DAY[x].rev.total), inr(DAY[x].collected)]) })
+      tip: i => { const x = labels[i], d = DAY[x]; return tipRows(fdw(x), [...REV_PARTS_SP.filter(p => d.rev[p.k]).map(p => ({ l: p.label, v: inr(d.rev[p.k]), c: p.c })), { l: 'Total', v: inr(d.rev.total) }, { l: '7-day average', v: r7[i] == null ? '—' : inr(r7[i]) }, { l: 'Collected', v: inr(d.collected) }]); } }),
+    table: () => ({ head: ['Date', ...REV_PARTS_SP.map(p => p.label), 'Total', 'Collected'], rows: labels.map(x => [fdw(x), ...REV_PARTS_SP.map(p => inr(DAY[x].rev[p.k])), inr(DAY[x].rev.total), inr(DAY[x].collected)]) })
   });
 
   // Revenue per court-hour trend (weekly, by sport)
@@ -1087,7 +1112,7 @@ function viewRevenue() {
     table: () => ({ head: ['Week of', 'Padel ₹/h', 'Pickle ₹/h', 'Padel util', 'Pickle util'], rows: weeks.map((x, i) => [fd(x), inr(wk[i].revpachS('padel')), inr(wk[i].revpachS('pickle')), pct(wk[i].util('padel'), 0), pct(wk[i].util('pickle'), 0)]) })
   });
   // Mix + modes
-  const mix = REV_PARTS.map(p => ({ l: p.label, v: A.rev[p.k], c: p.c, sw: true }));
+  const mix = REV_PARTS_SP.map(p => ({ l: p.label, v: A.rev[p.k], c: p.c, sw: true }));
   const modes = MODES.map(mo => ({ l: mo.label, v: A.modes[mo.k], c: mo.c, sw: true })).filter(i => i.v > 0);
   h += `<div class="card c6"><div class="card-h"><div><h3>Where revenue comes from</h3><div class="sub">${inr(A.rev.total)} in this period</div></div></div>${barList(mix, inrK)}
     <div class="card-h" style="margin:22px 0 12px"><div><h3>How it was paid</h3><div class="sub">${inr(A.collected)} collected</div></div></div>${barList(modes, inrK)}</div>`;
@@ -1096,9 +1121,9 @@ function viewRevenue() {
   const months = [...new Set(labels.map(x => x.slice(0, 7)))];
   const mrows = months.map(mo => { const s = labels.filter(x => x.startsWith(mo)); return { mo, A: agg(s[0], s[s.length - 1]) }; });
   h += `<div class="card c12"><div class="card-h"><div><h3>Month by month</h3><div class="sub">Within the selected period${months.length && labels[0].slice(8) !== '01' ? ' (first month may be partial)' : ''}</div></div></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Month</th><th>Days</th><th>Revenue</th><th>Court</th><th>Racquets</th><th>Balls</th><th>Beverages</th><th>Events</th><th>Collected</th><th>To collect</th><th>₹ / court-hr</th><th>Padel util</th><th>Pickle util</th><th>Bookings</th></tr></thead><tbody>
-    ${mrows.map(({ mo, A: M }) => `<tr><td class="l">${fmonth(mo)}</td><td>${M.ndays}</td><td><b>${inr(M.rev.total)}</b></td><td>${inr(M.rev.court)}</td><td>${inr(M.rev.racquet)}</td><td>${inr(M.rev.balls)}</td><td>${inr(M.rev.beverage)}</td><td>${inr(M.rev.events)}</td><td>${inr(M.collected)}</td><td>${inr(M.receivable)}</td><td>${inr(M.revpach)}</td><td>${pct(M.util('padel'))}</td><td>${pct(M.util('pickle'))}</td><td>${num(M.bookings)}</td></tr>`).join('')}
-    ${mrows.length > 1 ? `<tr class="total"><td class="l">Total</td><td>${A.ndays}</td><td>${inr(A.rev.total)}</td><td>${inr(A.rev.court)}</td><td>${inr(A.rev.racquet)}</td><td>${inr(A.rev.balls)}</td><td>${inr(A.rev.beverage)}</td><td>${inr(A.rev.events)}</td><td>${inr(A.collected)}</td><td>${inr(A.receivable)}</td><td>${inr(A.revpach)}</td><td>${pct(A.util('padel'))}</td><td>${pct(A.util('pickle'))}</td><td>${num(A.bookings)}</td></tr>` : ''}
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Month</th><th>Days</th><th>Revenue</th><th>Padel</th><th>Pickleball</th><th>Padel courts</th><th>Pickle courts</th><th>Racquets</th><th>Balls</th><th>Beverages</th><th>Events</th><th>Collected</th><th>To collect</th><th>₹ / court-hr</th><th>Padel util</th><th>Pickle util</th><th>Bookings</th></tr></thead><tbody>
+    ${mrows.map(({ mo, A: M }) => `<tr><td class="l">${fmonth(mo)}</td><td>${M.ndays}</td><td><b>${inr(M.rev.total)}</b></td><td>${inr(M.revSport.padel)}</td><td>${inr(M.revSport.pickle)}</td><td>${inr(M.rev.courtPadel)}</td><td>${inr(M.rev.courtPickle)}</td><td>${inr(M.rev.racquet)}</td><td>${inr(M.rev.balls)}</td><td>${inr(M.rev.beverage)}</td><td>${inr(M.rev.events)}</td><td>${inr(M.collected)}</td><td>${inr(M.receivable)}</td><td>${inr(M.revpach)}</td><td>${pct(M.util('padel'))}</td><td>${pct(M.util('pickle'))}</td><td>${num(M.bookings)}</td></tr>`).join('')}
+    ${mrows.length > 1 ? `<tr class="total"><td class="l">Total</td><td>${A.ndays}</td><td>${inr(A.rev.total)}</td><td>${inr(A.revSport.padel)}</td><td>${inr(A.revSport.pickle)}</td><td>${inr(A.rev.courtPadel)}</td><td>${inr(A.rev.courtPickle)}</td><td>${inr(A.rev.racquet)}</td><td>${inr(A.rev.balls)}</td><td>${inr(A.rev.beverage)}</td><td>${inr(A.rev.events)}</td><td>${inr(A.collected)}</td><td>${inr(A.receivable)}</td><td>${inr(A.revpach)}</td><td>${pct(A.util('padel'))}</td><td>${pct(A.util('pickle'))}</td><td>${num(A.bookings)}</td></tr>` : ''}
     </tbody></table></div></div>`;
 
   // Fill-ins
@@ -1134,6 +1159,8 @@ function viewWeekly() {
   const avg4 = f => prev4.length ? sum(prev4, f) / prev4.length : NaN;
   const M = [
     ['Revenue', x => x.rev.total, inr, true],
+    ['Padel revenue', x => x.revSport.padel, inr, true],
+    ['Pickleball revenue', x => x.revSport.pickle, inr, true],
     ['Collected', x => x.collected, inr, true],
     ['Revenue per court-hour', x => x.revpach, inr, true],
     ['Court-hours booked', x => x.used.padel + x.used.pickle, hrs, true],
@@ -1158,10 +1185,10 @@ function viewWeekly() {
   const weeks = []; for (let w = weekStart(FIRST); w <= LAST; w = addDays(w, 7)) weeks.push(w);
   const W = weeks.map(w => ({ w, A: agg(maxD(w), addDays(w, 6) > LAST ? LAST : addDays(w, 6)) }));
   h += chartCard('c7', 'Weekly revenue', 'Partial weeks (first and current) marked in the tooltip', {
-    legend: REV_PARTS.map(p => ({ l: p.label, c: p.c })),
+    legend: REV_PARTS_SP.map(p => ({ l: p.label, c: p.c })),
     draw: w => stackedCols(w, { labels: weeks, xFmt: fd, aria: 'Weekly revenue', xGap: 60,
-      series: REV_PARTS.map(p => ({ c: p.c, values: W.map(x => x.A.rev[p.k]) })),
-      tip: i => tipRows('Week of ' + fd(weeks[i]) + (W[i].A.ndays < 7 ? ` (${W[i].A.ndays} days)` : ''), [...REV_PARTS.filter(p => W[i].A.rev[p.k]).map(p => ({ l: p.label, v: inr(W[i].A.rev[p.k]), c: p.c })), { l: 'Total', v: inr(W[i].A.rev.total) }]) }),
+      series: REV_PARTS_SP.map(p => ({ c: p.c, values: W.map(x => x.A.rev[p.k]) })),
+      tip: i => tipRows('Week of ' + fd(weeks[i]) + (W[i].A.ndays < 7 ? ` (${W[i].A.ndays} days)` : ''), [...REV_PARTS_SP.filter(p => W[i].A.rev[p.k]).map(p => ({ l: p.label, v: inr(W[i].A.rev[p.k]), c: p.c })), { l: 'Total', v: inr(W[i].A.rev.total) }]) }),
     table: () => ({ head: ['Week of', 'Days', 'Revenue'], rows: W.map(x => [fd(x.w), x.A.ndays, inr(x.A.rev.total)]) })
   });
   h += chartCard('c5', 'Weekly utilisation', '', {
@@ -1194,7 +1221,11 @@ function periodList() {
 const CMP_METRICS = [
   ['Revenue'],
   ['Revenue', x => x.rev.total, inr, true, null, true],
+  ['Padel revenue', x => x.revSport.padel, inr, true, null, true],
+  ['Pickleball revenue', x => x.revSport.pickle, inr, true, null, true],
   ['Court rental', x => x.rev.court, inr, true, null, true],
+  ['  Padel courts', x => x.rev.courtPadel, inr, true, null, true],
+  ['  Pickleball courts', x => x.rev.courtPickle, inr, true, null, true],
   ['Racquet rental', x => x.rev.racquet, inr, true, null, true],
   ['Ball sales', x => x.rev.balls, inr, true, null, true],
   ['Beverages', x => x.rev.beverage, inr, true, null, true],
@@ -1266,11 +1297,11 @@ function viewMonthly() {
   // Charts
   const labels = sel.map(p => p.label), div = i => perDay ? A[i].ndays : 1;
   h += chartCard('c7', perDay ? 'Revenue per day' : 'Revenue', 'By source, for each selected period', {
-    legend: REV_PARTS.map(p => ({ l: p.label, c: p.c })),
+    legend: REV_PARTS_SP.map(p => ({ l: p.label, c: p.c })),
     draw: w => stackedCols(w, { labels, aria: 'Revenue by period', xGap: 56,
-      series: REV_PARTS.map(p => ({ c: p.c, values: A.map((x, i) => x.rev[p.k] / div(i)) })),
-      tip: i => tipRows(sel[i].long + (sel[i].partial ? ` (${sel[i].ndays} days)` : ''), [...REV_PARTS.filter(p => A[i].rev[p.k]).map(p => ({ l: p.label, v: inr(A[i].rev[p.k] / div(i)), c: p.c })), { l: perDay ? 'Total per day' : 'Total', v: inr(A[i].rev.total / div(i)) }]) }),
-    table: () => ({ head: ['Period', ...REV_PARTS.map(p => p.label), 'Total'], rows: sel.map((p, i) => [p.long, ...REV_PARTS.map(r => inr(A[i].rev[r.k] / div(i))), inr(A[i].rev.total / div(i))]) })
+      series: REV_PARTS_SP.map(p => ({ c: p.c, values: A.map((x, i) => x.rev[p.k] / div(i)) })),
+      tip: i => tipRows(sel[i].long + (sel[i].partial ? ` (${sel[i].ndays} days)` : ''), [...REV_PARTS_SP.filter(p => A[i].rev[p.k]).map(p => ({ l: p.label, v: inr(A[i].rev[p.k] / div(i)), c: p.c })), { l: perDay ? 'Total per day' : 'Total', v: inr(A[i].rev.total / div(i)) }]) }),
+    table: () => ({ head: ['Period', ...REV_PARTS_SP.map(p => p.label), 'Total'], rows: sel.map((p, i) => [p.long, ...REV_PARTS_SP.map(r => inr(A[i].rev[r.k] / div(i))), inr(A[i].rev.total / div(i))]) })
   });
   h += chartCard('c5', 'Utilisation', 'Padel and pickleball, each selected period', {
     legend: [{ l: 'Padel', c: HEX.padel }, { l: 'Pickleball', c: HEX.pickle }],
