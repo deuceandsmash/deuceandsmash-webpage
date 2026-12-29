@@ -1311,7 +1311,8 @@ function acctHTML() {
   const bal = Math.round(+a.balance || 0), inr = v => '₹' + Math.abs(Math.round(v)).toLocaleString('en-IN');
   const head = Math.abs(bal) < 1 ? 'All settled' : bal > 0 ? `${inr(bal)} credit` : `${inr(bal)} due`;
   const sub = Math.abs(bal) < 1 ? 'Nothing owed either way.' : bal > 0 ? 'Used against your play at the front desk.' : 'Settle at the front desk on your next visit.';
-  return `<section class="acct ${bal > 0 ? 'cr' : bal < 0 ? 'ow' : ''}"><div class="acct-h"><span class="lbl">Club account</span><b>${head}</b><span class="sub">${sub}</span></div>
+  const shared = (a.sharedWith || []).length ? ` Shared with ${esc(a.sharedWith.join(' & '))}.` : '';
+  return `<section class="acct ${bal > 0 ? 'cr' : bal < 0 ? 'ow' : ''}"><div class="acct-h"><span class="lbl">Club account</span><b>${head}</b><span class="sub">${sub}${shared}</span></div>
     ${(a.recent || []).length ? `<details><summary>Recent activity</summary><ul>${(a.recent || []).slice(0, 6).map(t => `<li><b>${t.amount > 0 ? '+' : '−'}${inr(t.amount)}</b> ${esc(t.what || '')}${t.note ? ` <span class="sub">· ${esc(t.note)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function profileHTML() {

@@ -414,7 +414,7 @@ function fromDesk(x) {
     fillIn: fillLoss > 0 ? { players: +T.fills || 1, shortfall: fillLoss, collected: court - fillLoss } : null,
     segments: x.minutes ? [{ sport: x.sport, start: x.start, minutes: x.minutes, courts: courts.length || 1, rental: court, assignedCourts: courts }] : [], flags: [] };
 }
-let BK = [], DAYS = [], DAY = {}, FIRST = null, LAST = null, META = null, FIRST_SEEN = {}, APP = [], ALLAPP = [], CLOSES = {}, CLOSELOG = {}, PENDING = {}, ACCTX = {}, TOPUPDAY = {};
+let BK = [], DAYS = [], DAY = {}, FIRST = null, LAST = null, META = null, FIRST_SEEN = {}, APP = [], ALLAPP = [], CLOSES = {}, CLOSELOG = {}, PENDING = {}, ACCTX = {}, TOPUPDAY = {}, ALINKS = {};
 
 function bookerKey(b) {
   if (!['group', 'individual', 'open_play'].includes(b.category)) return null;
@@ -1665,7 +1665,8 @@ const AKIND = { credit: 'Extra paid kept as credit', owed: 'Balance carried to n
 let accOpen = null;
 function viewAccounts() {
   const rows = Object.entries(ACCTX).map(([mid, tx]) => { const L = Object.values(tx || {}).sort((a, b) => (b.at || '').localeCompare(a.at || ''));
-    return { mid, name: (L.find(t => t.name) || {}).name || mid, bal: Math.round(sum(L, t => +t.amount || 0)), last: (L[0] || {}).at || '', L,
+    const mates = Object.keys(ALINKS).filter(m => ALINKS[m] === mid), own = (L.find(t => t.name && !/^Moved/.test(t.note || '')) || L.find(t => t.name) || {}).name || mid;
+    return { mid, name: mates.length ? own + ' (shared with ' + mates.length + ')' : own, bal: Math.round(sum(L, t => +t.amount || 0)), last: (L[0] || {}).at || '', L,
       inn: sum(L.filter(t => t.kind === 'topup'), t => +t.amount || 0), club: sum(L.filter(t => t.kind === 'clubCredit'), t => +t.amount || 0) }; }).sort((a, b) => a.bal - b.bal);
   const live = rows.filter(r => Math.abs(r.bal) >= 1), credit = sum(live.filter(r => r.bal > 0), r => r.bal), owed = -sum(live.filter(r => r.bal < 0), r => r.bal);
   const old = live.filter(r => r.bal < 0 && r.last && (Date.now() - Date.parse(r.last)) > 30 * 864e5);
@@ -1802,6 +1803,7 @@ async function load(isRefresh) {
     prep(bs.val(), APP);
     CLOSES = (cs && cs.val()) || {}; CLOSELOG = (cl && cl.val()) || {}; PENDING = (ps && ps.val()) || {};
     ACCTX = (ax && ax.val()) || {}; TOPUPDAY = {};
+    ALINKS = ((await get(ref(db, 'accountLinks')).catch(() => null)) || { val: () => null }).val() || {};
     for (const [mid, tx] of Object.entries(ACCTX)) for (const t of Object.values(tx || {})) if (t.kind === 'topup') (TOPUPDAY[t.date] ||= []).push({ ...t, mid });
     syncPendingList();
     dayISO = store.get('day', null); if (!isRefresh || !dayISO) dayISO = LAST;

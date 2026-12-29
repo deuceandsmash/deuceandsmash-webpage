@@ -155,6 +155,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
 /* Day close */
 .strip{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:14px;padding-bottom:4px;scrollbar-width:thin}
 .strip button{flex:none}
+.shared-acct{margin-top:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}
+.credfrom{margin-top:4px}
 .strip-nav{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-family:var(--ui)}
 .strip-nav button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px}
 .strip-nav button:disabled{opacity:.4}
@@ -675,7 +677,7 @@ function buildDoc(e, id, now) {
       ...(c.prevIn || c.creditKept || c.owedOut || c.fromCredit ? { prevIn: c.prevIn, creditKept: c.creditKept, owedOut: c.owedOut, fromCredit: c.fromCredit, collect: c.due + c.prevIn + c.creditKept - c.owedOut } : {}) },
     acct: Object.fromEntries(c.per.filter(x => x.id && (x.prev || x.keep || x.carried)).map(x => [x.key, { mid: x.id, prev: x.prev, keep: x.keep, owed: x.carried }])),
     tabs: Object.fromEntries(c.per.map(x => [x.key, { name: x.name, charge: Math.round(x.charge), paid: Math.round(x.paid), balance: Math.round(x.balance), items: Math.round(x.own + x.shared) }])),
-    pays: (e.pays || []).map(p => ({ id: p.id, method: p.method, amount: +p.amount || 0, payers: p.payers || [], at: p.at || now, by: p.by || USER })),
+    pays: (e.pays || []).map(p => ({ id: p.id, method: p.method, amount: +p.amount || 0, payers: p.payers || [], ...(p.method === 'credit' && p.from ? { from: p.from } : {}), at: p.at || now, by: p.by || USER })),
     payments: c.byMethod, paid: c.paid, status: e.status, notes: e.notes || '',
     games: (e.games || []).filter(g => g.matchId || [g.a1, g.a2, g.b1, g.b2, g.score].some(Boolean)).map(g => ({ matchId: g.matchId || null, a1: g.a1 || '', a2: g.a2 || '', b1: g.b1 || '', b2: g.b2 || '', score: g.score || '' })),
     createdBy: e.createdBy || USER, createdAt: e.createdAt || now, updatedBy: USER, updatedAt: now,
@@ -756,6 +758,7 @@ onAuthStateChanged(auth, async user => {
     const cfg = cfgSnap.val();
     if (cfg) CFG = { rates: { ...DEFAULT_CONFIG.rates, ...(cfg.rates || {}) }, items: cfg.items || DEFAULT_CONFIG.items, sources: cfg.sources || DEFAULT_CONFIG.sources };
     MEMBERS = (memSnap && memSnap.val()) || {};
+    await loadLinks();
     $('#gate').classList.add('hidden'); $('#app').classList.remove('hidden');
     $('#who').textContent = email; $('#role').textContent = IS_OWNER ? 'Owner' : 'Front desk'; $('#role').className = 'role' + (IS_OWNER ? ' owner' : '');
     $('#dashLink').classList.toggle('hidden', !IS_OWNER); $('#settingsBtn').classList.toggle('hidden', !IS_OWNER); $('#vAcc').classList.toggle('hidden', !IS_OWNER);
@@ -866,7 +869,7 @@ function renderTabs() {
         p.covered > 0.5 ? `<div class="bl paid"><span>Covered by the group</span><b>−${inr(p.covered)}</b></div>` : '',
         p.prev ? `<div class="bl"><span>Earlier dues added</span><b>${inr(p.prev)}</b></div>` : '', p.keep ? `<div class="bl"><span>Kept as credit</span><b>${inr(p.keep)}</b></div>` : '',
         p.carried ? `<div class="bl paid"><span>Carried to their account</span><b>−${inr(p.carried)}</b></div>` : ''].join('');
-      return `<div class="prow"><button class="nm" data-openp="${esc(x.id)}" data-p="${esc(p.key)}" title="Open ${esc(p.name)}'s tab">${esc(p.name)}${p.id && ACCT[p.id] ? acctChip(ACCT[p.id].bal || 0) : ''}<small>${its.length ? its.reduce((a, [, q]) => a + q, 0) + ' item' + (its.reduce((a, [, q]) => a + q, 0) > 1 ? 's' : '') : 'No items yet'} · tap to open</small></button>
+      return `<div class="prow"><button class="nm" data-openp="${esc(x.id)}" data-p="${esc(p.key)}" title="Open ${esc(p.name)}'s tab">${esc(p.name)}${p.id && ACCT[acctOf(p.id)] ? acctChip(ACCT[acctOf(p.id)].bal || 0) : ''}<small>${its.length ? its.reduce((a, [, q]) => a + q, 0) + ' item' + (its.reduce((a, [, q]) => a + q, 0) > 1 ? 's' : '') : 'No items yet'} · tap to open</small></button>
         <div class="bal ${p.balance > 0.5 ? 'owe' : 'zero'}">${p.balance > 0.5 ? inr(p.balance) : p.covered > 0.5 ? 'Covered ✓' : 'Paid ✓'}</div>
         <div class="acts"><button class="btn btn-sm" data-qadd="${esc(x.id)}" data-p="${esc(p.key)}">+ Items</button><button class="btn btn-sm" data-qpay="${esc(x.id)}" data-p="${esc(p.key)}" ${p.balance > 0.5 ? '' : 'disabled'}>Pay</button></div>
         <div class="brk">${lines}</div></div>`;
@@ -959,7 +962,7 @@ function dupPay(pays, i) {
 }
 function acctActions(e, p) {
   const before = balEx(p.id, e.id), b = [];
-  const creditLeft = Math.max(0, before + p.keep - p.fromCredit);
+  const creditLeft = creditAvail(e, p.key);
   if (p.balance > 0.5 && creditLeft > 0.5) b.push(`<button class="btn btn-sm" data-acc="use" data-k="${esc(p.key)}">Pay ${inr(Math.min(creditLeft, p.balance))} from credit</button>`);
   if (before < -0.5 && !p.prev) b.push(`<button class="btn btn-sm" data-acc="prev" data-k="${esc(p.key)}">Add earlier dues ${inr(-before)}</button>`);
   if (p.prev) b.push(`<button class="btn btn-sm btn-ghost" data-acc="unprev" data-k="${esc(p.key)}">✕ Earlier dues ${inr(p.prev)}</button>`);
@@ -987,12 +990,21 @@ function payForm(e, c, quick) {
   const P = c.per, st = e._pay; if (!st) return '';
   const sel = st.payers.filter(k => P.some(p => p.key === k));
   const owed = P.length ? sum(P.filter(p => sel.includes(p.key)), p => Math.max(0, p.balance)) : Math.max(0, c.remaining);
-  const amt = st.amount != null ? st.amount : Math.round(owed);
+  // Members on this booking whose account (their own or a shared one) has credit left
+  const seen = new Set(), credHolders = [];
+  for (const p of P.filter(p => p.id).sort((a, b) => sel.includes(b.key) - sel.includes(a.key))) { const acct = acctOf(p.id); if (seen.has(acct)) continue; const av = creditAvail(e, p.key); if (av > 0.5) { seen.add(acct); credHolders.push({ key: p.key, name: p.name, avail: av, shared: acctMembers(acct).length > 1 }); } }
+  if (st.method === 'credit' && !credHolders.length) st.method = 'upi';
+  const from = st.method === 'credit' ? (credHolders.find(h => h.key === st.from) || credHolders.find(h => sel.includes(h.key)) || credHolders[0] || {}).key : null;
+  if (st.method === 'credit') st.from = from;
+  const availFrom = from ? (credHolders.find(h => h.key === from) || {}).avail || 0 : 0;
+  const amt = st.amount != null ? st.amount : Math.round(st.method === 'credit' ? Math.min(owed, availFrom) : owed);
   return `<div class="payform"><div style="font-weight:600;font-size:18px">${P.length ? 'Paying for' : 'Payment for the booking'}</div>
     ${P.length ? `<div class="who">${P.map(p => `<label><input type="checkbox" data-pp="${esc(p.key)}" ${sel.includes(p.key) ? 'checked' : ''}>${esc(p.name)} <span class="sub">${p.balance > 0.5 ? inr(p.balance) : 'paid'}</span></label>`).join('')}</div>
       <div class="sub">Tick more than one when someone pays for others.</div>` : ''}
     <div class="row" style="margin:0"><label class="f">Amount<input type="number" inputmode="numeric" id="payAmt" value="${amt}"></label></div>
-    <div class="chips-pick" style="margin:0">${methods().map(([k, l]) => `<button class="pick ${st.method === k ? 'on' : ''}" data-pm="${k}">${esc(l)}</button>`).join('')}</div>
+    <div class="chips-pick" style="margin:0">${methods().map(([k, l]) => `<button class="pick ${st.method === k ? 'on' : ''}" data-pm="${k}">${esc(l)}</button>`).join('')}${credHolders.length ? `<button class="pick ${st.method === 'credit' ? 'on' : ''}" data-pm="credit">Credit</button>` : ''}</div>
+    ${st.method === 'credit' ? `<div class="credfrom"><div class="sub" style="margin-bottom:6px">From whose credit</div><div class="chips-pick" style="margin:0">${credHolders.map(h => `<button class="pick ${from === h.key ? 'on' : ''}" data-pfrom="${esc(h.key)}">${esc(h.name)} <small>${inr(h.avail)}${h.shared ? ' · shared' : ''}</small></button>`).join('')}</div>
+      ${from ? `<div class="sub" style="margin-top:6px">${inr(availFrom)} available${amt > availFrom ? ` · <b style="color:#ff9d8f">more than the credit available</b>` : ''}</div>` : ''}</div>` : ''}
     <div style="display:flex;gap:8px"><button class="btn btn-primary" data-act="recordpay">${quick ? 'Record & save' : 'Record payment'}</button>${quick ? '' : '<button class="btn btn-ghost" data-act="cancelpay">Cancel</button>'}</div></div>`;
 }
 
@@ -1084,7 +1096,7 @@ function renderEditor() {
     ${e._pay ? payForm(e, c, false) : (EDIT_LOCK ? '' : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <button class="btn btn-sm" data-payfor="*">${P.length > 1 ? 'Pay for everyone' : 'Take payment'}</button>
       ${(CFG.sources[e.source] || {}).aggregator ? `<button class="btn btn-sm" data-act="prepaid">Court prepaid on ${esc(CFG.sources[e.source].label)}</button>` : ''}</div>`)}
-    ${(e.pays || []).length ? `<div class="paylist">${e.pays.map((p, i) => `<div class="p"><b>${inr(p.amount)}</b>${dupPay(e.pays, i) ? '<span class="chip warn">Entered twice?</span>' : ''}<span>${esc(methodLabel(p.method))}</span><span>${p.payers && p.payers.length ? 'for ' + esc(p.payers.map(k => (e.players.find(x => x.key === k) || { name: '?' }).name).join(', ')) : 'whole booking'}</span>
+    ${(e.pays || []).length ? `<div class="paylist">${e.pays.map((p, i) => `<div class="p"><b>${inr(p.amount)}</b>${dupPay(e.pays, i) ? '<span class="chip warn">Entered twice?</span>' : ''}<span>${esc(methodLabel(p.method))}${p.method === 'credit' && p.from ? ' · ' + esc((e.players.find(x => x.key === p.from) || { name: '?' }).name) + '\'s account' : ''}</span><span>${p.payers && p.payers.length ? 'for ' + esc(p.payers.map(k => (e.players.find(x => x.key === k) || { name: '?' }).name).join(', ')) : 'whole booking'}</span>
       <span class="sub">${p.at ? new Date(p.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : 'now'}</span><div style="flex:1"></div>${EDIT_LOCK ? '' : `<button class="btn btn-sm btn-danger" data-rmpay="${i}">Remove</button>`}</div>`).join('')}</div>` : ''}</div>`;
 
   h += `<div class="sec"><h4>Status</h4><div class="chips-pick">${STATUSES.map(([k, l]) => `<button class="pick ${e.status === k ? 'on' : ''}" data-status="${k}" ${dis}>${l}</button>`).join('')}</div>
@@ -1550,9 +1562,10 @@ $('#viewClose').addEventListener('change', ev => {
 $('#viewClose').addEventListener('input', ev => { const t = ev.target; if (t.id === 'clNote' && CL) CL.note = t.value; });
 
 /* ── Owners: member accounts (credit received upfront, adjustments) ── */
-let ALLACCT = null, ACC_SEL = null, ACC_Q = '';
+let ALLACCT = null, ACC_SEL = null, ACC_Q = '', ACC_LQ = '';
 async function loadAllAccts() {
   if (!IS_OWNER) return;
+  await loadLinks();
   try { const all = (await get(ref(db, 'accountTx'))).val() || {}; ALLACCT = all; for (const [mid, tx] of Object.entries(all)) ACCT[mid] = { tx, bal: Math.round(sum(Object.values(tx), t => +t.amount || 0)) }; }
   catch (err) { ALLACCT = {}; toast('Couldn\'t load accounts: ' + err.message, 4000); }
   renderAccounts();
@@ -1560,17 +1573,22 @@ async function loadAllAccts() {
 function renderAccounts() {
   const host = $('#viewAcc'); if (!host || VIEW !== 'accounts') return;
   if (!ALLACCT) { host.innerHTML = '<div class="card"><div class="spinner"></div></div>'; return; }
-  const rows = Object.keys(ALLACCT).map(mid => ({ mid, name: (MEMBERS[mid] || {}).name || Object.values(ALLACCT[mid])[0]?.name || mid, bal: (ACCT[mid] || {}).bal || 0 })).filter(r => Math.abs(r.bal) >= 1).sort((a, b) => a.bal - b.bal);
+  const rows = Object.keys(ALLACCT).map(mid => ({ mid, name: acctMembers(mid).map(m => (MEMBERS[m] || {}).name || (m === mid ? Object.values(ALLACCT[mid])[0]?.name : '') || m).join(' & '), bal: (ACCT[mid] || {}).bal || 0 })).filter(r => Math.abs(r.bal) >= 1).sort((a, b) => a.bal - b.bal);
   const credit = sum(rows.filter(r => r.bal > 0), r => r.bal), owed = -sum(rows.filter(r => r.bal < 0), r => r.bal);
   const q = ACC_Q.trim().toLowerCase(), hits = q.length >= 2 ? Object.entries(MEMBERS).filter(([, m]) => (m.name || '').toLowerCase().includes(q) || String(m.phone || '').includes(q)).slice(0, 8) : [];
-  const sel = ACC_SEL && { mid: ACC_SEL, name: (MEMBERS[ACC_SEL] || {}).name || ACC_SEL, a: ACCT[ACC_SEL] || { tx: {}, bal: 0 } };
+  const sel = ACC_SEL && { mid: ACC_SEL, acct: acctOf(ACC_SEL), name: (MEMBERS[ACC_SEL] || {}).name || ACC_SEL, a: ACCT[acctOf(ACC_SEL)] || { tx: {}, bal: 0 } };
+  const lq = (ACC_LQ || '').trim().toLowerCase(), lhits = sel && lq.length >= 2 ? Object.entries(MEMBERS).filter(([mid, m]) => !acctMembers(sel.acct).includes(mid) && ((m.name || '').toLowerCase().includes(lq) || String(m.phone || '').includes(lq))).slice(0, 8) : [];
   let h = `<div class="cl-grid"><div>`;
   h += `<div class="card"><div class="card-h"><h3>MEMBER ACCOUNT</h3><span class="sub">add credit a member paid upfront, or correct a balance</span></div>
     <div class="search"><input id="accQ" placeholder="Search members by name or phone…" autocomplete="off" value="${esc(ACC_Q)}"></div>
     ${hits.length ? `<div class="accts" style="margin:8px 0">${hits.map(([mid, m]) => `<button class="btn btn-sm" data-asel="${esc(mid)}">${esc(m.name)}</button>`).join('')}</div>` : ''}`;
   if (sel) {
     const tx = Object.entries(sel.a.tx || {}).sort((a, b) => (b[1].at || '').localeCompare(a[1].at || ''));
+    const mates = acctMembers(sel.acct).filter(m => m !== sel.mid);
     h += `<div style="margin-top:12px"><b style="font-size:18px">${esc(sel.name)}</b> ${acctChip(sel.a.bal) || '<span class="sub">no balance</span>'}</div>
+      <div class="shared-acct"><div class="sub">${mates.length ? `<b>Shared credit</b> with ${mates.map(m => `${esc(mName(m))} <button class="btn btn-sm btn-ghost" data-unlink="${esc(m === sel.acct ? sel.mid : m)}" title="Stop sharing">✕</button>`).join(' ')} — one balance, any of them can use it at the desk.` : 'Not shared. Link a partner or friend to let them use this credit too.'}</div>
+        <div class="search" style="margin-top:6px"><input id="lnkQ" placeholder="Share this credit with… (search members)" autocomplete="off" value="${esc(ACC_LQ || '')}"></div>
+        ${lhits.length ? `<div class="accts" style="margin:6px 0">${lhits.map(([mid, m]) => `<button class="btn btn-sm" data-link="${esc(mid)}">+ ${esc(m.name)}${LINKS[mid] ? ' <small>(shares another account)</small>' : ''}</button>`).join('')}</div>` : ''}</div>
       <div class="cl-count" style="margin-top:12px">
         <label class="f">Amount<input type="number" inputmode="numeric" id="accAmt" placeholder="e.g. 5000"></label>
         <label class="f">How it was paid<select id="accMeth">${methods().map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}<option value="club">Club credit · prize, no money received</option></select></label>
@@ -1583,10 +1601,12 @@ function renderAccounts() {
     ${rows.length ? rows.map(r => `<div class="pend"><div class="who"><b>${esc(r.name)}</b> ${acctChip(r.bal)}</div><button class="btn btn-sm" data-asel="${esc(r.mid)}">Open</button></div>`).join('') : '<div class="msg info">No member balances yet.</div>'}</div></div></div>`;
   host.innerHTML = h;
 }
-$('#viewAcc').addEventListener('input', ev => { if (ev.target.id === 'accQ') { ACC_Q = ev.target.value; const pos = ev.target.selectionStart; renderAccounts(); const i = $('#accQ'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
+$('#viewAcc').addEventListener('input', ev => { if (ev.target.id === 'lnkQ') { ACC_LQ = ev.target.value; const pos = ev.target.selectionStart; renderAccounts(); const i = $('#lnkQ'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } return; } if (ev.target.id === 'accQ') { ACC_Q = ev.target.value; const pos = ev.target.selectionStart; renderAccounts(); const i = $('#accQ'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
 $('#viewAcc').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return;
-  if (b.dataset.asel) { ACC_SEL = b.dataset.asel; ACC_Q = ''; await loadAcct(ACC_SEL, true); return renderAccounts(); }
+  if (b.dataset.link && ACC_SEL && IS_OWNER) return linkAccount(b.dataset.link, acctOf(ACC_SEL));
+  if (b.dataset.unlink && IS_OWNER) return unlinkAccount(b.dataset.unlink);
+  if (b.dataset.asel) { ACC_SEL = b.dataset.asel; ACC_Q = ''; ACC_LQ = ''; await loadAcct(ACC_SEL, true); return renderAccounts(); }
   if (b.dataset.aact && ACC_SEL && IS_OWNER) {
     const amt = Math.round(+($('#accAmt') || {}).value || 0), method = ($('#accMeth') || {}).value, note = (($('#accNote') || {}).value || '').trim();
     if (!amt || (b.dataset.aact === 'topup' && amt < 0)) return toast('Enter an amount.');
@@ -1596,15 +1616,15 @@ $('#viewAcc').addEventListener('click', async ev => {
     if (b.dataset.aact === 'topup' && method === 'club') {
       const tx = { amount: amt, kind: 'clubCredit', date: iso, dateMs: dateMsIST(iso), at, by: USER, name, note: note || 'Club credit · tournament prize' };
       b.disabled = true;
-      try { await set(push(ref(db, `accountTx/${ACC_SEL}`)), tx); await mirrorAcct(ACC_SEL); toast(`${inr(amt)} club credit given to ${name}`); await loadAllAccts(); }
+      try { await set(push(ref(db, `accountTx/${acctOf(ACC_SEL)}`)), tx); await mirrorAcct(ACC_SEL); toast(`${inr(amt)} club credit given to ${name}`); await loadAllAccts(); }
       catch (err) { b.disabled = false; toast('Couldn\'t save: ' + err.message, 4500); }
       return;
     }
     const tx = { amount: amt, kind: b.dataset.aact, date: iso, dateMs: dateMsIST(iso), at, by: USER, name, note: note || (b.dataset.aact === 'topup' ? 'Credit received · ' + methodLabel(method) : ''), ...(b.dataset.aact === 'topup' ? { method } : {}) };
     b.disabled = true;
     try {
-      const r = push(ref(db, `accountTx/${ACC_SEL}`)); await set(r, tx);
-      if (tx.kind === 'topup') await set(ref(db, `topups/${ACC_SEL}_${r.key}`), { date: iso, dateMs: tx.dateMs, mid: ACC_SEL, name, amount: amt, method, by: USER, at });
+      const r = push(ref(db, `accountTx/${acctOf(ACC_SEL)}`)); await set(r, tx);
+      if (tx.kind === 'topup') await set(ref(db, `topups/${acctOf(ACC_SEL)}_${r.key}`), { date: iso, dateMs: tx.dateMs, mid: acctOf(ACC_SEL), name, amount: amt, method, by: USER, at });
       await mirrorAcct(ACC_SEL); toast(tx.kind === 'topup' ? `${inr(amt)} credit added for ${name}` : 'Balance adjusted');
       await loadAllAccts();
     } catch (err) { b.disabled = false; toast('Couldn\'t save: ' + err.message, 4500); }
@@ -1657,7 +1677,15 @@ async function save() {
    accountTx/{memberId}/{id}: +amount = credit for the member, −amount = owed to the club. Balance = sum of entries.
    Booking-linked entries use fixed ids ({bookingId}_{playerKey}_{kind}) so re-saving a booking replaces them instead of adding again. */
 const ACCT = {};
+// Shared credit: a member can be linked to another member's account (husband & wife, friends). accountLinks/{mid} = the account they use.
+let LINKS = {};
+const acctOf = mid => (mid && LINKS[mid]) || mid;
+const linkedTo = acct => Object.keys(LINKS).filter(m => LINKS[m] === acct);
+const acctMembers = acct => [acct, ...linkedTo(acct)];
+const mName = mid => (MEMBERS[mid] || {}).name || mid;
+async function loadLinks() { try { LINKS = (await get(ref(db, 'accountLinks'))).val() || {}; } catch { LINKS = {}; } }
 async function loadAcct(mid, force) {
+  mid = acctOf(mid);
   if (!mid) return null;
   if (ACCT[mid] && !force && !ACCT[mid].loading) return ACCT[mid];
   ACCT[mid] = { ...(ACCT[mid] || {}), loading: true };
@@ -1665,33 +1693,44 @@ async function loadAcct(mid, force) {
   catch { ACCT[mid] = { tx: {}, bal: 0, err: true }; }
   return ACCT[mid];
 }
-function warmAccts(players) { const need = (players || []).filter(p => p.id && !ACCT[p.id]); if (!need.length) return; Promise.all(need.map(p => loadAcct(p.id))).then(() => { if (E && !E._quick) renderEditor(); else renderTabs(); }); }
-const balEx = (mid, bookingId) => { const a = ACCT[mid]; if (!a || !a.tx) return 0; return Math.round(sum(Object.entries(a.tx).filter(([id]) => !bookingId || !id.startsWith(bookingId + '_')), ([, t]) => +t.amount || 0)); };
+function warmAccts(players) { const need = (players || []).filter(p => p.id && !ACCT[acctOf(p.id)]); if (!need.length) return; Promise.all(need.map(p => loadAcct(p.id))).then(() => { if (E && !E._quick) renderEditor(); else renderTabs(); }); }
+const balEx = (mid, bookingId) => { const a = ACCT[acctOf(mid)]; if (!a || !a.tx) return 0; return Math.round(sum(Object.entries(a.tx).filter(([id]) => !bookingId || !id.startsWith(bookingId + '_')), ([, t]) => +t.amount || 0)); };
 // A member's balance once this booking is saved (earlier balance + credit kept − carried + earlier dues settled − credit used)
 function accAfter(e, mid, key) {
-  const before = balEx(mid, e.id), x = calc(e).per.find(y => y.key === key);
-  const after = x ? before + x.keep - x.carried + x.prev - Math.round(x.fromCredit) : before;
+  const acct = acctOf(mid), before = balEx(acct, e.id), mates = calc(e).per.filter(y => y.id && acctOf(y.id) === acct);
+  const after = mates.length ? before + sum(mates, y => y.keep - y.carried + y.prev) - Math.round(sum(mates, y => drawnBy(e, y.key))) : before;
   return Math.round(after) === Math.round(before) ? acctChip(before) : acctChip(after) + `<span class="sub" style="margin-left:6px">was ${Math.abs(before) < 1 ? '₹0' : (before > 0 ? inr(before) + ' credit' : 'owed ' + inr(-before))}</span>`;
+}
+// Credit taken from member `key`'s account on this booking: pays with from === key, or (older pays) split between the payers
+const drawnBy = (e, key) => sum((e.pays || []).filter(p => p.method === 'credit'), p => p.from ? (p.from === key ? +p.amount || 0 : 0) : ((p.payers || []).includes(key) ? (+p.amount || 0) / Math.max(1, (p.payers || []).length) : 0));
+// Credit still available to the account a player uses, after what this booking already takes (shared accounts count every linked player)
+function creditAvail(e, key) {
+  const c = calc(e), me = c.per.find(y => y.key === key); if (!me || !me.id) return 0;
+  const acct = acctOf(me.id), mates = c.per.filter(y => y.id && acctOf(y.id) === acct);
+  return Math.max(0, Math.round(balEx(acct, e.id) + sum(mates, y => y.keep || 0) - sum(mates, y => drawnBy(e, y.key))));
 }
 const acctChip = bal => Math.abs(bal) < 1 ? '' : bal > 0 ? `<span class="acc cr">${inr(bal)} credit</span>` : `<span class="acc ow">owes ${inr(-bal)}</span>`;
 function wantedTx(doc, key) {
   const a = (doc.acct || {})[key] || {}, w = {};
   if (doc.status === 'deleted') return w;
   if (a.keep) w.credit = +a.keep; if (a.owed) w.owed = -a.owed; if (a.prev) w.prevDues = +a.prev;
-  const used = sum((doc.pays || []).filter(p => p.method === 'credit' && (p.payers || []).includes(key)), p => (+p.amount || 0) / Math.max(1, (p.payers || []).length));
+  const used = drawnBy(doc, key);
   if (used) w.useCredit = -Math.round(used);
   return w;
 }
 // Checked before saving: the desk can't take an account past ₹1,000 either way, and can't use more credit than the member has
 async function checkAccounts(e) {
   const doc = buildDoc(e, e.id || 'new', new Date().toISOString());
-  for (const p of doc.players.filter(p => p.id)) {
-    await loadAcct(p.id); const before = balEx(p.id, e.id), w = wantedTx(doc, p.key), after = before + sum(Object.values(w));
-    const usedCredit = -(w.useCredit || 0), avail = Math.max(0, before + (w.credit || 0));
-    if (usedCredit > avail + 0.5) throw new Error(`${p.name} only has ${inr(avail)} credit.`);
-    const was = sum(Object.entries((ACCT[p.id] || {}).tx || {}).filter(([id]) => e.id && id.startsWith(e.id + '_')), ([, t]) => +t.amount || 0);
+  const groups = {};   // players sharing one account are checked together
+  for (const p of doc.players.filter(p => p.id && !p.fill)) (groups[acctOf(p.id)] ||= []).push(p);
+  for (const [acct, ps] of Object.entries(groups)) {
+    await loadAcct(acct); const before = balEx(acct, e.id), W = ps.map(p => wantedTx(doc, p.key)), after = before + sum(W, w => sum(Object.values(w)));
+    const label = ps.length > 1 || acct !== ps[0].id ? `The shared account (${acctMembers(acct).map(mName).join(' & ')})` : ps[0].name;
+    const usedCredit = -sum(W, w => w.useCredit || 0), avail = Math.max(0, before + sum(W, w => w.credit || 0));
+    if (usedCredit > avail + 0.5) throw new Error(`${label} only has ${inr(avail)} credit.`);
+    const was = sum(Object.entries((ACCT[acct] || {}).tx || {}).filter(([id]) => e.id && id.startsWith(e.id + '_')), ([, t]) => +t.amount || 0);
     if (!IS_OWNER && Math.abs(after) > ACCT_DESK_LIMIT && Math.round(after) !== Math.round(before + was))
-      throw new Error(`${p.name}'s account would be ${after > 0 ? inr(after) + ' in credit' : inr(-after) + ' owed'}. Above ${inr(ACCT_DESK_LIMIT)} needs an owner.`);
+      throw new Error(`${label}'s account would be ${after > 0 ? inr(after) + ' in credit' : inr(-after) + ' owed'}. Above ${inr(ACCT_DESK_LIMIT)} needs an owner.`);
   }
 }
 async function writeAccounts(doc, oldMids) {
@@ -1703,19 +1742,49 @@ async function writeAccounts(doc, oldMids) {
     const pname = ((doc.players || []).find(p => p.key === key) || {}).name || (doc.tabs && doc.tabs[key] && doc.tabs[key].name) || '';
     for (const kind of ['credit', 'owed', 'prevDues', 'useCredit']) {
       const id = `${doc.id}_${key}_${kind}`, cur = (a.tx || {})[id];
-      if (w[kind]) { if (!cur || Math.round(cur.amount) !== Math.round(w[kind])) { await set(ref(db, `accountTx/${mid}/${id}`), { amount: Math.round(w[kind]), kind, bookingId: doc.id, date: doc.date, dateMs: doc.dateMs, at: new Date().toISOString(), by: USER, name: pname,
+      if (w[kind]) { if (!cur || Math.round(cur.amount) !== Math.round(w[kind])) { await set(ref(db, `accountTx/${acctOf(mid)}/${id}`), { amount: Math.round(w[kind]), kind, bookingId: doc.id, date: doc.date, dateMs: doc.dateMs, at: new Date().toISOString(), by: USER, name: pname,
           note: `${fdw(doc.date)} · ${(doc.courts || []).join('+')} ${hhmm(doc.start)}` }); touched.add(mid); } }
-      else if (cur) { await remove(ref(db, `accountTx/${mid}/${id}`)); touched.add(mid); }
+      else if (cur) { await remove(ref(db, `accountTx/${acctOf(mid)}/${id}`)); touched.add(mid); }
     }
   }
   for (const mid of touched) await mirrorAcct(mid);
 }
+// Owners: let member `mid` use account `acct` (and see its balance). Any balance of their own moves into the shared account.
+async function linkAccount(mid, acct) {
+  if (mid === acct || LINKS[mid] === acct) return;
+  if (linkedTo(mid).length) return toast(`${mName(mid)} already shares their own credit with ${linkedTo(mid).map(mName).join(', ')}. Stop that sharing first.`, 5000);
+  if (LINKS[mid] && !confirm(`${mName(mid)} currently uses ${mName(LINKS[mid])}'s account. Move them to ${mName(acct)}'s instead?`)) return;
+  const own = LINKS[mid] ? null : await loadAcct(mid, true), bal = own ? Math.round(own.bal || 0) : 0;
+  if (!confirm(`Share ${mName(acct)}'s credit with ${mName(mid)}?\n\nThey'll have one balance that either of them can use at the desk.` + (Math.abs(bal) >= 1 ? `\n\n${mName(mid)}'s own ${bal > 0 ? inr(bal) + ' credit' : inr(-bal) + ' owed'} will move into the shared account.` : ''))) return;
+  try {
+    const iso = todayISO(), at = new Date().toISOString(), base = { kind: 'adjust', date: iso, dateMs: dateMsIST(iso), at, by: USER };
+    if (Math.abs(bal) >= 1) {
+      await set(push(ref(db, `accountTx/${mid}`)), { ...base, amount: -bal, name: mName(mid), note: `Moved to shared account with ${mName(acct)}` });
+      await set(push(ref(db, `accountTx/${acct}`)), { ...base, amount: bal, name: mName(mid), note: `Moved in from ${mName(mid)}'s own account` });
+    }
+    const prev = LINKS[mid];
+    await set(ref(db, `accountLinks/${mid}`), acct); LINKS[mid] = acct; ACC_LQ = '';
+    await mirrorAcct(acct); if (prev) await mirrorAcct(prev);
+    toast(`${mName(mid)} now shares ${mName(acct)}'s credit`); await loadAllAccts();
+  } catch (err) { toast('Couldn\'t link: ' + err.message, 5000); }
+}
+async function unlinkAccount(mid) {
+  const acct = LINKS[mid]; if (!acct) return;
+  if (!confirm(`Stop ${mName(mid)} sharing ${mName(acct)}'s credit?\n\nThe balance stays with ${mName(acct)}.`)) return;
+  try {
+    await remove(ref(db, `accountLinks/${mid}`)); delete LINKS[mid];
+    await mirrorAcct(acct); await mirrorAcct(mid);
+    toast(`${mName(mid)} no longer shares ${mName(acct)}'s credit`); await loadAllAccts();
+  } catch (err) { toast('Couldn\'t unlink: ' + err.message, 5000); }
+}
 const KIND_LABEL = { credit: 'Extra paid kept as credit', owed: 'Balance carried to next visit', prevDues: 'Earlier dues added to a booking', useCredit: 'Paid from credit', topup: 'Credit received', clubCredit: 'Club credit (prize)', adjust: 'Adjustment by an owner' };
 // Members see their own balance in SmashDex: keep a small copy in the club database
 async function mirrorAcct(mid) {
-  const a = await loadAcct(mid, true), tx = Object.values(a.tx || {}).sort((x, y) => (y.at || '').localeCompare(x.at || ''));
-  await set(ref(clubDb, `memberAccounts/${mid}`), { balance: a.bal, updatedAt: new Date().toISOString(),
-    recent: tx.slice(0, 10).map(t => ({ at: t.at || '', amount: Math.round(+t.amount || 0), what: KIND_LABEL[t.kind] || t.kind, note: t.note || '' })) }).catch(() => {});
+  const acct = acctOf(mid), a = await loadAcct(acct, true), tx = Object.values(a.tx || {}).sort((x, y) => (y.at || '').localeCompare(x.at || ''));
+  const all = acctMembers(acct);
+  for (const m of all) await set(ref(clubDb, `memberAccounts/${m}`), { balance: a.bal, updatedAt: new Date().toISOString(),
+    ...(all.length > 1 ? { sharedWith: all.filter(x => x !== m).map(mName) } : {}),
+    recent: tx.slice(0, 10).map(t => ({ at: t.at || '', amount: Math.round(+t.amount || 0), what: KIND_LABEL[t.kind] || t.kind, note: (all.length > 1 && t.name ? t.name + ' · ' : '') + (t.note || '') })) }).catch(() => {});
 }
 
 // Older bookings (beyond the 5-day window): the desk can still correct players, games and notes — money stays as it was
@@ -1779,9 +1848,19 @@ $('#sheet').addEventListener('click', async ev => {
   if (d.sub) { addItem(d.o, d.sub, -1); return redraw(); }
   if (d.plus) { addItem(d.o, d.plus, 1); return redraw(); }
   if (d.clr) { addItem(d.o, d.clr, -9999); return redraw(); }
-  if (d.pm) { E._pay.method = d.pm; const a = $('#payAmt'); if (a) E._pay.amount = a.value === '' ? null : +a.value; return redraw(); }
+  if (d.pfrom) { E._pay.from = d.pfrom; E._pay.amount = null; return redraw(); }
+  if (d.pm) { if (d.pm === 'credit' || E._pay.method === 'credit') E._pay.amount = null; else { const a0 = $('#payAmt'); if (a0) E._pay.amount = a0.value === '' ? null : +a0.value; } E._pay.method = d.pm; return redraw(); }
   if (d.act === 'recordpay') {
     const amt = +($('#payAmt') || {}).value || 0; if (!(amt > 0)) return toast('Enter an amount.');
+    if (E._pay.method === 'credit') {
+      const f = E._pay.from, av = f ? creditAvail(E, f) : 0;
+      if (!f) return toast('Pick whose credit to use.');
+      if (amt > av + 0.5) return toast(`Only ${inr(av)} credit available.`);
+      E.pays.push({ id: uid(), method: 'credit', from: f, amount: Math.round(amt), payers: calc(E).per.length ? E._pay.payers.slice() : [f], at: new Date().toISOString(), by: USER });
+      E._pay = null;
+      if (E._quick) { try { await commit(E, 'payment'); toast(`${inr(amt)} paid from credit`); closeEditor(); } catch (err) { toast('Couldn\'t save: ' + err.message, 4000); } return; }
+      return renderEditor();
+    }
     E.pays.push({ id: uid(), method: E._pay.method, amount: amt, payers: calc(E).per.length ? E._pay.payers.slice() : [], at: new Date().toISOString(), by: USER });
     E._pay = null;
     if (E._quick) { try { await commit(E, 'payment'); toast(`${inr(amt)} recorded`); closeEditor(); } catch (err) { toast('Couldn\'t save: ' + err.message, 4000); } return; }
@@ -1814,8 +1893,8 @@ $('#sheet').addEventListener('click', async ev => {
   if (d.acc) {
     const c = calc(E), x = c.per.find(y => y.key === d.k); if (!x) return;
     const a = ((E.acct ||= {})[d.k] ||= {});
-    if (d.acc === 'use') { const left = Math.max(0, balEx(x.id, E.id) + x.keep - x.fromCredit), amt = Math.round(Math.min(left, x.balance));
-      if (amt > 0) E.pays.push({ id: uid(), method: 'credit', amount: amt, payers: [d.k], at: new Date().toISOString(), by: USER }); }
+    if (d.acc === 'use') { const left = creditAvail(E, d.k), amt = Math.round(Math.min(left, x.balance));
+      if (amt > 0) E.pays.push({ id: uid(), method: 'credit', from: d.k, amount: amt, payers: [d.k], at: new Date().toISOString(), by: USER }); }
     if (d.acc === 'prev') a.prev = Math.max(0, -balEx(x.id, E.id));
     if (d.acc === 'unprev') delete a.prev;
     if (d.acc === 'keep') a.keep = Math.round((a.keep || 0) + x.excess);
