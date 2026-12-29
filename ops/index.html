@@ -1661,18 +1661,19 @@ document.addEventListener('click', e => {
 });
 
 /* ═══════════════════ Player accounts (member credit and dues) ═══════════════════ */
-const AKIND = { credit: 'Extra paid kept as credit', owed: 'Balance carried to next visit', prevDues: 'Earlier dues added to a booking', useCredit: 'Paid from credit', topup: 'Credit received', adjust: 'Adjustment by an owner' };
+const AKIND = { credit: 'Extra paid kept as credit', owed: 'Balance carried to next visit', prevDues: 'Earlier dues added to a booking', useCredit: 'Paid from credit', topup: 'Credit received', clubCredit: 'Club credit (prize)', adjust: 'Adjustment by an owner' };
 let accOpen = null;
 function viewAccounts() {
   const rows = Object.entries(ACCTX).map(([mid, tx]) => { const L = Object.values(tx || {}).sort((a, b) => (b.at || '').localeCompare(a.at || ''));
     return { mid, name: (L.find(t => t.name) || {}).name || mid, bal: Math.round(sum(L, t => +t.amount || 0)), last: (L[0] || {}).at || '', L,
-      inn: sum(L.filter(t => t.kind === 'topup'), t => +t.amount || 0) }; }).sort((a, b) => a.bal - b.bal);
+      inn: sum(L.filter(t => t.kind === 'topup'), t => +t.amount || 0), club: sum(L.filter(t => t.kind === 'clubCredit'), t => +t.amount || 0) }; }).sort((a, b) => a.bal - b.bal);
   const live = rows.filter(r => Math.abs(r.bal) >= 1), credit = sum(live.filter(r => r.bal > 0), r => r.bal), owed = -sum(live.filter(r => r.bal < 0), r => r.bal);
   const old = live.filter(r => r.bal < 0 && r.last && (Date.now() - Date.parse(r.last)) > 30 * 864e5);
   let h = `<div class="kpis">${kpi('Credit held for members', inr(credit), `<span>${live.filter(r => r.bal > 0).length} member${live.filter(r => r.bal > 0).length === 1 ? '' : 's'} · the club owes this in play</span>`, true)}
     ${kpi('Owed by members', inr(owed), `<span>${live.filter(r => r.bal < 0).length} member${live.filter(r => r.bal < 0).length === 1 ? '' : 's'}</span>`)}
     ${kpi('Owed for over 30 days', num(old.length), old.length ? `<span>${old.slice(0, 3).map(r => esc(r.name)).join(', ')}</span>` : '<span>None</span>')}
-    ${kpi('Credit received (all time)', inr(sum(rows, r => r.inn)), '<span>upfront payments added by owners</span>')}</div>`;
+    ${kpi('Credit received (all time)', inr(sum(rows, r => r.inn)), '<span>upfront payments added by owners</span>')}
+    ${kpi('Club credit given (all time)', inr(sum(rows, r => r.club)), '<span>prizes and goodwill · no money received</span>')}</div>`;
   h += `<div class="grid"><div class="card c12"><div class="card-h"><div><h3>Member balances</h3><div class="sub">Credit (the club owes play) and dues (the member owes the club), carried between visits. Owners add upfront credit and adjustments in the front-desk app under Accounts. Tap a member for their history.</div></div></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Member</th><th>Balance</th><th class="l">Status</th><th class="l">Last change</th><th>Entries</th></tr></thead><tbody>
     ${rows.length ? rows.map(r => `<tr data-acc="${esc(r.mid)}" style="cursor:pointer" class="${accOpen === r.mid ? 'sel' : ''}"><td class="l"><b>${esc(r.name)}</b></td><td>${inr(Math.abs(r.bal))}</td>

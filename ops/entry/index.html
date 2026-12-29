@@ -1573,7 +1573,7 @@ function renderAccounts() {
     h += `<div style="margin-top:12px"><b style="font-size:18px">${esc(sel.name)}</b> ${acctChip(sel.a.bal) || '<span class="sub">no balance</span>'}</div>
       <div class="cl-count" style="margin-top:12px">
         <label class="f">Amount<input type="number" inputmode="numeric" id="accAmt" placeholder="e.g. 5000"></label>
-        <label class="f">How it was paid<select id="accMeth">${methods().map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+        <label class="f">How it was paid<select id="accMeth">${methods().map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}<option value="club">Club credit · prize, no money received</option></select></label>
         <label class="f">Note<input id="accNote" maxlength="120" placeholder="e.g. Advance for December play"></label></div>
       <div class="accts"><button class="btn btn-primary btn-sm" data-aact="topup">Add credit received</button><button class="btn btn-sm" data-aact="adjust">Adjust balance (+ or −, no money)</button></div>
       <div style="margin-top:14px">${tx.length ? tx.slice(0, 25).map(([id, t]) => `<div class="excl"><b>${t.amount > 0 ? '+' : '−'}${inr(Math.abs(t.amount))}</b> · ${esc(KIND_LABEL[t.kind] || t.kind)} · ${esc(t.note || '')}
@@ -1592,6 +1592,14 @@ $('#viewAcc').addEventListener('click', async ev => {
     if (!amt || (b.dataset.aact === 'topup' && amt < 0)) return toast('Enter an amount.');
     if (b.dataset.aact === 'adjust' && !note) return toast('Add a note saying why the balance is being adjusted.');
     const iso = todayISO(), at = new Date().toISOString(), name = (MEMBERS[ACC_SEL] || {}).name || '';
+    // Club credit (e.g. tournament prizes): adds to the balance but no money came in, so it stays out of day close and the topups list
+    if (b.dataset.aact === 'topup' && method === 'club') {
+      const tx = { amount: amt, kind: 'clubCredit', date: iso, dateMs: dateMsIST(iso), at, by: USER, name, note: note || 'Club credit · tournament prize' };
+      b.disabled = true;
+      try { await set(push(ref(db, `accountTx/${ACC_SEL}`)), tx); await mirrorAcct(ACC_SEL); toast(`${inr(amt)} club credit given to ${name}`); await loadAllAccts(); }
+      catch (err) { b.disabled = false; toast('Couldn\'t save: ' + err.message, 4500); }
+      return;
+    }
     const tx = { amount: amt, kind: b.dataset.aact, date: iso, dateMs: dateMsIST(iso), at, by: USER, name, note: note || (b.dataset.aact === 'topup' ? 'Credit received · ' + methodLabel(method) : ''), ...(b.dataset.aact === 'topup' ? { method } : {}) };
     b.disabled = true;
     try {
@@ -1702,7 +1710,7 @@ async function writeAccounts(doc, oldMids) {
   }
   for (const mid of touched) await mirrorAcct(mid);
 }
-const KIND_LABEL = { credit: 'Extra paid kept as credit', owed: 'Balance carried to next visit', prevDues: 'Earlier dues added to a booking', useCredit: 'Paid from credit', topup: 'Credit received', adjust: 'Adjustment by an owner' };
+const KIND_LABEL = { credit: 'Extra paid kept as credit', owed: 'Balance carried to next visit', prevDues: 'Earlier dues added to a booking', useCredit: 'Paid from credit', topup: 'Credit received', clubCredit: 'Club credit (prize)', adjust: 'Adjustment by an owner' };
 // Members see their own balance in SmashDex: keep a small copy in the club database
 async function mirrorAcct(mid) {
   const a = await loadAcct(mid, true), tx = Object.values(a.tx || {}).sort((x, y) => (y.at || '').localeCompare(x.at || ''));
