@@ -492,7 +492,7 @@ const DEFAULT_CONFIG = {
     ball_bab:  { label: 'Babolat Ace (can)', cat: 'balls', sport: 'padel', price: 650, order: 34, active: true, icon: 'can:blue' },
     ball_dun:  { label: 'Dunlop (can)', cat: 'balls', sport: 'padel', price: 600, order: 35, active: true, icon: 'can:black' },
     ball_hteam:{ label: 'Head Team (can)', cat: 'balls', sport: 'padel', price: 500, order: 36, active: true, icon: 'can:white' },
-    ball_frank:{ label: 'Franklin ball', cat: 'balls', sport: 'pickle', price: 180, order: 37, active: true, icon: 'pball' }
+    ball_frank:{ label: 'Franklin ball', cat: 'balls', sport: 'pickle', price: 180, priceFrom: { '2027-01-01': 200 }, order: 37, active: true, icon: 'pball' }
   },
   sources: {
     walkin:    { label: 'Walk-in', aggregator: false, order: 1, active: true },
@@ -546,7 +546,17 @@ let E = null, EDIT_LOCK = false, SAVING = false, VIEW = store.get('view', 'tabs'
 const sorted = obj => Object.entries(obj || {}).filter(([, v]) => v && v.active !== false).sort((a, b) => (a[1].order || 0) - (b[1].order || 0));
 const methods = () => [...BASE_METHODS, ...sorted(CFG.sources).filter(([, s]) => s.aggregator).map(([k, s]) => [k, s.label])];
 const methodLabel = k => (methods().find(m => m[0] === k) || [k, LEGACY_METHODS[k] || k])[1];
-const itemOf = (k, e) => CFG.items[k] || (e && e.itemSnap && e.itemSnap[k]) || { label: k, price: 0, cat: 'other' };
+// Price for a booking: a scheduled change (priceFrom: { 'YYYY-MM-DD': price }) applies to bookings on or after its date;
+// otherwise a saved booking keeps the price it was saved with, and a new one gets today's price.
+function priceOn(it, date) { let best = null; for (const [d, v] of Object.entries((it && it.priceFrom) || {})) if (date && d <= date && (!best || d > best[0])) best = [d, +v]; return best; }
+const itemOf = (k, e) => {
+  const it = CFG.items[k], snap = e && e.itemSnap && e.itemSnap[k];
+  if (!it) return snap || { label: k, price: 0, cat: 'other' };
+  const sch = priceOn(it, e && e.date);
+  return { ...it, price: sch ? sch[1] : snap && snap.price != null ? +snap.price : it.price };
+};
+// Next scheduled price change after a date, for the tile hint
+const nextPrice = (it, date) => Object.entries((it && it.priceFrom) || {}).filter(([d]) => d > (date || '')).sort()[0] || null;
 const payersOf = e => e.players.filter(p => !p.fill);
 const bookerOf = e => e.players.find(p => p.booker) || e.players[0] || null;
 const ageDays = iso => Math.floor((Date.now() - dateMsIST(iso)) / 864e5);
@@ -942,7 +952,7 @@ function thumbGrid(e, owner) {
     const its = sorted(CFG.items).filter(([k, it]) => (it.cat || 'other') === cat && (it.sport === 'any' || it.sport === e.sport || mine[k] > 0));
     if (!its.length) continue;
     h += `<div class="cat">${cl}</div><div class="thumbs">${its.map(([k, it]) => `<div class="th-wrap ${mine[k] ? 'on' : ''}"><button class="th-item" data-add="${k}" ${EDIT_LOCK ? 'disabled' : ''} aria-label="Add ${esc(it.label)}">
-      ${mine[k] ? `<span class="q">${mine[k]}</span>` : ''}<span class="pic">${itemPic(k, it)}</span><span class="lb">${esc(it.label)}</span><span class="pr">${inr(it.price)}</span></button>
+      ${mine[k] ? `<span class="q">${mine[k]}</span>` : ''}<span class="pic">${itemPic(k, it)}</span><span class="lb">${esc(it.label)}</span><span class="pr">${inr(itemOf(k, e).price)}</span></button>
       ${mine[k] && !EDIT_LOCK ? `<div class="th-step"><button data-sub="${k}" data-o="${esc(owner)}" aria-label="Remove one ${esc(it.label)}">−</button><b>${mine[k]}</b><button data-plus="${k}" data-o="${esc(owner)}" aria-label="Add one ${esc(it.label)}">+</button></div>` : ''}</div>`).join('')}</div>`;
   }
   return h;
@@ -2145,7 +2155,7 @@ function openSettings() {
         <td><input data-it="${k}" data-k="label" value="${esc(it.label)}"></td>
         <td><select data-it="${k}" data-k="cat">${CATS.map(([ck, cl]) => `<option value="${ck}" ${it.cat === ck ? 'selected' : ''}>${cl}</option>`).join('')}</select></td>
         <td><select data-it="${k}" data-k="sport">${[['any', 'Any'], ['padel', 'Padel'], ['pickle', 'Pickleball']].map(([sk, sl]) => `<option value="${sk}" ${it.sport === sk ? 'selected' : ''}>${sl}</option>`).join('')}</select></td>
-        <td style="width:100px"><input type="number" data-it="${k}" data-k="price" value="${it.price}"></td><td><input type="checkbox" data-it="${k}" data-k="active" ${it.active !== false ? 'checked' : ''} style="width:22px;height:22px"></td></tr>`).join('')}
+        <td style="width:100px"><input type="number" data-it="${k}" data-k="price" value="${it.price}">${Object.keys(it.priceFrom || {}).length ? `<div class="sub" style="font-size:11px">${Object.entries(it.priceFrom).sort().map(([d, v]) => `${inr(v)} from ${fdw(d)}`).join(' · ')}</div>` : ''}</td><td><input type="checkbox" data-it="${k}" data-k="active" ${it.active !== false ? 'checked' : ''} style="width:22px;height:22px"></td></tr>`).join('')}
       </table></div><button class="btn btn-sm" data-sx="additem" style="margin-top:10px">+ Add item</button></div>
     <div class="sec"><h4>Booking sources <small>aggregators also appear as a payment method</small></h4><table class="modal-table"><tr><th>Source</th><th>Aggregator</th><th>In use</th></tr>
       ${Object.entries(S.sources).sort((a, b) => (a[1].order || 0) - (b[1].order || 0)).map(([k, s]) => `<tr><td><input data-src="${k}" data-k="label" value="${esc(s.label)}"></td><td><input type="checkbox" data-src="${k}" data-k="aggregator" ${s.aggregator ? 'checked' : ''} style="width:22px;height:22px"></td><td><input type="checkbox" data-src="${k}" data-k="active" ${s.active !== false ? 'checked' : ''} style="width:22px;height:22px"></td></tr>`).join('')}
