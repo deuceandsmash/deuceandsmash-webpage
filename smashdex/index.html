@@ -224,7 +224,7 @@ fieldset.q legend{font-size:14px;color:var(--muted);margin-bottom:6px}
 .empty{color:var(--muted);font-size:15px;padding:10px 0}
 
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(14,14,44,.96);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.nav-in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.nav-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .nav button{background:none;border:0;padding:10px 4px 12px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 .nav-brand,.nav-me{display:none}
 .nav button svg{display:block}
@@ -281,6 +281,29 @@ fieldset.q legend{font-size:14px;color:var(--muted);margin-bottom:6px}
 @keyframes bkLand{0%{transform:scale(2.4) rotate(-20deg);opacity:0}70%{opacity:1;transform:scale(.9)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.bk-ball.spin .bk-face,.bk-st.land{animation:none}.bk-ft,.bk-fb,.bk-fd{display:none}}
 @media (min-width:700px){.bk-tubes{grid-template-columns:repeat(3,1fr)}.bk-face{width:min(52px,100%)}}
+
+.bk-strip{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--line2);background:linear-gradient(160deg,#1C1C4A,#121236);color:var(--text)}
+.bk-strip .sub{display:block;font-size:13px;color:var(--muted)}.bk-strip .go{margin-left:6px;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--yellow);color:var(--navy)}
+.bk-mini{margin-left:auto;display:none;grid-template-columns:repeat(12,9px);gap:3px}.bk-mini i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(237,237,247,.3)}.bk-mini i.on{background:var(--ball,#E2E41F);border-color:#E2E41F}
+@media (min-width:480px){.bk-mini{display:grid}}
+.bk-page{display:grid;gap:16px;padding-top:6px}
+@media (max-width:699px){.nav button span{font-size:11.5px;white-space:nowrap;letter-spacing:-.01em}}
+@media (min-width:1024px){.bk-page{padding-top:18px}}
+.bk-top{display:flex;align-items:center;gap:14px}.bk-top h1{font-family:var(--head);font-weight:400;font-size:40px;letter-spacing:.03em;line-height:1;margin:0}.bk-top .sub{color:var(--muted);font-size:14px;margin:2px 0 0}.bk-top .linkish{margin-left:auto;flex:none}
+.bk-page .bk-ban{margin:0}
+.bk-cols{display:grid;gap:16px}
+.bk-bal{border:1px solid var(--line2);border-radius:16px;padding:14px 16px;display:grid;gap:4px;margin-bottom:14px;background:rgba(255,255,255,.03)}
+.bk-bal .lbl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bk-bal>b{display:flex;align-items:center;gap:8px;font-family:var(--head);font-weight:400;font-size:40px;line-height:1;color:var(--yellow)}.bk-bal .sub{font-size:13px;color:var(--muted)}
+.bk-earn{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:14px}.bk-earn b{color:var(--yellow)}
+.bk-day{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.bk-day .sub{display:block;font-size:13px;color:var(--muted)}.bk-day .btn{margin-left:auto;flex:none}
+.bk-day .dot{flex:none;width:14px;height:14px;border-radius:50%;border:2px dashed rgba(245,214,40,.7)}.bk-day.on .dot{background:#E2E41F;border:0}.bk-day.miss .dot{border:2px solid rgba(237,237,247,.25)}.bk-day.miss b{color:var(--muted)}.bk-day.wait .dot{border-style:solid}
+.bk-steps{display:grid;gap:12px}.bk-steps>div{display:grid;grid-template-columns:30px 1fr;gap:0 10px}.bk-steps i{grid-row:span 2;font-style:normal;font-family:var(--head);font-size:18px;width:30px;height:30px;border-radius:50%;background:#E2E41F;color:var(--navy);display:grid;place-items:center}
+.bk-steps span{font-size:13.5px;color:var(--muted)}
+.bk-terms{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.bk-terms summary{cursor:pointer;font-weight:700;color:var(--yellow)}.bk-terms>p:first-of-type{margin-top:10px}
+@media (min-width:700px){.bk-steps{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:1024px){.bk-cols{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}.bk-page .bk-tubes{grid-template-columns:1fr}.bk-page .bk-face{width:min(64px,100%)}}
+@media (min-width:1280px){.bk-page .bk-tubes{grid-template-columns:1fr}}
 /* Scan to log */
 .sc-h{display:flex;align-items:center;gap:12px;margin:0 30px 14px 0}.sc-h h2{margin:0;line-height:1;white-space:nowrap}.sc-h .sub .linkish{font-size:13px;padding:0}.sc-h .sub{font-size:13px;color:var(--muted)}.sc-h .linkish{margin-left:auto;flex:none}
 .sc-visit{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(125,197,21,.10);border:1px solid rgba(125,197,21,.35);margin-bottom:14px}
@@ -958,6 +981,7 @@ body.viewas .sheet{top:36px}
     <button data-tab="record"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Record score</span></button>
     <button data-tab="dex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Matchup Dex</span></button>
     <button data-tab="honours"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="10" r="6"/><path d="M9 15l-2 6 5-3 5 3-2-6"/></svg><span>Honours</span></button>
+    <button data-tab="bucks"><svg width="20" height="20" viewBox="0 0 100 100" aria-hidden="true"><rect x="7" y="7" width="86" height="86" rx="20" fill="none" stroke="currentColor" stroke-width="8"/><g fill="currentColor"><rect x="27" y="22" width="47" height="8" rx="1"/><rect x="27" y="35" width="47" height="8" rx="1"/><path d="M36,22 H51 A18.5,18.5 0 0 1 51,59 H36 V51 H51 A10.5,10.5 0 0 0 51,30 H36 Z"/><path d="M36,51 H47.5 L69,80 H58 Z"/></g><rect x="7" y="48.5" width="86" height="3" fill="currentColor" opacity=".35"/></svg><span>Smash Bucks</span></button>
     <div class="nav-me"><span class="av sm" id="navAv" aria-hidden="true"></span><span class="nav-me-txt"><b id="navName"></b><span id="navDex"></span></span><button class="nav-out" data-act="signout" aria-label="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>Sign out</span></button></div>
   </div></nav>
 </div>
@@ -1014,6 +1038,8 @@ const bandOf = r => { let b = BANDS[0]; for (const x of BANDS) if (r >= x.lo - 1
 const S = { seasons: {}, hset: {}, user: null, mid: null, profiles: {}, matches: {}, adjustments: {}, subs: {}, clubs: {}, mine: {}, ratings: {}, ms: [], outcomes: {}, pre: {}, newSeeds: {},
   tab: 'profile', chartN: 10, sel: null, showAll: false, hFilter: 'all', hClub: '', hShown: 20, ready: { profiles: false, matches: false, adjustments: false, subs: false, myGames: false }, myGames: {}, bset: {} };
 // Opened from a court or reception QR: ?log=1 [&b=booking&d=date | &c=P1]
+const TAB_P = (() => { try { const t = new URLSearchParams(location.search).get('tab'); return ['profile', 'record', 'dex', 'honours', 'bucks'].includes(t) ? t : null; } catch { return null; } })();
+if (TAB_P) S.tab = TAB_P;
 const LOG_P = (() => { try { const q = new URLSearchParams(location.search); return q.get('log') ? { b: q.get('b') || '', d: /^\d{4}-\d\d-\d\d$/.test(q.get('d') || '') ? q.get('d') : '', c: (q.get('c') || '').toUpperCase().slice(0, 3) } : null; } catch { return null; } })();
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1365,12 +1391,14 @@ $('.nav').addEventListener('click', e => { const b = e.target.closest('[data-tab
 const soon = (t, d) => `<div class="soon"><h3>${t}</h3><p>${d}</p><p style="margin-top:14px;color:var(--yellow)">Coming next</p></div>`;
 function render() {
   const v = $('#view');
+  document.querySelectorAll('.nav [data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === S.tab));
   const pr0 = S.profiles[S.mid] || {};
   $('#navAv').textContent = initials(myName()); $('#navName').textContent = myName(); $('#navDex').textContent = dexLabel(pr0.dexNo || S.mine.dexNo);
   updateBadge();
   if (S.tab === 'record') { v.innerHTML = recordHTML(); watchSections(); return; }
   if (S.tab === 'dex') { v.innerHTML = dexHTML(); return; }
   if (S.tab === 'honours') { v.innerHTML = honoursHTML(); if (hn().replay) updateReplay(); return; }
+  if (S.tab === 'bucks') { v.innerHTML = bucksTabHTML(); return; }
   v.innerHTML = profileHTML();
   drawChart();
   watchSections();
@@ -1445,7 +1473,7 @@ function profileHTML() {
     ${dataNote('Your match history and SDX start on 18 Oct 2026')}
   </section>
 
-  <div class="g-bucks">${bucksHTML()}</div>
+  <div class="g-bucks">${bucksStripHTML()}</div>
 
   <section class="sec g-seasons" data-sec="seasons">
     <div class="sec-h"><h3>My seasons</h3><span class="aside"><button class="linkish" data-go="honours">Honours board</button></span></div>
@@ -1664,23 +1692,10 @@ function bucksCardHTML(freshDate) {
     <div class="bk-tubes">${balls}</div>
     <div class="bk-f"><span>${prog}</span><span class="sub">Earned so far <b>${amt}</b></span></div></div>`;
 }
-function bucksHTML() {
-  if (!S.bk) return '';
-  const open = S.bk.todayOpen || [];
-  const banner = open.length ? `<button class="bk-ban" data-act="scanlog"><span class="bk-q">?</span><span><b>Today's game isn't logged yet</b><span class="sub">${esc(bkWhen(open[0]))}</span></span><span class="bk-go">Log it</span></button>` : '';
-  const all = (S.bk.days || []).filter(d => d.state === 'pending'), aw = all.filter(d => S.bk.awaiting.has(d.date));
-  const pend = all.filter(d => !S.bk.awaiting.has(d.date) && d.date !== bkToday());
-  const pb = (aw.length ? `<div class="bk-note">${aw.length === 1 ? `Your ${stampTxt(aw[0].date)} score is` : `${aw.length} scores are`} waiting for the other team to confirm. The stamp lands once it counts (automatically after 24 hours).</div>` : '') + (pend.length ? `<div class="bk-note">${pend.length === 1 ? `Your ${stampTxt(pend[0].date)} stamp is` : `${pend.length} stamps are`} waiting for a score. Log it by midnight the next day, or ask club staff to add it.</div>` : '');
-  return `<section class="sec bk-sec" data-sec="bucks">
-    <div class="sec-h"><h3>Smash Bucks</h3><span class="aside"><button class="linkish" data-open="bucks">How it works</button></span></div>
-    ${banner}${bucksCardHTML()}${pb}
-    <p class="bk-small">Bucks land at the start of next month · 1 Buck = ₹1 · use within 90 days on court time (your share), drinks, balls and the Bazaar.</p>
-  </section>`;
-}
-function bucksTermsHTML() {
+function bucksTermsHTML() { return `<h2>How Smash Bucks work</h2>${bucksTermsBody()}<button class="btn full" data-close>Close</button>`; }
+function bucksTermsBody() {
   const c = bkCfg();
-  return `<h2>How Smash Bucks work</h2>
-    <p>Play padel at Deuce & Smash, log your score, and earn Smash Bucks to spend back at the club.</p>
+  return `<p>Play padel at Deuce & Smash, log your score, and earn Smash Bucks to spend back at the club.</p>
     <h4 class="grp">Earning</h4>
     <ul class="bk-list">
       <li><b>One stamp per court day.</b> A day counts when you're on a padel Open Play or Group booking of at least ${c.MIN_MINUTES} minutes${c.NEED_SCORE ? ' and a score for that day is logged with you in it' : ''}.</li>
@@ -1694,8 +1709,55 @@ function bucksTermsHTML() {
       <li>Bucks are used oldest first and expire ${c.EXPIRY_DAYS} days after they're added.</li>
     </ul>
     <h4 class="grp">Fine print</h4>
-    <p class="bk-small">Smash Bucks have no cash value and can't be exchanged for cash, transferred or used to pay other players' shares. Events, tournaments, parties, coaching, pickleball and bookings under ${c.MIN_MINUTES} minutes don't count. Club staff and owners don't earn. Only bookings recorded at the front desk count, and the club's records decide each month. Deuce & Smash may change or end Smash Bucks at any time.</p>
-    <button class="btn full" data-close>Close</button>`;
+    <p class="bk-small">Smash Bucks have no cash value and can't be exchanged for cash, transferred or used to pay other players' shares. Events, tournaments, parties, coaching, pickleball and bookings under ${c.MIN_MINUTES} minutes don't count. Club staff and owners don't earn. Only bookings recorded at the front desk count, and the club's records decide each month. Deuce & Smash may change or end Smash Bucks at any time.</p>`;
+}
+const nextMonth1 = m => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(mo === 12 ? y + 1 : y, mo % 12, 1)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+const dayLong = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+// Profile: one line that opens the Smash Bucks tab (plus today's reminder)
+function bucksStripHTML() {
+  if (!S.bk) return '';
+  const b = S.bk, n = b.stamped || 0, nx = BK.nextTier(n, bkCfg());
+  const open = b.todayOpen || [];
+  const banner = open.length ? `<button class="bk-ban" data-act="scanlog"><span class="bk-q">?</span><span><b>Today's game isn't logged yet</b><span class="sub">${esc(bkWhen(open[0]))}</span></span><span class="bk-go">Log it</span></button>` : '';
+  const line = !b.started ? 'Starts 1 Jan · stamps for every padel game you log' : nx ? `${n} of 12 stamps · ${nx.need} more for ${nx.amount} Bucks` : '12 stamps · 500 Bucks this month';
+  return `${banner}<button class="bk-strip" data-go="bucks">${bucksMark(40)}<span><b>Smash Bucks</b><span class="sub">${line}</span></span><span class="bk-mini" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span><span class="go" aria-hidden="true">${ICON.chev}</span></button>`;
+}
+// The Smash Bucks tab
+function bucksTabHTML() {
+  if (!S.bk) return '<div class="spinner"></div>';
+  const b = S.bk, cfg = bkCfg(), today = bkToday();
+  const open = b.todayOpen || [];
+  const banner = open.length ? `<button class="bk-ban" data-act="scanlog"><span class="bk-q">?</span><span><b>Today's game isn't logged yet</b><span class="sub">${esc(bkWhen(open[0]))}</span></span><span class="bk-go">Log it</span></button>` : '';
+  const amt = BK.tierFor(b.stamped || 0, cfg);
+  const days = (b.days || []).slice().reverse();
+  const dayRow = d => {
+    const aw = b.awaiting && b.awaiting.has(d.date);
+    const st = d.state === 'stamped' ? ['on', 'Stamped'] : d.state === 'missed' ? ['miss', 'No score logged in time'] : aw ? ['wait', 'Score waiting for the other team to confirm'] : ['pend', d.date === today ? 'Log the score by midnight tomorrow' : 'Log the score by midnight tonight'];
+    const g = myBookingsOn(d.date)[0];
+    return `<div class="bk-day ${st[0]}"><span class="dot"></span><div><b>${dayLong(d.date)}</b><span class="sub">${g ? esc(bkWhen(g)) + ' · ' : ''}${st[1]}</span></div>${d.state === 'pending' && !aw ? '<button class="btn sm" data-act="scanlog">Log it</button>' : ''}</div>`;
+  };
+  return `<div class="bk-page">
+    <header class="bk-top">${bucksMark(52)}<div><h1>Smash Bucks</h1><p class="sub">Play padel, log your score, spend the rewards at the club.</p></div><button class="linkish" data-open="bucks">How it works</button></header>
+    ${banner}
+    <div class="bk-cols">
+      <section class="bk-main">${bucksCardHTML()}</section>
+      <aside class="bk-side">
+        <div class="bk-bal"><span class="lbl">To spend</span><b>${bucksMark(22)} 0</b><span class="sub">${b.started ? `${monthName(b.month)}'s Bucks land on ${nextMonth1(b.month)} after the month close.` : 'Your first Bucks land on 1 Feb.'} Spend them at the front desk within ${cfg.EXPIRY_DAYS} days.</span>
+          <div class="bk-earn"><span>${monthName(b.month || cfg.START.slice(0, 7))} so far</span><b>${amt} Bucks</b></div></div>
+        <div class="sec-h"><h3>Your court days</h3><span class="aside">${monthName(b.month || cfg.START.slice(0, 7))}</span></div>
+        ${days.length ? days.map(dayRow).join('') : `<p class="empty">${b.started ? 'No padel Open Play or Group bookings this month yet. Your court days appear here once the front desk adds you to a booking.' : 'Starts 1 January. Your court days appear here once the front desk adds you to a padel booking.'}</p>`}
+      </aside>
+    </div>
+    <section class="sec bk-how">
+      <div class="bk-steps">
+        <div><i>1</i><b>Play padel</b><span>Open Play or a Group booking, ${cfg.MIN_MINUTES}+ minutes, with you on the booking.</span></div>
+        <div><i>2</i><b>Log the score</b><span>Scan the QR at reception or courtside, or use Record score, by midnight the next day.</span></div>
+        <div><i>3</i><b>Collect stamps</b><span>${cfg.TIERS.map(([d, a]) => `${d}${d === cfg.TIERS[cfg.TIERS.length - 1][0] ? '+' : ''} days ${a}`).join(' · ')} Bucks a month.</span></div>
+        <div><i>4</i><b>Spend them</b><span>1 Buck = ₹1 on your share of court time, drinks, balls and the D&S Bazaar.</span></div>
+      </div>
+      <details class="bk-terms"><summary>Full terms</summary>${bucksTermsBody()}</details>
+    </section>
+  </div>`;
 }
 
 /* Scan to log: opened from the QR (?log=1&b=booking&d=date or &c=court) or "Log it" on Profile */
@@ -1763,6 +1825,7 @@ async function scanAct(t) {
   if (a === 'other') { sc.step = 'court'; scanLoadCourts(); return scanRender(); }
   if (a === 'use') { const b = sc.list.find(x => x.id === t.dataset.id); if (b) scanUse(b); return scanRender(); }
   if (a === 'record') { closeSheet(); return switchTab('record'); }
+  if (a === 'tocard') { closeSheet(); return switchTab('bucks'); }
   if (a === 'later') { track('scan_later'); closeSheet(); return toast('Visit logged. Your stamp waits for a score until midnight tomorrow.', 4000); }
   if (a === 'here') {
     const bid = t.dataset.id, b = { ...(sc.courts || {})[bid], id: bid, date: sc.date, players: {} };
@@ -1834,7 +1897,7 @@ async function scanSubmit(btn) {
     ${bucksCardHTML(b.date)}
     <div class="sc-help"><b>${esc(listOr(others).replace(' or ', ' and '))} get their stamp too</b><span>It counts once the other team confirms, or automatically after 24 hours.</span></div>
     <a class="btn wa full" href="${shareLink(sid, d)}" target="_blank" rel="noopener" data-track="scan_share">Tell the players on WhatsApp</a>
-    <button class="btn primary full" style="margin-top:10px" data-close>Done</button></div>`;
+    <button class="btn primary full" style="margin-top:10px" data-sc="tocard">Done</button></div>`;
   S.bk = keep;
   scanRender();
 }
