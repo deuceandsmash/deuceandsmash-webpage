@@ -237,6 +237,76 @@ fieldset.q legend{font-size:14px;color:var(--muted);margin-bottom:6px}
 .sheet-in{position:relative;width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--navy);border:1px solid var(--line2);border-bottom:0;border-radius:24px 24px 0 0;padding:10px 20px calc(28px + env(safe-area-inset-bottom));animation:rise .22s ease-out}
 @keyframes rise{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sheet-in{animation:none}}
+/* Smash Bucks card: padel balls in glass tubes, one stamp per court day */
+.bk-sec .sec-h{margin-bottom:10px}
+.bk-card{background:linear-gradient(160deg,#1C1C4A,#121236);border:1px solid var(--line2);border-radius:18px;padding:16px}
+.bk-h{display:flex;align-items:center;gap:12px;margin-bottom:14px}.bk-h .sub{font-size:13px;color:var(--muted)}
+.bk-t{font-family:var(--head);font-size:22px;letter-spacing:.06em;line-height:1}
+.bk-n{margin-left:auto;font-family:var(--head);font-size:34px;color:var(--yellow);line-height:1}.bk-n span{font-size:18px;color:var(--muted)}
+.bk-tubes{display:grid;gap:12px}
+.bk-tube{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 12px 12px;border-radius:999px;position:relative;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 45%,rgba(255,255,255,.06));border:1px solid rgba(237,237,247,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -6px 14px rgba(0,0,0,.25)}
+.bk-tube::before{content:"";position:absolute;left:18px;right:18px;top:5px;height:5px;border-radius:5px;background:rgba(255,255,255,.14)}
+.bk-ball{position:relative;display:grid;justify-items:center;perspective:300px}
+.bk-face{position:relative;width:min(56px,100%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(180deg,#2A2A5E 0 49%,#07071A 49% 51%,#1F1F4D 51%);border:1px solid rgba(237,237,247,.16)}
+.bk-seam{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at -38% 50%,transparent 66%,rgba(255,255,255,.13) 67% 70%,transparent 71%),radial-gradient(circle at 138% 50%,transparent 66%,rgba(255,255,255,.13) 67% 70%,transparent 71%)}
+.bk-num{position:relative;font-family:var(--head);font-size:24px;color:rgba(237,237,247,.42)}
+.bk-ball.on .bk-face{background:linear-gradient(180deg,#F2F05A 0 49%,#8C8C12 49% 51%,#D9DB1E 51%);border-color:#F5F37A;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.bk-ball.on .bk-seam{background:radial-gradient(circle at -38% 50%,transparent 66%,rgba(255,255,255,.8) 67% 70%,transparent 71%),radial-gradient(circle at 138% 50%,transparent 66%,rgba(255,255,255,.8) 67% 70%,transparent 71%)}
+.bk-st{position:relative;display:grid;place-items:center}.bk-ink{display:block;width:86%;height:auto}
+.bk-ball.pend .bk-face{background:transparent;border:2px dashed rgba(245,214,40,.65)}.bk-num.q{color:var(--yellow)}
+.bk-ball.rw:not(.on) .bk-face{border-color:rgba(245,214,40,.55)}
+.bk-tag{position:absolute;bottom:-9px;display:inline-flex;align-items:center;gap:3px;background:var(--navy);border:1px solid rgba(245,214,40,.6);color:var(--yellow);border-radius:999px;padding:0 6px 0 3px;font-size:11px;font-weight:700;line-height:17px}
+.bk-ball.on .bk-tag{background:var(--yellow);color:var(--navy)}
+.bk-new{position:absolute;top:-6px;right:0;background:var(--green);color:var(--navy);font-size:10px;font-weight:800;border-radius:6px;padding:0 4px;letter-spacing:.04em}
+.bk-f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin-top:16px;font-size:14px}.bk-f b{color:var(--yellow)}.bk-f .sub{color:var(--muted)}.bk-f .sub b{color:var(--text)}
+.bk-ban{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(245,214,40,.5);background:rgba(245,214,40,.08);color:var(--text)}
+.bk-ban .sub{display:block;font-size:13px;color:var(--muted)}.bk-q{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px dashed var(--yellow);color:var(--yellow);font-family:var(--head);font-size:20px}
+.bk-go{margin-left:auto;flex:none;background:var(--yellow);color:var(--navy);border-radius:10px;padding:8px 12px;font-weight:700}
+.bk-note{margin-top:10px;font-size:13px;color:var(--muted);padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.bk-small{font-size:12.5px;color:var(--muted);margin-top:10px}
+.bk-list{margin:6px 0 12px;padding-left:18px;font-size:14.5px}.bk-list li{margin:6px 0}
+.bk-mark{flex:none;display:block}
+/* the moment a ball is stamped */
+.bk-ball.spin .bk-face{animation:bkSpin 1.1s cubic-bezier(.2,.7,.2,1) both}
+.bk-ft,.bk-fb,.bk-fd{position:absolute;left:0;right:0;height:50%;z-index:2;pointer-events:none}
+.bk-ft{top:0;background:#2A2A5E;animation:bkGone 0s 1.1s forwards}.bk-fb{bottom:0;background:#1F1F4D;animation:bkGone 0s 1.1s forwards}
+.bk-fd{top:0;background:#33336A;transform-origin:50% 100%;animation:bkFlap .28s 3 linear,bkGone 0s .84s forwards}
+.bk-st.land{animation:bkLand .45s 1.1s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes bkSpin{0%{transform:rotateY(0) scale(1)}55%{transform:rotateY(540deg) scale(1.12)}100%{transform:rotateY(720deg) scale(1)}}
+@keyframes bkFlap{from{transform:rotateX(0)}to{transform:rotateX(-180deg)}}
+@keyframes bkGone{to{opacity:0;visibility:hidden}}
+@keyframes bkLand{0%{transform:scale(2.4) rotate(-20deg);opacity:0}70%{opacity:1;transform:scale(.9)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.bk-ball.spin .bk-face,.bk-st.land{animation:none}.bk-ft,.bk-fb,.bk-fd{display:none}}
+@media (min-width:700px){.bk-tubes{grid-template-columns:repeat(3,1fr)}.bk-face{width:min(52px,100%)}}
+/* Scan to log */
+.sc-h{display:flex;align-items:center;gap:12px;margin:0 30px 14px 0}.sc-h h2{margin:0;line-height:1;white-space:nowrap}.sc-h .sub .linkish{font-size:13px;padding:0}.sc-h .sub{font-size:13px;color:var(--muted)}.sc-h .linkish{margin-left:auto;flex:none}
+.sc-visit{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(125,197,21,.10);border:1px solid rgba(125,197,21,.35);margin-bottom:14px}
+.sc-visit .ok{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--green);color:var(--navy);font-weight:800}
+.sc-visit .sub{display:block;font-size:13px;color:var(--muted)}.sc-visit .bk-ball{margin-left:auto;width:44px}.sc-visit .bk-face{width:40px}
+.sc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.sc-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;border:1px solid var(--line2);font-size:13px}.sc-chip.me{border-color:var(--yellow)}
+.sc-card{border:1px solid var(--line2);border-radius:16px;padding:12px;margin-bottom:10px;background:rgba(255,255,255,.03)}.sc-card.act{border-color:rgba(245,214,40,.5)}
+.sc-ch{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:8px}.sc-ch .sub{font-weight:400;font-size:12.5px;color:var(--muted)}.sc-ch .linkish{margin-left:auto}
+.sc-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.sc-teams{display:grid;gap:6px}.sc-team{display:grid;gap:2px}.sc-vs{font-family:var(--head);font-size:13px;color:var(--muted);letter-spacing:.1em;padding-left:4px}
+.sc-p{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:4px 8px 4px 4px;border-radius:999px;border:1px solid transparent;background:none;color:var(--text);font-size:14px;min-height:38px}
+.sc-p:not(:disabled):hover{border-color:var(--line2)}.sc-p.sel{border-color:var(--yellow);background:rgba(245,214,40,.1)}.sc-p:disabled{opacity:1;color:var(--yellow)}
+.sc-sets{display:flex;gap:6px}.sc-set{display:grid;gap:4px;justify-items:center}.sc-set>span{font-size:10px;color:var(--muted);letter-spacing:.06em}
+.sc-d{width:44px;height:52px;border-radius:10px;border:1px solid var(--line2);background:var(--deep);color:var(--text);font-family:var(--head);font-size:26px}
+.sc-d.e{color:var(--muted)}.sc-d.sel{border-color:var(--yellow);box-shadow:0 0 0 2px rgba(245,214,40,.35)}
+.sc-pick{position:sticky;bottom:0;background:var(--deep);border:1px solid var(--line2);border-radius:14px;padding:10px;margin:4px 0 10px;z-index:3}
+.sc-pick .sub{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}.sc-pick>div{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.sc-pick button{height:46px;border-radius:10px;border:1px solid var(--line2);background:var(--navy);color:var(--text);font-family:var(--head);font-size:24px}
+.sc-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.sc-row .btn{flex:1 1 140px}.sc-row.end{margin-top:16px}.sc-row .btn:disabled{opacity:.45}
+.sc-cap{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}.sc-cap2{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.sc-opt{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.sc-opt .sub{display:block;font-size:13px;color:var(--muted)}.sc-opt .btn{margin-left:auto;flex:none}
+.btn.sm{padding:8px 12px;font-size:14px}
+.sc-help{display:grid;gap:4px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);margin:14px 0;font-size:14px}.sc-help span{color:var(--muted);font-size:13px}.sc-help .btn{margin-top:8px}
+.sc-done{text-align:center}.sc-done h3{font-family:var(--head);font-size:34px;letter-spacing:.04em;margin:2px 0}.sc-done .bk-card{text-align:left;margin:14px 0}
+
 .grab{width:44px;height:5px;border-radius:9px;background:var(--line2);margin:0 auto 14px}
 .sheet h2{font-family:var(--head);font-weight:400;font-size:40px;line-height:1;padding-right:44px}
 .sheet h4{font-size:17px;margin:24px 0 8px}
@@ -473,9 +543,9 @@ select.fchip option,.clubrow select option{background:var(--deep);color:var(--te
   .nav button.on{background:var(--yellow);border-color:var(--yellow);color:var(--navy);font-weight:700}
   .wrap{max-width:900px;padding:0 32px 48px}
   .pgrid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:18px;align-items:start;padding-top:22px;
-    grid-template-areas:"head head" "sdx stats" "chart chart" "matches matches" "seasons seasons" "cabinet cabinet" "prefs people" "prefs clubs";grid-template-rows:auto auto auto auto auto auto auto 1fr}
+    grid-template-areas:"head head" "sdx stats" "bucks bucks" "chart chart" "matches matches" "seasons seasons" "cabinet cabinet" "prefs people" "prefs clubs";grid-template-rows:auto auto auto auto auto auto auto auto 1fr}
   .pgrid>.who{grid-area:head;padding:0}
-  .g-sdx{grid-area:sdx}.g-chart{grid-area:chart}.g-matches{grid-area:matches}.g-stats{grid-area:stats}.g-prefs{grid-area:prefs}.g-people{grid-area:people}.g-clubs{grid-area:clubs}.g-seasons{grid-area:seasons}.g-cabinet{grid-area:cabinet}
+  .g-sdx{grid-area:sdx}.g-chart{grid-area:chart}.g-matches{grid-area:matches}.g-stats{grid-area:stats}.g-prefs{grid-area:prefs}.g-people{grid-area:people}.g-clubs{grid-area:clubs}.g-seasons{grid-area:seasons}.g-cabinet{grid-area:cabinet}.g-bucks{grid-area:bucks;min-width:0}
   .pgrid .strip{display:none}
   .pgrid>.sec{margin:0;background:var(--deep);border:1px solid var(--line);border-radius:20px;padding:18px 22px}
   .g-stats .stat{gap:16px}
@@ -521,7 +591,7 @@ select.fchip option,.clubrow select option{background:var(--deep);color:var(--te
   .nav-out{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:none;color:rgba(237,237,247,.75);display:flex;align-items:center;justify-content:center}
   .wrap{max-width:1200px;padding:0 28px 48px}
   .pgrid{grid-template-columns:repeat(12,minmax(0,1fr));gap:20px;padding-top:26px;
-    grid-template-areas:"head head head head head head head head head head head head" "sdx sdx sdx sdx sdx chart chart chart chart chart chart chart" "matches matches matches matches matches matches matches stats stats stats stats stats" "matches matches matches matches matches matches matches prefs prefs prefs prefs prefs" "matches matches matches matches matches matches matches . . . . ." "seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons" "cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet" "people people people people people people people clubs clubs clubs clubs clubs";grid-template-rows:auto auto auto auto 1fr auto auto auto}
+    grid-template-areas:"head head head head head head head head head head head head" "sdx sdx sdx sdx sdx chart chart chart chart chart chart chart" "bucks bucks bucks bucks bucks bucks bucks bucks bucks bucks bucks bucks" "matches matches matches matches matches matches matches stats stats stats stats stats" "matches matches matches matches matches matches matches prefs prefs prefs prefs prefs" "matches matches matches matches matches matches matches . . . . ." "seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons seasons" "cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet cabinet" "people people people people people people people clubs clubs clubs clubs clubs";grid-template-rows:auto auto auto auto auto 1fr auto auto auto}
   .g-people .people{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 /* ───────── Laptop: full sidebar ───────── */
@@ -909,6 +979,7 @@ import { DSR } from "/shared/dsr.js";
 import * as MX from "/shared/matchup.js";
 import * as H from "/shared/honours.js";
 import * as MS from "/shared/milestones.js";
+import * as BK from "/shared/bucks.js";
 import { HONOURS, LEVELS } from "/shared/honours.js";
 import { subsToMatches, subState, counts, confirmers, canDispute, playersOf, setsOfSub, rawSets, isNew, hoursLeft, disputeHoursLeft, validSet, needsTb, validTb, finalSet, NEW_LEVELS, levelSeed, MAX_SETS, DAY_MS, isOutside, OUTSIDE_DAYS, validatedBy, markDuplicates, scoreFor } from "/shared/subs.js";
 
@@ -941,7 +1012,9 @@ const bandOf = r => { let b = BANDS[0]; for (const x of BANDS) if (r >= x.lo - 1
 
 /* State */
 const S = { seasons: {}, hset: {}, user: null, mid: null, profiles: {}, matches: {}, adjustments: {}, subs: {}, clubs: {}, mine: {}, ratings: {}, ms: [], outcomes: {}, pre: {}, newSeeds: {},
-  tab: 'profile', chartN: 10, sel: null, showAll: false, hFilter: 'all', hClub: '', hShown: 20, ready: { profiles: false, matches: false, adjustments: false, subs: false } };
+  tab: 'profile', chartN: 10, sel: null, showAll: false, hFilter: 'all', hClub: '', hShown: 20, ready: { profiles: false, matches: false, adjustments: false, subs: false, myGames: false }, myGames: {}, bset: {} };
+// Opened from a court or reception QR: ?log=1 [&b=booking&d=date | &c=P1]
+const LOG_P = (() => { try { const q = new URLSearchParams(location.search); return q.get('log') ? { b: q.get('b') || '', d: /^\d{4}-\d\d-\d\d$/.test(q.get('d') || '') ? q.get('d') : '', c: (q.get('c') || '').toUpperCase().slice(0, 3) } : null; } catch { return null; } })();
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sdx = r => (Math.round(r * 1000) / 1000).toFixed(3);
@@ -1167,6 +1240,7 @@ async function boot(user) {
     const chip = (name, v) => `<label><input type="checkbox" name="${name}" value="${v}"><span>${v}</span></label>`;
     return gate(`<span class="step">One-time setup</span>
       <p style="color:var(--muted);margin-bottom:16px">Signed in as <b>${esc(user.email || '')}</b>. Tell us who you are so club staff can connect this login to your club profile and Dex number. You'll only do this once.</p>
+      <p class="bk-note" style="margin:-6px 0 16px">Linked players earn <b style="color:var(--yellow)">Smash Bucks</b>: play padel, log your score and spend the rewards at the club.</p>
       <form id="linkForm">
         <label class="field"><span>Your name, as the club knows you</span><input name="name" required maxlength="40" autocomplete="name" value="${esc(user.displayName || '')}"></label>
         <label class="field"><span>Mobile number</span><input name="phone" type="tel" required inputmode="tel" autocomplete="tel" maxlength="16" placeholder="e.g. 98765 43210" pattern="[+]?[0-9 ]{10,15}" title="Enter a 10-digit mobile number, with country code if outside India"></label>
@@ -1195,6 +1269,9 @@ async function boot(user) {
   // Honours: closed seasons and settings. Optional, so they never hold up the app.
   _unsubs.push(onValue(ref(db, 'seasons'), snap => { S.seasons = snap.val() || {}; S._hb = {}; if (S.tab === 'honours' || S.tab === 'profile') schedule(); }, e => { console.warn('seasons', e); S.seasons = {}; }));
   get(ref(db, 'honoursSettings')).then(s => { S.hset = s.val() || {}; S._hb = {}; }).catch(() => { S.hset = {}; });
+  // Smash Bucks: my bookings (copied from the front desk, member ids only) and the scheme settings. Optional.
+  _unsubs.push(onValue(ref(db, `myGames/${mid}`), snap => { S.myGames = snap.val() || {}; S.ready.myGames = true; schedule(); }, e => { console.warn('myGames', e); S.myGames = {}; S.ready.myGames = true; }));
+  get(ref(db, 'bucksSettings')).then(s => { S.bset = s.val() || {}; schedule(); }).catch(() => { S.bset = {}; });
 }
 
 /* ── Compute: same engine and inputs as the staff tool ── */
@@ -1230,13 +1307,15 @@ function compute() {
   buildDex();
   buildHonours();
   buildMilestones();
+  buildBucks();
   const firstShow = $('#app').classList.contains('hidden');
   // First time in: let the landed logo sit for a moment before opening the profile
   const wait = firstShow ? _introReadyAt - Date.now() : 0;
   if (wait > 0) { clearTimeout(_t); _t = setTimeout(compute, wait); return; }
   $('#gate').classList.add('hidden'); $('#app').classList.remove('hidden');
   render();
-  maybePopup();
+  if (LOG_P && !S._logOpened) { S._logOpened = true; try { history.replaceState(null, '', location.pathname + (VIEW_AS_ID ? `?as=${encodeURIComponent(VIEW_AS_ID)}` : '')); } catch {} openScan(LOG_P); }
+  else maybePopup();
   clearTimeout(S._celT); S._celT = setTimeout(msCelebrate, 1800);
 }
 const myName = () => S.profiles[S.mid]?.name || S.mine.name || '';
@@ -1365,6 +1444,8 @@ function profileHTML() {
       : `<p class="empty">No matches yet. Record a score or play an open-play session and they'll appear here.</p><button class="btn full" style="margin-top:8px" data-go="record">Record a score</button>`}
     ${dataNote('Your match history and SDX start on 18 Oct 2026')}
   </section>
+
+  <div class="g-bucks">${bucksHTML()}</div>
 
   <section class="sec g-seasons" data-sec="seasons">
     <div class="sec-h"><h3>My seasons</h3><span class="aside"><button class="linkish" data-go="honours">Honours board</button></span></div>
@@ -1502,11 +1583,261 @@ function tipHTML(q) {
 }
 document.addEventListener('click', e => {
   const n = e.target.closest('#seg [data-n]'); if (n) { S.chartN = +n.dataset.n; S.sel = null; track('chart_range'); render(); }
+  if (e.target.closest('[data-act=scanlog]')) openScan({});
+  const scb = e.target.closest('[data-sc]'); if (scb && S.sheetKind === 'scan' && !scb.disabled) scanAct(scb);
   if (e.target.closest('[data-act=allmatches]')) { S.showAll = true; track('matches_all'); render(); }
   if (e.target.closest(`a[href^="https://wa.me/${CLUB_WA}"]`)) track('whatsapp_staff');
   const o = e.target.closest('[data-open]'); if (o) openSheet(o.dataset.open);
   const pl = e.target.closest('[data-player]'); if (pl) { const id = idOfName(pl.dataset.player); if (id) { track('dx_from_profile'); openDex(id, 'partner'); } else openSheet('player', pl.dataset.player); }
 });
+
+
+/* ── Smash Bucks card + scan to log ──────────────────────────────────────────
+   Rules live in /shared/bucks.js. Bookings come from myGames/{me} (written by the front desk), scores from the
+   same counted rows the Honours board uses (S.hRows). */
+const bkCfg = () => BK.settings(S.bset);
+const bkToday = () => BK.istDate(Date.now());
+const bkNowMin = () => { const d = new Date(Date.now() + 5.5 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+const COURT_NAME = { P1: 'Padel 1', P2: 'Padel 2', K1: 'Pickleball 1', K2: 'Pickleball 2', K3: 'Pickleball 3' };
+const courtTxt = cs => (cs || []).map(c => COURT_NAME[c] || c).join(' + ') || 'Court';
+const t12 = hm => { if (!hm) return ''; const [h, m] = String(hm).split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+const bkWhen = b => `${courtTxt(b.courts)} · ${t12(b.startTime)}–${t12(b.endTime)}`;
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const stampTxt = d => `${+d.slice(8, 10)} ${MON[+d.slice(5, 7) - 1]}`;
+const monthName = m => new Date(m + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+function myBookingsOn(date) { return Object.entries((S.myGames || {})[date] || {}).map(([id, b]) => ({ ...b, id, date })); }
+function allMyBookings() { const out = []; for (const [d, m] of Object.entries(S.myGames || {})) for (const [id, b] of Object.entries(m || {})) out.push({ ...b, id, date: d }); return out; }
+
+function buildBucks() {
+  const cfg = bkCfg(), today = bkToday(), month = (today < cfg.START ? cfg.START : today).slice(0, 7);
+  const sd = BK.scoreDays(S.hRows || []);
+  S.bk = { month, cfg, started: today >= cfg.START, ...BK.memberMonth({ bookings: allMyBookings(), scored: sd.get(S.mid) || new Set(), month, cfg }) };
+  const todayB = myBookingsOn(today).filter(b => BK.eligibleBooking({ ...b, date: today }, cfg));
+  const inSub = x => (x.players || []).includes(S.mid) || (x.sets || []).some(t => [...(t.A || []), ...(t.B || [])].includes(S.mid));
+  S.bk.awaiting = new Set(Object.values(S.subs || {}).filter(x => x && x.status === 'pending' && inSub(x)).map(x => x.date));
+  S.bk.todayOpen = S.bk.started && cfg.NEED_SCORE && todayB.length && !(sd.get(S.mid) || new Set()).has(today) && !S.bk.awaiting.has(today) ? todayB : [];
+}
+
+// Ink stamp with the date, pressed onto a ball
+function bkInk(day, size, rot) {
+  const k = 'i' + day.replace(/\W/g, '') + size;
+  return `<svg class="bk-ink" viewBox="0 0 100 100" width="${size}" height="${size}" style="transform:rotate(${rot}deg)" aria-hidden="true">
+    <defs><path id="${k}" d="M18,50 A32,32 0 0 1 82,50"/></defs>
+    <circle cx="50" cy="50" r="43" fill="none" stroke="#1B1B48" stroke-width="5" opacity=".85"/><circle cx="50" cy="50" r="35" fill="none" stroke="#1B1B48" stroke-width="1.6" opacity=".7"/>
+    <text font-family="Bebas Neue,sans-serif" font-size="14" fill="#1B1B48" opacity=".85" letter-spacing="2"><textPath href="#${k}" startOffset="50%" text-anchor="middle">D&amp;S</textPath></text>
+    <text x="50" y="63" text-anchor="middle" font-family="Bebas Neue,sans-serif" font-size="25" fill="#1B1B48" opacity=".92">${day}</text>
+    <rect x="22" y="71" width="56" height="2" fill="#1B1B48" opacity=".5"/></svg>`;
+}
+const BK_ROT = [-12, -7, -3, 5, 10, -9, 4, -5, 8, -2, 6, -10];
+// One ball: state 'empty' | 'stamped' | 'pending'; fresh = play the flip-and-stamp animation
+function bkBall(i, day, state, fresh) {
+  const cfg = bkCfg(), reward = (cfg.TIERS.find(t => t[0] === i) || [])[1];
+  const on = state === 'stamped', pend = state === 'pending';
+  const inner = on ? `<span class="bk-st${fresh ? ' land' : ''}">${bkInk(stampTxt(day), 50, BK_ROT[(i - 1) % 12])}</span>`
+    : pend ? '<span class="bk-num q">?</span>' : `<span class="bk-num">${i}</span>`;
+  const flaps = fresh ? '<span class="bk-ft"></span><span class="bk-fb"></span><span class="bk-fd"></span>' : '';
+  return `<span class="bk-ball${on ? ' on' : ''}${pend ? ' pend' : ''}${reward ? ' rw' : ''}${fresh ? ' spin' : ''}" title="${on ? 'Stamped ' + day : pend ? 'Waiting for a score' : ''}">
+    <span class="bk-face">${flaps}<i class="bk-seam"></i>${inner}</span>
+    ${reward ? `<span class="bk-tag">${bucksMark(13)}${reward}</span>` : ''}${fresh ? '<span class="bk-new">NEW</span>' : ''}</span>`;
+}
+// The ₹ flap tile (Smash Bucks mark), small
+function bucksMark(s = 20) {
+  return `<svg class="bk-mark" viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true"><rect x="5" y="5" width="90" height="90" rx="17" fill="#26265C"/><path d="M5,50 V78 Q5,95 22,95 H78 Q95,95 95,78 V50 Z" fill="#1A1A44"/>
+    <g fill="#E2E41F"><rect x="27" y="19" width="47" height="8.5" rx="1"/><rect x="27" y="32.5" width="47" height="8.5" rx="1"/><path d="M36,19 H51 A19,19 0 0 1 51,57 H36 V48.5 H51 A10.5,10.5 0 0 0 51,27.5 H36 Z"/><path d="M36,48.5 H47.5 L71,81 H59.5 Z"/></g>
+    <rect x="5" y="49.2" width="90" height="1.8" fill="#07071A"/></svg>`;
+}
+function bucksCardHTML(freshDate) {
+  const b = S.bk || {}, cfg = bkCfg(), days = (b.days || []).filter(d => d.state !== 'missed');
+  const stamped = days.filter(d => d.state === 'stamped'), pend = days.filter(d => d.state === 'pending');
+  const seq = [...stamped, ...pend];
+  let balls = '';
+  for (let r = 0; r < 3; r++) {
+    let row = '';
+    for (let i = r * 4 + 1; i <= r * 4 + 4; i++) { const d = seq[i - 1]; row += bkBall(i, d ? d.date : null, d ? d.state : 'empty', d && freshDate && d.date === freshDate && d.state === 'stamped'); }
+    balls += `<div class="bk-tube">${row}</div>`;
+  }
+  const n = stamped.length, nx = BK.nextTier(n, cfg), amt = BK.tierFor(n, cfg);
+  const prog = !b.started ? 'Starts 1 Jan · every padel game you log is a stamp'
+    : nx ? `<b>${nx.need} more</b> for ${nx.amount} Bucks` : '<b>Card full</b> · 500 Bucks';
+  return `<div class="bk-card">
+    <div class="bk-h">${bucksMark(36)}<div><div class="bk-t">SMASH BUCKS CARD</div><div class="sub">${monthName(b.month || cfg.START.slice(0, 7))} · one stamp per court day</div></div><div class="bk-n">${n}<span>/12</span></div></div>
+    <div class="bk-tubes">${balls}</div>
+    <div class="bk-f"><span>${prog}</span><span class="sub">Earned so far <b>${amt}</b></span></div></div>`;
+}
+function bucksHTML() {
+  if (!S.bk) return '';
+  const open = S.bk.todayOpen || [];
+  const banner = open.length ? `<button class="bk-ban" data-act="scanlog"><span class="bk-q">?</span><span><b>Today's game isn't logged yet</b><span class="sub">${esc(bkWhen(open[0]))}</span></span><span class="bk-go">Log it</span></button>` : '';
+  const all = (S.bk.days || []).filter(d => d.state === 'pending'), aw = all.filter(d => S.bk.awaiting.has(d.date));
+  const pend = all.filter(d => !S.bk.awaiting.has(d.date) && d.date !== bkToday());
+  const pb = (aw.length ? `<div class="bk-note">${aw.length === 1 ? `Your ${stampTxt(aw[0].date)} score is` : `${aw.length} scores are`} waiting for the other team to confirm. The stamp lands once it counts (automatically after 24 hours).</div>` : '') + (pend.length ? `<div class="bk-note">${pend.length === 1 ? `Your ${stampTxt(pend[0].date)} stamp is` : `${pend.length} stamps are`} waiting for a score. Log it by midnight the next day, or ask club staff to add it.</div>` : '');
+  return `<section class="sec bk-sec" data-sec="bucks">
+    <div class="sec-h"><h3>Smash Bucks</h3><span class="aside"><button class="linkish" data-open="bucks">How it works</button></span></div>
+    ${banner}${bucksCardHTML()}${pb}
+    <p class="bk-small">Bucks land at the start of next month · 1 Buck = ₹1 · use within 90 days on court time (your share), drinks, balls and the Bazaar.</p>
+  </section>`;
+}
+function bucksTermsHTML() {
+  const c = bkCfg();
+  return `<h2>How Smash Bucks work</h2>
+    <p>Play padel at Deuce & Smash, log your score, and earn Smash Bucks to spend back at the club.</p>
+    <h4 class="grp">Earning</h4>
+    <ul class="bk-list">
+      <li><b>One stamp per court day.</b> A day counts when you're on a padel Open Play or Group booking of at least ${c.MIN_MINUTES} minutes${c.NEED_SCORE ? ' and a score for that day is logged with you in it' : ''}.</li>
+      ${c.NEED_SCORE ? '<li><b>Log by midnight the next day.</b> Scan the QR at reception or courtside, or use Record score. One player can log for all four; everyone gets the stamp once the score counts. Scores added by club staff count too.</li>' : ''}
+      <li><b>Monthly rewards.</b> ${c.TIERS.map(([d, a]) => `${d}${d === c.TIERS[c.TIERS.length - 1][0] ? '+' : ''} days: ${a} Bucks`).join(' · ')} (the most in a month). The card starts again on the 1st.</li>
+      <li><b>Paid at the month close.</b> Bucks are added at the start of the next month, after the club checks the month. You need a linked SmashDex account by then to receive them.</li>
+    </ul>
+    <h4 class="grp">Spending</h4>
+    <ul class="bk-list">
+      <li>1 Buck = ₹1, at the front desk: your own share of court time, drinks, balls and anything in the D&S Bazaar.</li>
+      <li>Bucks are used oldest first and expire ${c.EXPIRY_DAYS} days after they're added.</li>
+    </ul>
+    <h4 class="grp">Fine print</h4>
+    <p class="bk-small">Smash Bucks have no cash value and can't be exchanged for cash, transferred or used to pay other players' shares. Events, tournaments, parties, coaching, pickleball and bookings under ${c.MIN_MINUTES} minutes don't count. Club staff and owners don't earn. Only bookings recorded at the front desk count, and the club's records decide each month. Deuce & Smash may change or end Smash Bucks at any time.</p>
+    <button class="btn full" data-close>Close</button>`;
+}
+
+/* Scan to log: opened from the QR (?log=1&b=booking&d=date or &c=court) or "Log it" on Profile */
+function openScan(p = {}) {
+  if (!S.ready.myGames) { setTimeout(() => openScan(p), 400); return; }
+  const date = p.d || bkToday();
+  const list = myBookingsOn(date);
+  const b = BK.pickBooking(list, { bookingId: p.b, court: p.c, nowMin: date === bkToday() ? bkNowMin() : 24 * 60 });
+  S.sheetKind = 'scan';
+  S.scan = { date, court: p.c || '', list, b: b || null, step: b ? 'game' : 'court', pairs: [], pick: null, sel: null };
+  if (b) scanUse(b); else scanLoadCourts();
+  track('scan_open');
+  scanRender();
+}
+function scanUse(b) {
+  const sc = S.scan; sc.b = b; sc.step = 'game';
+  const others = Object.keys(b.players || {}).filter(id => id !== S.mid);
+  sc.ids = [S.mid, ...others];
+  sc.pairs = sc.ids.length >= 4 ? [{ A: [sc.ids[0], sc.ids[1]], B: [sc.ids[2], sc.ids[3]], sets: [{ a: '', b: '' }] }] : [];
+  if (!window.__sdxViewAs) set(ref(db, `scans/${sc.date}/${b.id}/${S.mid}`), Date.now()).catch(() => {}); // already scanned is fine
+}
+async function scanLoadCourts() {
+  const sc = S.scan; sc.courts = null;
+  try { sc.courts = (await get(ref(db, `courtsNow/${sc.date}`))).val() || {}; } catch { sc.courts = {}; }
+  if (S.scan === sc) scanRender();
+}
+const scanName = id => id === S.mid ? 'You' : (S.profiles[id]?.name || S.scan?.b?.players?.[id] || 'Player');
+const scanInit = id => esc(initials(id === S.mid ? myName() : scanName(id)));
+function scanRender() {
+  const sc = S.scan; if (!sc || S.sheetKind !== 'scan') return;
+  const head = sub => `<div class="sc-h">${bucksMark(34)}<div><h2>Log your game</h2><div class="sub">${sub}${sc.step === 'game' ? ' · <button class="linkish" data-sc="other">Not this game?</button>' : ''}</div></div></div>`;
+  if (sc.step === 'done') return sheet(head(esc(bkWhen(sc.b || {}))) + sc.doneHTML, true);
+  if (sc.step === 'court') {
+    const nm = sc.date === bkToday() ? bkNowMin() : 24 * 60;
+    const mine = new Set(sc.list.map(b => b.id));
+    const near = sc.courts == null ? null : Object.entries(sc.courts).map(([id, b]) => ({ ...b, id })).filter(b => !mine.has(b.id) && b.sport === 'padel' && nm >= (+b.start || 0) - 90 && nm <= (+b.start || 0) + (+b.minutes || 0) + 150).sort((a, b) => ((b.courts || []).includes(sc.court) - (a.courts || []).includes(sc.court)) || a.start - b.start);
+    return sheet(head(sc.list.length ? 'Pick your game' : "We couldn't find you on a booking today") + `
+      ${sc.list.length ? `<div class="sc-cap">Your bookings today</div>${sc.list.map(b => `<div class="sc-opt"><div><b>${esc(bkWhen(b))}</b><span class="sub">${Object.values(b.players || {}).slice(0, 4).map(esc).join(', ')}</span></div><button class="btn sm" data-sc="use" data-id="${esc(b.id)}">Log this one</button></div>`).join('')}` : ''}
+      <div class="sc-cap">Which court did you play on?</div><div class="sub" style="margin:-4px 0 8px;color:var(--muted);font-size:13px">Padel courts in use around now</div>
+      ${near == null ? '<div class="spinner"></div>' : near.length ? near.map(b => `<div class="sc-opt"><div><b>${esc(bkWhen(b))}</b><span class="sub">${b.type === 'open_play' ? 'Open Play' : b.type === 'group' ? 'Group booking' : 'Booking'} · ${b.n || 0} player${b.n === 1 ? '' : 's'} listed</span></div><button class="btn sm primary" data-sc="here" data-id="${esc(b.id)}">I played here</button></div>`).join('') : '<p class="sub">No padel courts in use around now. Ask the front desk to add you to the booking.</p>'}
+      <div class="sc-help"><b>What happens next</b><span>You're added to that booking and your visit is logged. The front desk sees "Added by QR" and confirms it.</span></div>`, true);
+  }
+  const b = sc.b, need = sc.ids.length < 4;
+  const chips = sc.ids.map(id => `<span class="sc-chip${id === S.mid ? ' me' : ''}"><span class="av sm">${scanInit(id)}</span>${esc(scanName(id))}</span>`).join('');
+  const total = sc.pairs.reduce((s, p) => s + p.sets.length, 0);
+  const rotate = new Set(sc.pairs.map(p => p.A.slice().sort().join())).size > 1, max = rotate || sc.pairs.length > 1 ? MAX_SETS.rotate : MAX_SETS.fixed;
+  const team = (ids, pi, side) => `<div class="sc-team">${ids.map((id, k) => `<button class="sc-p${sc.sel && sc.sel.pi === pi && sc.sel.side === side && sc.sel.k === k ? ' sel' : ''}" data-sc="swap" data-pi="${pi}" data-side="${side}" data-k="${k}" ${id === S.mid ? 'disabled' : ''}><span class="av sm">${scanInit(id)}</span>${esc(scanName(id))}</button>`).join('')}</div>`;
+  const cell = (pi, si, side, v) => `<button class="sc-d${v === '' ? ' e' : ''}${sc.pick && sc.pick.pi === pi && sc.pick.si === si && sc.pick.side === side ? ' sel' : ''}" data-sc="cell" data-pi="${pi}" data-si="${si}" data-side="${side}" aria-label="Set ${si + 1} games">${v === '' ? '–' : v}</button>`;
+  const cards = sc.pairs.map((p, pi) => `<div class="sc-card${pi === sc.pairs.length - 1 ? ' act' : ''}">
+      <div class="sc-ch"><span>${sc.pairs.length > 1 ? `Pairing ${pi + 1}` : 'Your game'}</span>${pi === 0 && sc.pairs.length === 1 ? '<span class="sub">tap a name to swap</span>' : ''}${sc.pairs.length > 1 ? `<button class="linkish" data-sc="droppair" data-pi="${pi}">Remove</button>` : ''}</div>
+      <div class="sc-grid"><div class="sc-teams">${team(p.A, pi, 'A')}<span class="sc-vs">VS</span>${team(p.B, pi, 'B')}</div>
+      <div class="sc-sets">${p.sets.map((s, si) => `<div class="sc-set"><span>SET ${si + 1}</span>${cell(pi, si, 'a', s.a)}${cell(pi, si, 'b', s.b)}</div>`).join('')}</div></div></div>`).join('');
+  const picker = sc.pick ? `<div class="sc-pick"><span class="sub">Games for ${sc.pick.side === 'a' ? esc(sc.pairs[sc.pick.pi].A.map(scanName).join(' & ')) : esc(sc.pairs[sc.pick.pi].B.map(scanName).join(' & '))} · set ${sc.pick.si + 1}</span><div>${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<button data-sc="num" data-n="${n}">${n}</button>`).join('')}</div></div>` : '';
+  const filled = sc.pairs.some(p => p.sets.some(s => s.a !== '' && s.b !== ''));
+  sheet(head(`${esc(bkWhen(b))} · ${b.date === bkToday() ? 'today' : fmtDate(b.date)}`) + `
+    <div class="sc-visit"><span class="ok">✓</span><div><b>Visit logged</b><span class="sub">Your stamp is waiting for a score. ${S.bk && S.bk.cfg.NEED_SCORE ? 'Log it now, or by midnight tomorrow.' : ''}</span></div>${bkBall(0, null, 'pending')}</div>
+    ${need ? `<div class="sc-help"><b>${sc.ids.length} SmashDex player${sc.ids.length === 1 ? '' : 's'} on this booking</b><span>A quick score needs all four players on SmashDex. Use Record score to add the others, or ask the front desk to add them to the booking.</span><button class="btn full" data-sc="record">Open Record score</button></div>`
+      : `${cards}${picker}
+      <div class="sc-row"><button class="btn sc-add" data-sc="addset" ${total >= max ? 'disabled' : ''}>+ Set · same pairs</button><button class="btn" data-sc="newpair" ${total >= max ? 'disabled' : ''}>⇄ Change pairs</button></div>
+      <p class="sub sc-cap2">Same pairs for every set unless you change them. One log stamps everyone's card once the score counts.</p>`}
+    <div class="sc-row end"><button class="btn" data-sc="later">Later</button>${need ? '' : `<button class="btn primary" data-sc="submit" ${filled ? '' : 'disabled'}>Submit ${(() => { const k = sc.pairs.reduce((s, p) => s + p.sets.filter(x => x.a !== '' && x.b !== '').length, 0); return k ? k + ' set' + (k > 1 ? 's' : '') : 'score'; })()}</button>`}</div>`, true);
+}
+async function scanAct(t) {
+  const sc = S.scan, a = t.dataset.sc; if (!sc) return;
+  if (a === 'other') { sc.step = 'court'; scanLoadCourts(); return scanRender(); }
+  if (a === 'use') { const b = sc.list.find(x => x.id === t.dataset.id); if (b) scanUse(b); return scanRender(); }
+  if (a === 'record') { closeSheet(); return switchTab('record'); }
+  if (a === 'later') { track('scan_later'); closeSheet(); return toast('Visit logged. Your stamp waits for a score until midnight tomorrow.', 4000); }
+  if (a === 'here') {
+    const bid = t.dataset.id, b = { ...(sc.courts || {})[bid], id: bid, date: sc.date, players: {} };
+    t.disabled = true;
+    try {
+      await set(ref(db, `qrAdds/${sc.date}/${bid}/${S.mid}`), { at: Date.now(), name: myName().slice(0, 40) });
+      await set(ref(db, `scans/${sc.date}/${bid}/${S.mid}`), Date.now()).catch(() => {});
+      track('scan_added'); sc.b = b; sc.step = 'done';
+      sc.doneHTML = `<div class="sc-visit"><span class="ok">✓</span><div><b>Added to ${esc(bkWhen(b))}</b><span class="sub">Your visit is logged. The front desk will confirm you on the booking.</span></div></div>
+        <p>To log the score, use Record score: pick the players and enter the sets.</p><button class="btn primary full" data-sc="record">Record the score</button><button class="btn full" style="margin-top:10px" data-close>Done</button>`;
+    } catch (e) { t.disabled = false; return toast(/permission/i.test(e.message) ? 'Already added, or this booking has closed.' : 'Could not add you: ' + (e.code || e.message), 4000); }
+    return scanRender();
+  }
+  if (a === 'swap') {
+    const pi = +t.dataset.pi, side = t.dataset.side, k = +t.dataset.k;
+    if (!sc.sel) { sc.sel = { pi, side, k }; return scanRender(); }
+    const s0 = sc.sel; sc.sel = null;
+    if (s0.pi === pi && !(s0.side === side && s0.k === k)) { const p = sc.pairs[pi], X = p[s0.side], Y = p[side]; [X[s0.k], Y[k]] = [Y[k], X[s0.k]]; }
+    return scanRender();
+  }
+  if (a === 'cell') { sc.pick = { pi: +t.dataset.pi, si: +t.dataset.si, side: t.dataset.side }; return scanRender(); }
+  if (a === 'num') {
+    const pk = sc.pick; if (!pk) return; const s = sc.pairs[pk.pi].sets[pk.si]; s[pk.side] = String(t.dataset.n);
+    sc.pick = s.a === '' ? { ...pk, side: 'a' } : s.b === '' ? { ...pk, side: 'b' } : null;
+    return scanRender();
+  }
+  if (a === 'addset') { const p = sc.pairs[sc.pairs.length - 1]; p.sets.push({ a: '', b: '' }); sc.pick = { pi: sc.pairs.length - 1, si: p.sets.length - 1, side: 'a' }; return scanRender(); }
+  if (a === 'newpair') {
+    const ids = sc.ids.slice(0, 4), all = BK.pairings(ids), last = sc.pairs[sc.pairs.length - 1];
+    const lastKey = last ? last.A.slice().sort().join() : '', idx = all.findIndex(([A]) => A.slice().sort().join() === lastKey);
+    const [A, B] = all[(idx + 1) % 3];
+    sc.pairs.push({ A: [...A], B: [...B], sets: [{ a: '', b: '' }] }); sc.pick = { pi: sc.pairs.length - 1, si: 0, side: 'a' }; return scanRender();
+  }
+  if (a === 'droppair') { sc.pairs.splice(+t.dataset.pi, 1); sc.pick = null; return scanRender(); }
+  if (a === 'submit') return scanSubmit(t);
+}
+async function scanSubmit(btn) {
+  const sc = S.scan, b = sc.b;
+  const sets = [];
+  for (const p of sc.pairs) for (const s of p.sets) {
+    if (s.a === '' && s.b === '') continue;
+    if (s.a === '' || s.b === '') return toast('Finish the score for every set, or leave it empty.', 3500);
+    const a = +s.a, bb = +s.b, early = !validSet(a, bb) && validSet(a, bb, true);
+    if (!validSet(a, bb, true)) return toast(`${a}–${bb} isn't a valid set score.`, 3500);
+    sets.push({ A: [...p.A], B: [...p.B], a, b: bb, ...(early ? { early: true } : {}) });
+  }
+  if (!sets.length) return;
+  const rotate = new Set(sets.map(x => x.A.slice().sort().join())).size > 1;
+  if (sets.length > (rotate ? MAX_SETS.rotate : MAX_SETS.fixed)) return toast('Too many sets for one score.', 3000);
+  if (Object.values(S.subs).filter(s => s && s.by === S.mid && Date.now() - (+s.at || 0) < DAY_MS).length >= 6)
+    return toast('You can record up to 6 scores in 24 hours. Ask club staff to add the rest.', 4500);
+  const f = sets[0], partner = f.A.find(x => x !== S.mid);
+  const d = { by: S.mid, at: Date.now(), date: b.date, club: HONOURS.HOME, format: 'openplay', players: [S.mid, partner, f.B[0], f.B[1]], sets, status: 'pending',
+    booking: b.id, via: 'scan', ...(rotate ? { rotate: true } : {}), ...(sets.some(x => x.early) ? { early: true } : {}) };
+  const sid = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  btn.disabled = true;
+  try { await set(ref(db, `submissions/${sid}`), d); }
+  catch (e) { btn.disabled = false; return toast(/permission/i.test(e.message) ? 'Could not save the score. Check your connection and try again.' : 'Could not save the score: ' + (e.code || e.message), 4500); }
+  track('scan_submit');
+  // Stamp moment: show this day as stamped (it counts once confirmed, or after 24 hours)
+  const sd = BK.scoreDays(S.hRows || []), mine = new Set(sd.get(S.mid) || []); mine.add(b.date);
+  const r = BK.memberMonth({ bookings: allMyBookings(), scored: mine, month: b.date.slice(0, 7), cfg: bkCfg() });
+  const keep = S.bk; S.bk = { ...S.bk, ...r, month: b.date.slice(0, 7) };
+  const n = r.stamped, nx = BK.nextTier(n, bkCfg()), amt = BK.tierFor(n, bkCfg());
+  const others = sc.ids.filter(id => id !== S.mid).slice(0, 3).map(scanName);
+  sc.step = 'done';
+  sc.doneHTML = `<div class="sc-done"><div class="sc-cap" style="color:var(--good)">Score submitted</div><h3>Stamp ${n} of 12</h3>
+    <p class="sub">${amt ? `${amt} Smash Bucks unlocked for ${monthName(r.month || b.date.slice(0, 7))}` : nx ? `${nx.need} more for ${nx.amount} Bucks` : ''}</p>
+    ${bucksCardHTML(b.date)}
+    <div class="sc-help"><b>${esc(listOr(others).replace(' or ', ' and '))} get their stamp too</b><span>It counts once the other team confirms, or automatically after 24 hours.</span></div>
+    <a class="btn wa full" href="${shareLink(sid, d)}" target="_blank" rel="noopener" data-track="scan_share">Tell the players on WhatsApp</a>
+    <button class="btn primary full" style="margin-top:10px" data-close>Done</button></div>`;
+  S.bk = keep;
+  scanRender();
+}
 
 /* ── Sheets ── */
 function sheet(html, wide = false) { $('#sheetBody').classList.toggle('wide', wide); $('#sheetBody').innerHTML = `<button class="close" data-close aria-label="Close">✕</button><div class="grab"></div>${html}`; $('#sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('#sheetBody').scrollTop = 0; }
@@ -1522,6 +1853,7 @@ function openSheet(kind, arg) {
   const backBtn = `<button class="back" data-open="sdx">${ICON.back}Your SDX</button>`;
   const tc = (open, ic, title, desc, right = '', dim = false) => `<button class="tc${dim ? ' dim' : ''}" data-open="${open}"><span class="tc-ic">${ICON[ic]}</span><span class="tc-t"><b>${title}</b><span>${desc}</span></span><span class="tc-r">${right}${ICON.chev}</span></button>`;
   const used = S.adjustments[S.mid]?.self;
+  if (kind === 'bucks') { S.sheetKind = 'bucks'; return sheet(bucksTermsHTML()); }
   if (kind === 'sdx') return sheet(`
     <h2>Your SDX Rating</h2>
     <div class="sx-top"><span class="n">SDX ${sdx(p.r)}</span><span><b>${esc(b.persona)}</b> <span style="color:var(--muted)">· ${esc(b.band)}</span></span></div>

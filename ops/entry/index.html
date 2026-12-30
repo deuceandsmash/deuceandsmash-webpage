@@ -193,6 +193,13 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
 .dd button:hover,.dd button.hl{background:var(--card3)}
 .dd button small{color:var(--muted);font-family:var(--ui);font-size:13px}
 
+/* SmashDex scan to log */
+.sdx-wrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.sdx-qr{background:#fff;border-radius:12px;padding:8px;line-height:0;min-width:150px;min-height:150px}
+.sdx-list{flex:1;min-width:220px}
+.sdx-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.sdx-row span{margin-left:auto;color:var(--muted);font-size:13px}.sdx-row span.ok{color:var(--goodText)}
+.sdx-row.add span{margin-left:0}.sdx-row.add .btn:first-of-type{margin-left:auto}
 /* owners + thumbnails */
 .owners{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;position:sticky;top:44px;z-index:2;background:var(--page);padding:6px 0}
 .own{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 12px;font-size:16px;font-weight:600;min-height:44px;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.1}
@@ -655,6 +662,7 @@ const keyByName = (e, n) => { if (!n) return ''; const p = e.players.find(x => x
 function toDraft(entry) {
   const e = Object.assign(blank({}), clone(entry));
   e.players ||= []; e.charge ||= { mode: 'court' }; e.items ||= {};
+  e._prevMids = (entry.players || []).filter(p => p.id).map(p => p.id); e._prevDate = entry.date || null;
   if (entry.extras && Object.keys(entry.extras).length && !entry.items) e.items = { shared: { ...entry.extras } };
   if (!Array.isArray(entry.pays)) {
     e.pays = [];
@@ -694,6 +702,29 @@ function buildDoc(e, id, now) {
     ...(e.status === 'deleted' ? { deletedBy: USER, deletedAt: now, deleteReason: e.deleteReason || '' } : {})
   };
 }
+// SmashDex copy of a booking for the players on it: myGames/{mid}/{date}/{bookingId}, readable only by that member.
+// courtsNow/{date}/{bookingId} lists courts in use (no names) so a member who isn't on a booking can say where they played.
+function publishForMembers(doc, prevMids = [], prevDate = null) {
+  const gone = ['deleted', 'cancelled'].includes(doc.status);
+  const mids = [...new Set(doc.players.filter(p => p.id).map(p => p.id))];
+  const card = { b: doc.id, date: doc.date, start: doc.start, minutes: doc.minutes, startTime: doc.startTime, endTime: doc.endTime, courts: doc.courts || [],
+    sport: doc.sport, type: doc.type, status: doc.status, players: Object.fromEntries(doc.players.filter(p => p.id).map(p => [p.id, p.name])),
+    guests: doc.players.filter(p => !p.id && !p.fill).map(p => p.name).slice(0, 12), at: Date.now() };
+  const u = {};
+  for (const m of prevMids || []) if (!mids.includes(m) || (prevDate && prevDate !== doc.date)) u[`myGames/${m}/${prevDate || doc.date}/${doc.id}`] = null;
+  if (prevDate && prevDate !== doc.date) u[`courtsNow/${prevDate}/${doc.id}`] = null;
+  for (const m of mids) u[`myGames/${m}/${doc.date}/${doc.id}`] = gone ? null : card;
+  u[`courtsNow/${doc.date}/${doc.id}`] = gone || doc.status === 'no_show' ? null : { start: doc.start, minutes: doc.minutes, startTime: doc.startTime, endTime: doc.endTime,
+    courts: doc.courts || [], sport: doc.sport, type: doc.type, status: doc.status, n: doc.players.length };
+  return update(ref(clubDb), u).catch(err => console.warn('SmashDex copy', err));
+}
+// Bookings made before SmashDex copies existed (or elsewhere) get their copy the first time staff open that day
+const SDX_SYNCED = new Set();
+function syncSmashDex(iso, raw) {
+  if (SDX_SYNCED.has(iso) || iso < '2027-01-01' || iso < addDays(todayISO(), -2) || iso > addDays(todayISO(), 30)) return;
+  SDX_SYNCED.add(iso);
+  for (const [id, x] of Object.entries(raw || {})) if (x && Array.isArray(x.players) && x.date === iso) publishForMembers({ ...x, id }, [], null);
+}
 // Write a booking: used by the full editor and by quick actions on Open tabs
 async function commit(e, action = 'update', peopleOnly = false) {
   const now = new Date().toISOString(), isNew = !e.createdAt, id = e.id || push(ref(db, 'entries')).key;
@@ -709,6 +740,9 @@ async function commit(e, action = 'update', peopleOnly = false) {
   const mids = doc.players.filter(p => p.id).map(p => p.id);
   set(ref(clubDb, `visits/${id}`), { bookingId: id, date: doc.date, start: doc.startTime, end: doc.endTime, minutes: doc.minutes, sport: doc.sport, courts: doc.courts, type: doc.type,
     status: doc.status, players: mids, names: doc.players.map(p => p.name), updatedAt: now }).catch(() => {});
+  // SmashDex: a members-only copy for each player (no prices or payments) + courts in use, for scan to log
+  publishForMembers(doc, e._prevMids || ((ENTRIES[id] || {}).players || []).filter(p => p.id).map(p => p.id), e._prevDate || (ENTRIES[id] || {}).date || null);
+  e._prevMids = doc.players.filter(p => p.id).map(p => p.id); e._prevDate = doc.date;
   if (doc.status === 'deleted') {
     for (const g of doc.games || []) if (g.matchId) await remove(ref(clubDb, `openPlayMatches/${g.matchId}`)).catch(() => {});
     remove(ref(clubDb, `openPlaySessions/desk-${id}`)).catch(() => {});
@@ -804,7 +838,7 @@ function setDay(iso) {
   if (unsub) unsub();
   ENTRIES = {}; RAWDAY = {}; CL = null; renderDay();
   if (VIEW === 'close') closeWatch();
-  unsub = onValue(query(ref(db, 'entries'), orderByChild('date'), equalTo(iso)), snap => { RAWDAY = snap.val() || {}; ENTRIES = Object.fromEntries(Object.entries(snap.val() || {}).filter(([, x]) => x && x.status !== 'deleted')); renderDay(); if (E && !E._quick) refresh(); },
+  unsub = onValue(query(ref(db, 'entries'), orderByChild('date'), equalTo(iso)), snap => { RAWDAY = snap.val() || {}; ENTRIES = Object.fromEntries(Object.entries(snap.val() || {}).filter(([, x]) => x && x.status !== 'deleted')); renderDay(); if (E && !E._quick) refresh(); syncSmashDex(iso, RAWDAY); },
     err => toast('Couldn\'t load bookings: ' + err.message, 5000));
 }
 $('#prevDay').onclick = () => setDay(addDays(DAYISO, -1));
@@ -1038,6 +1072,7 @@ function openEditor(entry, pre = {}, owner) {
   if (owner) { const s = $('#itemsSec'); if (s) $('#sheet').scrollTop = s.offsetTop - 70; }
 }
 function closeEditor() {
+  sdxWatch(null);
   closeGamePicker(); E = null; EDIT_LOCK = false; $('#sheet').classList.add('hidden'); $('#sheet').innerHTML = ''; $('#footHost').innerHTML = ''; document.body.style.overflow = ''; }
 
 function timeOptions(sel) { let s = ''; for (let m = 300; m <= 1410; m += 30) s += `<option value="${m}" ${m === sel ? 'selected' : ''}>${hhmm(m)}</option>`; return s; }
@@ -1074,6 +1109,7 @@ function renderEditor() {
     <div style="display:flex;gap:8px;flex-wrap:wrap">${EDIT_LOCK ? '' : '<button class="btn btn-sm" data-act="fill">+ D&S fill-in player</button>'}<button class="btn btn-sm" data-act="addguest" title="A walk-in who isn't a member: no profile needed">+ Guest (walk-in)</button><button class="btn btn-sm" data-act="newmember">+ New member</button></div>
     <div id="nmForm"></div></div>`;
 
+  h += sdxSec(e);
   h += `<div class="sec"><h4>Court charge</h4>`;
   if (c.isEv) {
     h += `<div class="row"><label class="f">${e.type === 'party' ? 'Party' : 'Event'} fee (total)<input type="number" inputmode="numeric" data-f="eventFee" value="${esc(e.charge.eventFee)}" placeholder="0" ${dis}></label></div>`;
@@ -1119,9 +1155,56 @@ function renderEditor() {
   const st = $('#sheet').scrollTop;
   $('#sheet').innerHTML = h; $('#sheet').scrollTop = st;
   gpInitAll($('#sheet'));
+  fillSdxQr(e);
   $('#footHost').innerHTML = `<div class="foot"><div class="foot-in"><div class="tot" id="tot"></div><div class="fsp" style="flex:1"></div><div id="saveErr" class="sub" style="color:#ffb3b3;max-width:280px"></div>
     ${EDIT_LOCK ? (e.id ? '<button class="btn btn-ghost" data-act="close">Cancel</button><button class="btn btn-primary" data-act="savepeople" id="saveBtn">Save players & scores</button>' : '<button class="btn" data-act="close">Close</button>') : `<button class="btn btn-ghost" data-act="close">Cancel</button><button class="btn btn-primary" data-act="save" id="saveBtn">${saveLabel(c)}</button>`}</div></div>`;
   refresh();
+}
+/* ── SmashDex scan to log: the booking's QR, who has scanned, players added by QR ── */
+let SDX = { key: '', scans: {}, adds: {}, unsub: [] };
+const sdxUrl = e => `https://www.deuceandsmash.com/smashdex/?log=1&b=${encodeURIComponent(e.id)}&d=${e.date}`;
+function sdxWatch(e) {
+  const key = e && e.id ? `${e.date}/${e.id}` : '';
+  if (key === SDX.key) return;
+  SDX.unsub.forEach(u => u()); SDX = { key, scans: {}, adds: {}, unsub: [] };
+  if (!key) return;
+  SDX.unsub.push(onValue(ref(clubDb, `scans/${key}`), sn => { SDX.scans = sn.val() || {}; if (E && E.id === e.id) renderSdx(); }, () => {}));
+  SDX.unsub.push(onValue(ref(clubDb, `qrAdds/${key}`), sn => { SDX.adds = sn.val() || {}; if (E && E.id === e.id) renderSdx(); }, () => {}));
+}
+function sdxSec(e) {
+  if (e.sport !== 'padel' || e.type === 'event' || e.type === 'party') return '';
+  return `<div class="sec" id="sdxSec">${sdxInner(e)}</div>`;
+}
+function sdxInner(e) {
+  if (!e.id) return `<h4>SmashDex · scan to log</h4><div class="sub">Save the booking to show its QR. Players scan it while paying to log their visit and scores.</div>`;
+  sdxWatch(e);
+  const mem = e.players.filter(p => p.id && !p.fill);
+  const onB = new Set(mem.map(p => p.id));
+  const adds = Object.entries(SDX.adds || {}).filter(([mid, q]) => q && !q.dismissed && !onB.has(mid));
+  const rows = mem.map(p => `<div class="sdx-row"><b>${esc(p.name)}</b><span class="${SDX.scans[p.id] ? 'ok' : ''}">${SDX.scans[p.id] ? '✓ scanned' : 'not yet'}</span></div>`).join('')
+    || '<div class="sub">No SmashDex members on this booking yet.</div>';
+  const addRows = adds.map(([mid, q]) => `<div class="sdx-row add"><b>${esc(q.name || (MEMBERS[mid] || {}).name || mid)}</b><span>added by QR</span>
+      <button class="btn btn-sm btn-primary" data-qradd="${esc(mid)}">Add to booking</button><button class="btn btn-sm" data-qrnot="${esc(mid)}">Wasn't here</button></div>`).join('');
+  return `<h4>SmashDex · scan to log <small>players scan while paying · logs the visit and scores</small></h4>
+    <div class="sdx-wrap"><div class="sdx-qr" id="sdxQr" title="${esc(sdxUrl(e))}"></div>
+    <div class="sdx-list">${rows}${addRows ? `<div class="cat" style="margin-top:10px">Added by QR · confirm or remove</div>${addRows}` : ''}
+    <div class="sub" style="margin-top:8px">Scores players log from this QR show in SmashDex and count once confirmed (or after 24 hours).</div></div></div>`;
+}
+function renderSdx() { const el = $('#sdxSec'); if (el && E) { el.innerHTML = sdxInner(E); fillSdxQr(E); } }
+let _qrMod = null;
+async function fillSdxQr(e) {
+  const el = $('#sdxQr'); if (!el || !e || !e.id) return;
+  try { _qrMod ||= await import('/shared/qr.js'); el.innerHTML = _qrMod.qrSvg(sdxUrl(e), { size: 150, label: 'Scan to log this game' }); } catch (err) { el.textContent = 'QR unavailable'; }
+}
+async function qrDecide(mid, add) {
+  const e = E; if (!e || !e.id) return;
+  const q = (SDX.adds || {})[mid] || {};
+  if (add) {
+    const m = MEMBERS[mid];
+    if (!e.players.some(p => p.id === mid)) addPlayer({ key: mid, id: mid, name: (m && m.name) || q.name || 'Member' });
+    toast('Added. Save the booking to keep it.');
+  }
+  try { await update(ref(clubDb, `qrAdds/${e.date}/${e.id}/${mid}`), add ? { handled: USER, handledAt: Date.now() } : { dismissed: true, handled: USER, handledAt: Date.now() }); } catch (err) { toast('Couldn\'t update: ' + err.message, 4000); }
 }
 function refresh() {
   if (!E || E._quick) return;
@@ -1877,6 +1960,8 @@ $('#sheet').addEventListener('click', async ev => {
     return renderEditor();
   }
   if (d.act === 'cancelpay') { E._pay = null; return renderEditor(); }
+  if (d.qradd) return qrDecide(d.qradd, true);
+  if (d.qrnot) return qrDecide(d.qrnot, false);
   if (d.act === 'askdelete') return askDelete();
   if (d.act === 'nodelete') { if (E._fromCard) return closeEditor(); const m = $('#delModal'); if (m) m.remove(); return; }
   if (d.act === 'yesdelete') return doDelete();

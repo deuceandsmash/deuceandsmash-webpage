@@ -75,6 +75,32 @@
       }
     },
 
+    // SmashDex scan to log (written by the front desk on every booking save; members never see prices or payments).
+    // myGames/{mid}/{date}/{bookingId}: the bookings a member is on, readable only by that member.
+    "myGames": {
+      "$mid": { ".read": "auth != null && root.child('links').child(auth.uid).val() === $mid" }
+    },
+    // courtsNow/{date}/{bookingId}: courts in use (times and courts only, no names) for "Which court did you play on?"
+    "courtsNow": { ".read": "auth != null && root.child('links').child(auth.uid).exists()" },
+    // scans/{date}/{bookingId}/{mid}: a member scanned the QR for a booking they are on (or one they added themselves to)
+    "scans": {
+      "$date": { "$bid": { "$mid": {
+        ".read":  "auth != null && root.child('links').child(auth.uid).val() === $mid",
+        ".write": "auth != null && root.child('links').child(auth.uid).val() === $mid && !data.exists() && (root.child('myGames').child($mid).child($date).child($bid).exists() || root.child('courtsNow').child($date).child($bid).exists())",
+        ".validate": "data.exists() || (newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 600000)"
+      } } }
+    },
+    // qrAdds/{date}/{bookingId}/{mid}: "I played here" for a booking the member isn't on; staff confirm or remove it on the Desk
+    "qrAdds": {
+      "$date": { "$bid": { "$mid": {
+        ".read":  "auth != null && root.child('links').child(auth.uid).val() === $mid",
+        ".write": "auth != null && root.child('links').child(auth.uid).val() === $mid && !data.exists() && root.child('courtsNow').child($date).child($bid).exists()",
+        ".validate": "data.exists() || (newData.hasChildren(['at', 'name']) && newData.child('at').isNumber() && newData.child('at').val() <= now + 60000 && newData.child('at').val() >= now - 600000 && newData.child('name').isString() && newData.child('name').val().length <= 40)"
+      } } }
+    },
+    // Smash Bucks: settings (members read; staff write). Balances and the month-close list come in the next release.
+    "bucksSettings": { ".read": "auth != null" },
+
     // Club list for score entry (staff curate; a typed "other" club is checked by staff before it joins)
     "clubs": { ".read": "auth != null" },
 
