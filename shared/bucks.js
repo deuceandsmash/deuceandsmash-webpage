@@ -1,16 +1,17 @@
 // Smash Bucks: monthly court-day rewards, shared by /smashdex, /admin, the Desk and the month-close job.
 //
-// Rules (agreed with the owners, 31 Dec 2026):
-//   - A court day = a date with an eligible Desk booking that has the member on it (or a QR "I played here" for it)
-//     AND, while NEED_SCORE is on, a counted score that date with the member in it.
+// Rules (agreed with the owners, 31 Dec 2026; scores decoupled the same day: Bucks reward showing up):
+//   - A court day = a date (up to today) with an eligible Desk booking that has the member on it (or a QR
+//     "I played here" for it that staff didn't dismiss). Logging a score is encouraged but not required.
+//     NEED_SCORE: true (a setting) would also require a counted score that date, as first designed.
 //   - Eligible booking: padel, Open Play or Group, at least 60 minutes, not cancelled / no-show / deleted.
-//   - A member-logged score must be submitted by midnight (IST) the day after the game; scores entered by club
-//     staff count whenever they are entered.
+//   - With NEED_SCORE on: a member-logged score must be submitted by midnight (IST) the day after the game; scores
+//     entered by club staff count whenever they are entered.
 //   - Tiers per calendar month: 4 days = 100, 8 days = 250, 12+ days = 500 Bucks (1 Buck = ₹1).
 //   - Days count for every member from 1 Jan 2027; Bucks are issued at the month close only to members linked to
 //     SmashDex by then. Staff don't earn. Bucks expire 90 days after issue and belong to one member.
 //   - Spend: court hours (the player's own share only), beverages, balls and the D&S Bazaar.
-// Settings at /bucksSettings override the defaults (e.g. NEED_SCORE: false to count booking days only).
+// Settings at /bucksSettings override the defaults (e.g. NEED_SCORE: true to also require a logged score).
 
 export const BUCKS = {
   START: '2027-01-01',
@@ -18,7 +19,7 @@ export const BUCKS = {
   MIN_MINUTES: 60,
   SPORT: 'padel',
   TYPES: ['open_play', 'group'],
-  NEED_SCORE: true,
+  NEED_SCORE: false,
   EXPIRY_DAYS: 90,
   SLOTS: 12,
 };
@@ -62,13 +63,14 @@ export function scoreDays(rows, home = 'deuce-and-smash') {
 }
 
 // One member's month: bookings = list of {date, ...booking}; scored = Set of dates; now = ms.
-// Each day: 'stamped' (counts), 'pending' (booking, no score yet, still time to log), 'missed' (no score in time).
+// Each day: 'stamped' (counts), 'upcoming' (booked for a later date), and only with NEED_SCORE on:
+// 'pending' (no score yet, still time to log) or 'missed' (no score in time). `scored` marks days with a score.
 export function memberMonth({ bookings = [], scored = new Set(), month, now = Date.now(), cfg = BUCKS }) {
-  const dates = new Set();
+  const dates = new Set(), today = istDate(now);
   for (const b of bookings) if (eligibleBooking(b, cfg) && monthOf(b.date) === month && b.date >= cfg.START) dates.add(b.date);
   const days = [...dates].sort().map(date => {
-    const state = !cfg.NEED_SCORE || scored.has(date) ? 'stamped' : now <= scoreDeadline(date) ? 'pending' : 'missed';
-    return { date, state };
+    const state = date > today ? 'upcoming' : !cfg.NEED_SCORE || scored.has(date) ? 'stamped' : now <= scoreDeadline(date) ? 'pending' : 'missed';
+    return { date, state, scored: scored.has(date) };
   });
   const stamped = days.filter(d => d.state === 'stamped').length;
   return { days, stamped, pending: days.filter(d => d.state === 'pending').length, amount: tierFor(stamped, cfg), next: nextTier(stamped, cfg) };

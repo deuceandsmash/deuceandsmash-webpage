@@ -38,13 +38,22 @@ t('score days: late member scores do not count, staff scores do', () => {
   assert.ok(!sd.get('m2').has('2027-01-02'));
 });
 
-t('member month: stamped, pending, missed; before START ignored', () => {
+t('member month (default): every booking day up to today stamps; later days are upcoming', () => {
   const bk = d => ({ date: d, sport: 'padel', type: 'group', minutes: 60, status: 'booked' });
-  const r = memberMonth({ bookings: [bk('2027-01-02'), bk('2027-01-02'), bk('2027-01-04'), bk('2027-01-09'), bk('2026-12-31')], scored: new Set(['2027-01-02']), month: '2027-01', now: Date.parse('2027-01-10T12:00:00Z') });
+  const r = memberMonth({ bookings: [bk('2027-01-02'), bk('2027-01-02'), bk('2027-01-04'), bk('2027-01-09'), bk('2027-01-10'), bk('2027-01-12'), bk('2026-12-31')], scored: new Set(['2027-01-02']), month: '2027-01', now: Date.parse('2027-01-10T12:00:00Z') });
+  assert.equal(BUCKS.NEED_SCORE, false);
+  assert.deepEqual(r.days.map(d => d.state), ['stamped', 'stamped', 'stamped', 'stamped', 'upcoming']);
+  assert.equal(r.stamped, 4); assert.equal(r.amount, 100);
+  assert.equal(r.days[0].scored, true); assert.equal(r.days[1].scored, false);
+});
+
+t('member month with NEED_SCORE on: stamped, pending, missed; before START ignored', () => {
+  const bk = d => ({ date: d, sport: 'padel', type: 'group', minutes: 60, status: 'booked' });
+  const r = memberMonth({ bookings: [bk('2027-01-02'), bk('2027-01-02'), bk('2027-01-04'), bk('2027-01-09'), bk('2026-12-31')], scored: new Set(['2027-01-02']), month: '2027-01', now: Date.parse('2027-01-10T12:00:00Z'), cfg: settings({ NEED_SCORE: true }) });
   assert.equal(r.days.length, 3);
   assert.deepEqual(r.days.map(d => d.state), ['stamped', 'missed', 'pending']);
   assert.equal(r.stamped, 1); assert.equal(r.amount, 0);
-  const all = memberMonth({ bookings: [bk('2027-01-02'), bk('2027-01-04'), bk('2027-01-09'), bk('2027-01-11')], month: '2027-01', cfg: settings({ NEED_SCORE: false }) });
+  const all = memberMonth({ bookings: [bk('2027-01-02'), bk('2027-01-04'), bk('2027-01-09'), bk('2027-01-11')], month: '2027-01', now: Date.parse('2027-01-20T12:00:00Z'), cfg: settings({ NEED_SCORE: false }) });
   assert.equal(all.amount, 100);
 });
 
@@ -53,7 +62,7 @@ t('month list: staff out, unlinked counted but not issued, QR adds count', () =>
   const visits = Object.fromEntries([v('b1', '2027-01-02', ['a', 'b', 's']), v('b2', '2027-01-03', ['a', 'b']), v('b3', '2027-01-04', ['a']), v('b4', '2027-01-05', ['a', 'b'])]);
   const rows = ['2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'].map((d, i) => ({ mid: 'st' + i, date: d, A: ['a', 'b'], B: ['s', 'x'] }));
   const qrAdds = { '2027-01-04': { b3: { b: { at: 1 } } } };
-  const L = monthList({ visits, qrAdds, rows, month: '2027-01', staff: new Set(['s']), linked: new Set(['a']), now: Date.parse('2027-02-02T00:00:00Z') });
+  const L = monthList({ visits, qrAdds, rows: [], month: '2027-01', staff: new Set(['s']), linked: new Set(['a']), now: Date.parse('2027-02-02T00:00:00Z') });
   const a = L.rows.find(x => x.mid === 'a'), b = L.rows.find(x => x.mid === 'b');
   assert.equal(a.stamped, 4); assert.equal(a.issue, 100);
   assert.equal(b.stamped, 4); assert.equal(b.issue, 0); assert.equal(b.amount, 100);

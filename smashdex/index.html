@@ -304,6 +304,32 @@ fieldset.q legend{font-size:14px;color:var(--muted);margin-bottom:6px}
 @media (min-width:700px){.bk-steps{grid-template-columns:repeat(4,1fr)}}
 @media (min-width:1024px){.bk-cols{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}.bk-page .bk-tubes{grid-template-columns:1fr}.bk-page .bk-face{width:min(64px,100%)}}
 @media (min-width:1280px){.bk-page .bk-tubes{grid-template-columns:1fr}}
+
+/* Score nudge: catchy, rotating, with what's at stake */
+.sc-stamp{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(226,228,31,.08);border:1px solid rgba(226,228,31,.35);margin-bottom:12px}
+.sc-stamp .sub{display:block;font-size:13px;color:var(--muted)}.sc-stamp .bk-ball{width:48px;flex:none}.sc-stamp .bk-face{width:46px}
+.sc-hype{position:relative;overflow:hidden;border-radius:18px;padding:18px 18px 16px 86px;margin-bottom:14px;min-height:118px;
+  background:radial-gradient(120% 140% at 0% 0%,rgba(245,214,40,.22),transparent 55%),linear-gradient(135deg,#232366,#15153D);border:1.5px solid rgba(245,214,40,.7);box-shadow:0 0 0 4px rgba(245,214,40,.08),0 10px 30px rgba(0,0,0,.35)}
+.sc-hype::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.10) 50%,transparent 65%);transform:translateX(-100%);animation:scShine 3.6s ease-in-out 1s infinite}
+.sc-hl{font-family:var(--head);font-weight:400;font-size:34px;line-height:.95;letter-spacing:.02em;margin:0;text-transform:uppercase}.sc-hl em{font-style:normal;color:var(--yellow);display:block}
+.sc-hype p{margin:6px 0 10px;font-size:14px;color:#D9D9EC}
+.sc-stakes{display:flex;flex-wrap:wrap;gap:6px}.sc-stakes span{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(14,14,44,.55);border:1px solid rgba(237,237,247,.18)}.sc-stakes b{color:var(--yellow)}
+.sc-bounce{position:absolute;left:20px;top:22px;width:50px;height:76px}
+.sc-bounce i{position:absolute;left:5px;bottom:6px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FBFA9A,#E2E41F 45%,#A9AB0F);box-shadow:inset 0 -3px 6px rgba(0,0,0,.25);animation:scBounce 1.1s cubic-bezier(.5,0,.5,1) infinite}
+.sc-bounce i::before{content:"";position:absolute;inset:4px;border-radius:50%;border:2px solid transparent;border-left-color:rgba(255,255,255,.85);border-right-color:rgba(255,255,255,.85);transform:rotate(25deg)}
+.sc-bounce::after{content:"";position:absolute;left:9px;bottom:0;width:32px;height:7px;border-radius:50%;background:rgba(0,0,0,.45);animation:scShadow 1.1s cubic-bezier(.5,0,.5,1) infinite}
+.sc-bounce.sm{position:relative;left:auto;top:auto;flex:none;width:34px;height:40px}.sc-bounce.sm i{width:24px;height:24px;left:5px}.sc-bounce.sm::after{width:20px;height:5px;left:7px}
+.sc-bounce.big{position:relative;left:auto;top:auto;display:block;margin:0 auto 6px;width:64px;height:92px}.sc-bounce.big i{width:52px;height:52px;left:6px}.sc-bounce.big::after{width:40px;left:12px}
+@keyframes scBounce{0%,100%{transform:translateY(0) scale(1.08,.9)}12%{transform:translateY(-4px) scale(1)}50%{transform:translateY(calc(var(--h,30px)*-1)) rotate(180deg)}88%{transform:translateY(-4px) scale(1)}}
+.sc-bounce i{--h:34px}.sc-bounce.sm i{--h:14px}.sc-bounce.big i{--h:38px}
+@keyframes scShadow{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(.55);opacity:.2}}
+@keyframes scShine{0%{transform:translateX(-100%)}40%,100%{transform:translateX(100%)}}
+.sc-go{font-weight:800}
+.bk-ban.hype{border-color:rgba(245,214,40,.75);background:radial-gradient(120% 160% at 0% 0%,rgba(245,214,40,.18),transparent 60%),rgba(245,214,40,.05)}
+.bk-num.up{font-size:13px;line-height:1;text-align:center;color:var(--yellow)}
+.bk-day.up b{color:var(--text)}.bk-day.up .dot{border:2px dashed rgba(237,237,247,.35)}
+@media (prefers-reduced-motion:reduce){.sc-bounce i,.sc-bounce::after,.sc-hype::after{animation:none}}
+@media (max-width:380px){.sc-hype{padding-left:18px;padding-top:70px}.sc-bounce{top:14px}}
 /* Scan to log */
 .sc-h{display:flex;align-items:center;gap:12px;margin:0 30px 14px 0}.sc-h h2{margin:0;line-height:1;white-space:nowrap}.sc-h .sub .linkish{font-size:13px;padding:0}.sc-h .sub{font-size:13px;color:var(--muted)}.sc-h .linkish{margin-left:auto;flex:none}
 .sc-visit{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(125,197,21,.10);border:1px solid rgba(125,197,21,.35);margin-bottom:14px}
@@ -1611,7 +1637,7 @@ function tipHTML(q) {
 }
 document.addEventListener('click', e => {
   const n = e.target.closest('#seg [data-n]'); if (n) { S.chartN = +n.dataset.n; S.sel = null; track('chart_range'); render(); }
-  if (e.target.closest('[data-act=scanlog]')) openScan({});
+  const slb = e.target.closest('[data-act=scanlog]'); if (slb) openScan(slb.dataset.d ? { d: slb.dataset.d } : {});
   const scb = e.target.closest('[data-sc]'); if (scb && S.sheetKind === 'scan' && !scb.disabled) scanAct(scb);
   if (e.target.closest('[data-act=allmatches]')) { S.showAll = true; track('matches_all'); render(); }
   if (e.target.closest(`a[href^="https://wa.me/${CLUB_WA}"]`)) track('whatsapp_staff');
@@ -1643,7 +1669,45 @@ function buildBucks() {
   const todayB = myBookingsOn(today).filter(b => BK.eligibleBooking({ ...b, date: today }, cfg));
   const inSub = x => (x.players || []).includes(S.mid) || (x.sets || []).some(t => [...(t.A || []), ...(t.B || [])].includes(S.mid));
   S.bk.awaiting = new Set(Object.values(S.subs || {}).filter(x => x && x.status === 'pending' && inSub(x)).map(x => x.date));
-  S.bk.todayOpen = S.bk.started && cfg.NEED_SCORE && todayB.length && !(sd.get(S.mid) || new Set()).has(today) && !S.bk.awaiting.has(today) ? todayB : [];
+  // Today's padel game with no score yet: the fun nudge (stamps don't depend on it unless NEED_SCORE is on)
+  const todayPadel = myBookingsOn(today).filter(b => b.sport === 'padel' && !['cancelled', 'no_show', 'deleted'].includes(b.status) && (+b.start || 0) <= bkNowMin() + 30);
+  S.bk.todayOpen = S.bk.started && todayPadel.length && !(sd.get(S.mid) || new Set()).has(today) && !S.bk.awaiting.has(today) ? todayPadel : [];
+  S.bk.stampedToday = (S.bk.days || []).some(d => d.date === today && d.state === 'stamped');
+}
+// Stamp moment: play the flip-and-stamp once for a stamp the member hasn't seen yet (per device)
+const bkSeenKey = () => `sdx_bk_seen_${S.mid}`;
+function bkFreshDate() {
+  const st = (S.bk?.days || []).filter(d => d.state === 'stamped'); if (!st.length) return null;
+  const last = st[st.length - 1].date; let seen = '';
+  try { seen = localStorage.getItem(bkSeenKey()) || ''; } catch {}
+  return last > seen ? last : null;
+}
+function bkMarkSeen(d) { if (!d || window.__sdxViewAs) return; try { localStorage.setItem(bkSeenKey(), d); } catch {} }
+// Sets I've won/lost with any of `opps` on the other side (counted scores)
+function setsVs(opps) {
+  let w = 0, l = 0; const O = new Set(opps);
+  for (const r of S.hRows || []) {
+    const inA = (r.A || []).includes(S.mid), inB = (r.B || []).includes(S.mid); if (!inA && !inB) continue;
+    const other = inA ? r.B : r.A; if (!(other || []).some(x => O.has(x))) continue;
+    const mine = inA ? r.a : r.b, theirs = inA ? r.b : r.a; if (mine > theirs) w++; else if (theirs > mine) l++;
+  }
+  return { w, l };
+}
+const firstName = id => esc(String(scanName(id)).split(' ')[0]);
+// The score nudge: different every time, never a chore
+function scoreHype(ids) {
+  const opp = ids.slice(2, 4), on = opp.length === 2 ? `${firstName(opp[0])} &amp; ${firstName(opp[1])}` : 'your opponents';
+  const L = [
+    ['Won?', 'Make it official.', "Unlogged wins don't move your SDX."],
+    ['No score,', 'no glory.', 'The Matchup Dex only remembers games that were logged.'],
+    ['Settle it with', on + '.', 'One log updates all four ratings.'],
+    ['Bragging rights', 'pending.', 'Log it before the group chat rewrites history.'],
+    ['Lost?', 'Log it anyway.', 'Every logged game makes your rating truer, and the comeback sweeter.'],
+    ['That rally', 'deserves a record.', 'Ten seconds now, bragging rights all month.'],
+  ];
+  const k = S.scan && S.scan.hl != null ? S.scan.hl : Math.floor(Math.random() * L.length);
+  if (S.scan) S.scan.hl = k;
+  return L[k];
 }
 
 // Ink stamp with the date, pressed onto a ball
@@ -1657,14 +1721,14 @@ function bkInk(day, size, rot) {
     <rect x="22" y="71" width="56" height="2" fill="#1B1B48" opacity=".5"/></svg>`;
 }
 const BK_ROT = [-12, -7, -3, 5, 10, -9, 4, -5, 8, -2, 6, -10];
-// One ball: state 'empty' | 'stamped' | 'pending'; fresh = play the flip-and-stamp animation
+// One ball: state 'empty' | 'stamped' | 'pending' | 'upcoming'; fresh = play the flip-and-stamp animation
 function bkBall(i, day, state, fresh) {
   const cfg = bkCfg(), reward = (cfg.TIERS.find(t => t[0] === i) || [])[1];
-  const on = state === 'stamped', pend = state === 'pending';
-  const inner = on ? `<span class="bk-st${fresh ? ' land' : ''}">${bkInk(stampTxt(day), 50, BK_ROT[(i - 1) % 12])}</span>`
-    : pend ? '<span class="bk-num q">?</span>' : `<span class="bk-num">${i}</span>`;
+  const on = state === 'stamped', pend = state === 'pending' || state === 'upcoming';
+  const inner = on ? `<span class="bk-st${fresh ? ' land' : ''}">${bkInk(stampTxt(day), 50, BK_ROT[(Math.max(i, 1) - 1) % 12])}</span>`
+    : state === 'upcoming' ? `<span class="bk-num up">${stampTxt(day).replace(' ', '<br>')}</span>` : pend ? '<span class="bk-num q">?</span>' : `<span class="bk-num">${i}</span>`;
   const flaps = fresh ? '<span class="bk-ft"></span><span class="bk-fb"></span><span class="bk-fd"></span>' : '';
-  return `<span class="bk-ball${on ? ' on' : ''}${pend ? ' pend' : ''}${reward ? ' rw' : ''}${fresh ? ' spin' : ''}" title="${on ? 'Stamped ' + day : pend ? 'Waiting for a score' : ''}">
+  return `<span class="bk-ball${on ? ' on' : ''}${pend ? ' pend' : ''}${reward ? ' rw' : ''}${fresh ? ' spin' : ''}" title="${on ? 'Stamped ' + day : state === 'upcoming' ? 'Booked ' + day : pend ? 'Waiting for a score' : ''}">
     <span class="bk-face">${flaps}<i class="bk-seam"></i>${inner}</span>
     ${reward ? `<span class="bk-tag">${bucksMark(13)}${reward}</span>` : ''}${fresh ? '<span class="bk-new">NEW</span>' : ''}</span>`;
 }
@@ -1676,7 +1740,7 @@ function bucksMark(s = 20) {
 }
 function bucksCardHTML(freshDate) {
   const b = S.bk || {}, cfg = bkCfg(), days = (b.days || []).filter(d => d.state !== 'missed');
-  const stamped = days.filter(d => d.state === 'stamped'), pend = days.filter(d => d.state === 'pending');
+  const stamped = days.filter(d => d.state === 'stamped'), pend = days.filter(d => d.state === 'pending' || d.state === 'upcoming');
   const seq = [...stamped, ...pend];
   let balls = '';
   for (let r = 0; r < 3; r++) {
@@ -1685,7 +1749,7 @@ function bucksCardHTML(freshDate) {
     balls += `<div class="bk-tube">${row}</div>`;
   }
   const n = stamped.length, nx = BK.nextTier(n, cfg), amt = BK.tierFor(n, cfg);
-  const prog = !b.started ? 'Starts 1 Jan · every padel game you log is a stamp'
+  const prog = !b.started ? 'Starts 1 Jan · a stamp for every day you play padel'
     : nx ? `<b>${nx.need} more</b> for ${nx.amount} Bucks` : '<b>Card full</b> · 500 Bucks';
   return `<div class="bk-card">
     <div class="bk-h">${bucksMark(36)}<div><div class="bk-t">SMASH BUCKS CARD</div><div class="sub">${monthName(b.month || cfg.START.slice(0, 7))} · one stamp per court day</div></div><div class="bk-n">${n}<span>/12</span></div></div>
@@ -1695,11 +1759,11 @@ function bucksCardHTML(freshDate) {
 function bucksTermsHTML() { return `<h2>How Smash Bucks work</h2>${bucksTermsBody()}<button class="btn full" data-close>Close</button>`; }
 function bucksTermsBody() {
   const c = bkCfg();
-  return `<p>Play padel at Deuce & Smash, log your score, and earn Smash Bucks to spend back at the club.</p>
+  return `<p>Show up and play padel at Deuce & Smash, collect a stamp for every court day, and earn Smash Bucks to spend back at the club.</p>
     <h4 class="grp">Earning</h4>
     <ul class="bk-list">
       <li><b>One stamp per court day.</b> A day counts when you're on a padel Open Play or Group booking of at least ${c.MIN_MINUTES} minutes${c.NEED_SCORE ? ' and a score for that day is logged with you in it' : ''}.</li>
-      ${c.NEED_SCORE ? '<li><b>Log by midnight the next day.</b> Scan the QR at reception or courtside, or use Record score. One player can log for all four; everyone gets the stamp once the score counts. Scores added by club staff count too.</li>' : ''}
+      ${c.NEED_SCORE ? '<li><b>Log by midnight the next day.</b> Scan the QR at reception or courtside, or use Record score. One player can log for all four; everyone gets the stamp once the score counts. Scores added by club staff count too.</li>' : '<li><b>Stamps are automatic.</b> The front desk adds you to the booking and the day is stamped. You don\'t need to log a score for it, but do: logged scores are what move your SDX, your Matchup Dex and the Honours boards.</li>'}
       <li><b>Monthly rewards.</b> ${c.TIERS.map(([d, a]) => `${d}${d === c.TIERS[c.TIERS.length - 1][0] ? '+' : ''} days: ${a} Bucks`).join(' · ')} (the most in a month). The card starts again on the 1st.</li>
       <li><b>Paid at the month close.</b> Bucks are added at the start of the next month, after the club checks the month. You need a linked SmashDex account by then to receive them.</li>
     </ul>
@@ -1713,13 +1777,18 @@ function bucksTermsBody() {
 }
 const nextMonth1 = m => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(mo === 12 ? y + 1 : y, mo % 12, 1)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
 const dayLong = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+// Today's score nudge (Profile and the Smash Bucks tab)
+function bkNudgeHTML(open) {
+  if (!open || !open.length) return '';
+  return `<button class="bk-ban hype" data-act="scanlog"><span class="sc-bounce sm" aria-hidden="true"><i></i></span><span><b>${S.bk.stampedToday ? "Today's stamp is in. Now settle the score." : 'Played today? Settle the score.'}</b><span class="sub">${esc(bkWhen(open[0]))} · 10 seconds, bragging rights all month</span></span><span class="bk-go">Log it</span></button>`;
+}
 // Profile: one line that opens the Smash Bucks tab (plus today's reminder)
 function bucksStripHTML() {
   if (!S.bk) return '';
   const b = S.bk, n = b.stamped || 0, nx = BK.nextTier(n, bkCfg());
   const open = b.todayOpen || [];
-  const banner = open.length ? `<button class="bk-ban" data-act="scanlog"><span class="bk-q">?</span><span><b>Today's game isn't logged yet</b><span class="sub">${esc(bkWhen(open[0]))}</span></span><span class="bk-go">Log it</span></button>` : '';
-  const line = !b.started ? 'Starts 1 Jan · stamps for every padel game you log' : nx ? `${n} of 12 stamps · ${nx.need} more for ${nx.amount} Bucks` : '12 stamps · 500 Bucks this month';
+  const banner = bkNudgeHTML(open);
+  const line = !b.started ? 'Starts 1 Jan · a stamp for every day you play padel' : nx ? `${n} of 12 stamps · ${nx.need} more for ${nx.amount} Bucks` : '12 stamps · 500 Bucks this month';
   return `${banner}<button class="bk-strip" data-go="bucks">${bucksMark(40)}<span><b>Smash Bucks</b><span class="sub">${line}</span></span><span class="bk-mini" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span><span class="go" aria-hidden="true">${ICON.chev}</span></button>`;
 }
 // The Smash Bucks tab
@@ -1727,20 +1796,23 @@ function bucksTabHTML() {
   if (!S.bk) return '<div class="spinner"></div>';
   const b = S.bk, cfg = bkCfg(), today = bkToday();
   const open = b.todayOpen || [];
-  const banner = open.length ? `<button class="bk-ban" data-act="scanlog"><span class="bk-q">?</span><span><b>Today's game isn't logged yet</b><span class="sub">${esc(bkWhen(open[0]))}</span></span><span class="bk-go">Log it</span></button>` : '';
+  const banner = bkNudgeHTML(open);
   const amt = BK.tierFor(b.stamped || 0, cfg);
   const days = (b.days || []).slice().reverse();
+  const recent = BK.istDate(Date.now() - 6 * DAY_MS);
   const dayRow = d => {
     const aw = b.awaiting && b.awaiting.has(d.date);
-    const st = d.state === 'stamped' ? ['on', 'Stamped'] : d.state === 'missed' ? ['miss', 'No score logged in time'] : aw ? ['wait', 'Score waiting for the other team to confirm'] : ['pend', d.date === today ? 'Log the score by midnight tomorrow' : 'Log the score by midnight tonight'];
+    const score = d.scored ? 'score logged' : aw ? 'score waiting for the other team' : 'no score yet';
+    const st = d.state === 'stamped' ? ['on', `Stamped · ${score}`] : d.state === 'upcoming' ? ['up', 'Booked · stamps on the day'] : d.state === 'missed' ? ['miss', 'No score logged in time'] : ['pend', `Needs a score · ${score}`];
     const g = myBookingsOn(d.date)[0];
-    return `<div class="bk-day ${st[0]}"><span class="dot"></span><div><b>${dayLong(d.date)}</b><span class="sub">${g ? esc(bkWhen(g)) + ' · ' : ''}${st[1]}</span></div>${d.state === 'pending' && !aw ? '<button class="btn sm" data-act="scanlog">Log it</button>' : ''}</div>`;
+    const canLog = !d.scored && !aw && d.state !== 'upcoming' && d.state !== 'missed' && d.date >= recent;
+    return `<div class="bk-day ${st[0]}"><span class="dot"></span><div><b>${dayLong(d.date)}</b><span class="sub">${g ? esc(bkWhen(g)) + ' · ' : ''}${st[1]}</span></div>${canLog ? `<button class="btn sm" data-act="scanlog" data-d="${d.date}">Log score</button>` : ''}</div>`;
   };
   return `<div class="bk-page">
-    <header class="bk-top">${bucksMark(52)}<div><h1>Smash Bucks</h1><p class="sub">Play padel, log your score, spend the rewards at the club.</p></div><button class="linkish" data-open="bucks">How it works</button></header>
+    <header class="bk-top">${bucksMark(52)}<div><h1>Smash Bucks</h1><p class="sub">Show up, play padel, spend the rewards at the club.</p></div><button class="linkish" data-open="bucks">How it works</button></header>
     ${banner}
     <div class="bk-cols">
-      <section class="bk-main">${bucksCardHTML()}</section>
+      <section class="bk-main">${(() => { const f = bkFreshDate(); setTimeout(() => bkMarkSeen(f), 0); return bucksCardHTML(f); })()}</section>
       <aside class="bk-side">
         <div class="bk-bal"><span class="lbl">To spend</span><b>${bucksMark(22)} 0</b><span class="sub">${b.started ? `${monthName(b.month)}'s Bucks land on ${nextMonth1(b.month)} after the month close.` : 'Your first Bucks land on 1 Feb.'} Spend them at the front desk within ${cfg.EXPIRY_DAYS} days.</span>
           <div class="bk-earn"><span>${monthName(b.month || cfg.START.slice(0, 7))} so far</span><b>${amt} Bucks</b></div></div>
@@ -1750,10 +1822,10 @@ function bucksTabHTML() {
     </div>
     <section class="sec bk-how">
       <div class="bk-steps">
-        <div><i>1</i><b>Play padel</b><span>Open Play or a Group booking, ${cfg.MIN_MINUTES}+ minutes, with you on the booking.</span></div>
-        <div><i>2</i><b>Log the score</b><span>Scan the QR at reception or courtside, or use Record score, by midnight the next day.</span></div>
-        <div><i>3</i><b>Collect stamps</b><span>${cfg.TIERS.map(([d, a]) => `${d}${d === cfg.TIERS[cfg.TIERS.length - 1][0] ? '+' : ''} days ${a}`).join(' · ')} Bucks a month.</span></div>
-        <div><i>4</i><b>Spend them</b><span>1 Buck = ₹1 on your share of court time, drinks, balls and the D&S Bazaar.</span></div>
+        <div><i>1</i><b>Show up</b><span>Padel Open Play or a Group booking, ${cfg.MIN_MINUTES}+ minutes, with you on the booking.</span></div>
+        <div><i>2</i><b>Collect stamps</b><span>One per court day, automatically. ${cfg.TIERS.map(([d, a]) => `${d}${d === cfg.TIERS[cfg.TIERS.length - 1][0] ? '+' : ''} days ${a}`).join(' · ')} Bucks a month.</span></div>
+        <div><i>3</i><b>Spend them</b><span>1 Buck = ₹1 on your share of court time, drinks, balls and the D&S Bazaar.</span></div>
+        <div><i>4</i><b>Brag a little</b><span>Scan the courtside QR and log the score: that's what moves your SDX and the Honours boards.</span></div>
       </div>
       <details class="bk-terms"><summary>Full terms</summary>${bucksTermsBody()}</details>
     </section>
@@ -1786,6 +1858,25 @@ async function scanLoadCourts() {
 }
 const scanName = id => id === S.mid ? 'You' : (S.profiles[id]?.name || S.scan?.b?.players?.[id] || 'Player');
 const scanInit = id => esc(initials(id === S.mid ? myName() : scanName(id)));
+function scanHypeHTML(b) {
+  const sc = S.scan, cfg = bkCfg(), d = (S.bk?.days || []).find(x => x.date === b.date);
+  const stamped = d && d.state === 'stamped', n = S.bk?.stamped || 0, nx = BK.nextTier(n, cfg);
+  let stampLine = '';
+  if (stamped && b.date >= cfg.START) {
+    const fresh = sc.freshShown ? false : (sc.freshShown = true, bkFreshDate() === b.date);
+    if (fresh) setTimeout(() => bkMarkSeen(b.date), 0);
+    stampLine = `<div class="sc-stamp">${bkBall(0, b.date, 'stamped', fresh)}<div><b>${b.date === bkToday() ? "Today's" : stampTxt(b.date) + ''} stamp is in</b><span class="sub">Stamp ${n} of 12${nx ? ` · ${nx.need} more for ${nx.amount} Bucks` : ' · card full'}</span></div></div>`;
+  } else if (d && d.state === 'pending') stampLine = `<div class="sc-stamp"><span class="bk-q">?</span><div><b>Your stamp needs a score</b><span class="sub">Log it by midnight tomorrow.</span></div></div>`;
+  const [h1, h2, sub] = scoreHype(sc.ids || []);
+  const rec = (sc.ids || []).length >= 4 ? setsVs(sc.ids.slice(2, 4)) : null;
+  const me = playerOf(myName());
+  const stakes = [`<span>SDX ${sdx(me.r)} on the line</span>`];
+  if (rec && rec.w + rec.l) stakes.push(`<span>Your sets vs them: <b>${rec.w}–${rec.l}</b></span>`);
+  else if (rec) stakes.push('<span>First meeting on record</span>');
+  stakes.push('<span>Counts for the Honours boards</span>');
+  return `${stampLine}<div class="sc-hype"><span class="sc-bounce" aria-hidden="true"><i></i></span>
+    <h3 class="sc-hl">${h1} <em>${h2}</em></h3><p>${sub}</p><div class="sc-stakes">${stakes.join('')}</div></div>`;
+}
 function scanRender() {
   const sc = S.scan; if (!sc || S.sheetKind !== 'scan') return;
   const head = sub => `<div class="sc-h">${bucksMark(34)}<div><h2>Log your game</h2><div class="sub">${sub}${sc.step === 'game' ? ' · <button class="linkish" data-sc="other">Not this game?</button>' : ''}</div></div></div>`;
@@ -1813,12 +1904,12 @@ function scanRender() {
   const picker = sc.pick ? `<div class="sc-pick"><span class="sub">Games for ${sc.pick.side === 'a' ? esc(sc.pairs[sc.pick.pi].A.map(scanName).join(' & ')) : esc(sc.pairs[sc.pick.pi].B.map(scanName).join(' & '))} · set ${sc.pick.si + 1}</span><div>${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<button data-sc="num" data-n="${n}">${n}</button>`).join('')}</div></div>` : '';
   const filled = sc.pairs.some(p => p.sets.some(s => s.a !== '' && s.b !== ''));
   sheet(head(`${esc(bkWhen(b))} · ${b.date === bkToday() ? 'today' : fmtDate(b.date)}`) + `
-    <div class="sc-visit"><span class="ok">✓</span><div><b>Visit logged</b><span class="sub">Your stamp is waiting for a score. ${S.bk && S.bk.cfg.NEED_SCORE ? 'Log it now, or by midnight tomorrow.' : ''}</span></div>${bkBall(0, null, 'pending')}</div>
+    ${scanHypeHTML(b)}
     ${need ? `<div class="sc-help"><b>${sc.ids.length} SmashDex player${sc.ids.length === 1 ? '' : 's'} on this booking</b><span>A quick score needs all four players on SmashDex. Use Record score to add the others, or ask the front desk to add them to the booking.</span><button class="btn full" data-sc="record">Open Record score</button></div>`
       : `${cards}${picker}
       <div class="sc-row"><button class="btn sc-add" data-sc="addset" ${total >= max ? 'disabled' : ''}>+ Set · same pairs</button><button class="btn" data-sc="newpair" ${total >= max ? 'disabled' : ''}>⇄ Change pairs</button></div>
-      <p class="sub sc-cap2">Same pairs for every set unless you change them. One log stamps everyone's card once the score counts.</p>`}
-    <div class="sc-row end"><button class="btn" data-sc="later">Later</button>${need ? '' : `<button class="btn primary" data-sc="submit" ${filled ? '' : 'disabled'}>Submit ${(() => { const k = sc.pairs.reduce((s, p) => s + p.sets.filter(x => x.a !== '' && x.b !== '').length, 0); return k ? k + ' set' + (k > 1 ? 's' : '') : 'score'; })()}</button>`}</div>`, true);
+      <p class="sub sc-cap2">Same pairs for every set unless you change them. One log covers all four players.</p>`}
+    <div class="sc-row end"><button class="btn" data-sc="later">Later</button>${need ? '' : `<button class="btn primary sc-go" data-sc="submit" ${filled ? '' : 'disabled'}>${(() => { const k = sc.pairs.reduce((s, p) => s + p.sets.filter(x => x.a !== '' && x.b !== '').length, 0); return k ? `Make it official · ${k} set${k > 1 ? 's' : ''}` : 'Make it official'; })()}</button>`}</div>`, true);
 }
 async function scanAct(t) {
   const sc = S.scan, a = t.dataset.sc; if (!sc) return;
@@ -1826,7 +1917,7 @@ async function scanAct(t) {
   if (a === 'use') { const b = sc.list.find(x => x.id === t.dataset.id); if (b) scanUse(b); return scanRender(); }
   if (a === 'record') { closeSheet(); return switchTab('record'); }
   if (a === 'tocard') { closeSheet(); return switchTab('bucks'); }
-  if (a === 'later') { track('scan_later'); closeSheet(); return toast('Visit logged. Your stamp waits for a score until midnight tomorrow.', 4000); }
+  if (a === 'later') { track('scan_later'); closeSheet(); return toast(S.bk && S.bk.cfg.NEED_SCORE ? 'Saved for later. Log the score by midnight tomorrow for your stamp.' : 'Fine, later. The group chat never forgets, though.', 4000); }
   if (a === 'here') {
     const bid = t.dataset.id, b = { ...(sc.courts || {})[bid], id: bid, date: sc.date, players: {} };
     t.disabled = true;
@@ -1885,20 +1976,17 @@ async function scanSubmit(btn) {
   try { await set(ref(db, `submissions/${sid}`), d); }
   catch (e) { btn.disabled = false; return toast(/permission/i.test(e.message) ? 'Could not save the score. Check your connection and try again.' : 'Could not save the score: ' + (e.code || e.message), 4500); }
   track('scan_submit');
-  // Stamp moment: show this day as stamped (it counts once confirmed, or after 24 hours)
-  const sd = BK.scoreDays(S.hRows || []), mine = new Set(sd.get(S.mid) || []); mine.add(b.date);
-  const r = BK.memberMonth({ bookings: allMyBookings(), scored: mine, month: b.date.slice(0, 7), cfg: bkCfg() });
-  const keep = S.bk; S.bk = { ...S.bk, ...r, month: b.date.slice(0, 7) };
-  const n = r.stamped, nx = BK.nextTier(n, bkCfg()), amt = BK.tierFor(n, bkCfg());
+  const opp = sets[0].B.map(firstName), cfg = bkCfg(), n = S.bk?.stamped || 0, nx = BK.nextTier(n, cfg);
   const others = sc.ids.filter(id => id !== S.mid).slice(0, 3).map(scanName);
+  const won = sets.filter(x => x.a > x.b).length, lost = sets.filter(x => x.b > x.a).length;
+  const verdict = won > lost ? `${won}–${lost} in sets. Nicely played.` : won < lost ? `${won}–${lost} in sets. Rematch loading.` : `${won}–${lost}. Honours even.`;
   sc.step = 'done';
-  sc.doneHTML = `<div class="sc-done"><div class="sc-cap" style="color:var(--good)">Score submitted</div><h3>Stamp ${n} of 12</h3>
-    <p class="sub">${amt ? `${amt} Smash Bucks unlocked for ${monthName(r.month || b.date.slice(0, 7))}` : nx ? `${nx.need} more for ${nx.amount} Bucks` : ''}</p>
-    ${bucksCardHTML(b.date)}
-    <div class="sc-help"><b>${esc(listOr(others).replace(' or ', ' and '))} get their stamp too</b><span>It counts once the other team confirms, or automatically after 24 hours.</span></div>
+  sc.doneHTML = `<div class="sc-done"><span class="sc-bounce big" aria-hidden="true"><i></i></span><div class="sc-cap" style="color:var(--good)">Score's in</div><h3>It's official.</h3>
+    <p class="sub">${verdict}</p>
+    <div class="sc-help"><b>${esc(listOr(others).replace(' or ', ' and '))} ${others.length === 1 ? 'is' : 'are'} in it too</b><span>Ratings update once ${opp.join(' or ')} confirm${opp.length > 1 ? '' : 's'}, or automatically after 24 hours.</span></div>
+    ${S.bk && S.bk.started ? `<div class="sc-stamp" style="text-align:left">${bucksMark(34)}<div><b>Smash Bucks · stamp ${n} of 12</b><span class="sub">${nx ? `${nx.need} more court day${nx.need > 1 ? 's' : ''} for ${nx.amount} Bucks` : 'Card full: 500 Bucks this month'}</span></div></div>` : ''}
     <a class="btn wa full" href="${shareLink(sid, d)}" target="_blank" rel="noopener" data-track="scan_share">Tell the players on WhatsApp</a>
-    <button class="btn primary full" style="margin-top:10px" data-sc="tocard">Done</button></div>`;
-  S.bk = keep;
+    <button class="btn primary full" style="margin-top:10px" data-sc="tocard">See my Smash Bucks card</button></div>`;
   scanRender();
 }
 
