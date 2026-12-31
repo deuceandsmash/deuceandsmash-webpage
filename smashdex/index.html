@@ -1854,13 +1854,19 @@ function bucksTabHTML() {
 }
 
 /* Scan to log: opened from the QR (?log=1&b=booking&d=date or &c=court) or "Log it" on Profile */
+// My most recent padel game in the last week with no score logged yet (for logging after midnight, from home)
+function recentUnlogged(before) {
+  const from = BK.istDate(Date.now() - 6 * DAY_MS), sc = S.bk?.scored || new Set(), aw = S.bk?.awaiting || new Set();
+  return allMyBookings().filter(b => b.date >= from && b.date < before && b.sport === 'padel' && !['cancelled', 'no_show', 'deleted'].includes(b.status) && !sc.has(b.date) && !aw.has(b.date))
+    .sort((a, b) => b.date.localeCompare(a.date) || (+b.start || 0) - (+a.start || 0))[0] || null;
+}
 function openScan(p = {}) {
   if (!S.ready.myGames) { setTimeout(() => openScan(p), 400); return; }
-  const date = p.d || bkToday();
-  const list = myBookingsOn(date);
-  const b = BK.pickBooking(list, { bookingId: p.b, court: p.c, nowMin: date === bkToday() ? bkNowMin() : 24 * 60 });
+  let date = p.d || bkToday(), list = myBookingsOn(date), earlier = false;
+  let b = BK.pickBooking(list, { bookingId: p.b, court: p.c, nowMin: date === bkToday() ? bkNowMin() : 24 * 60 });
+  if (!b && !p.d && !p.b) { const r = recentUnlogged(date); if (r) { date = r.date; list = myBookingsOn(date); b = r; earlier = true; } }
   S.sheetKind = 'scan';
-  S.scan = { date, court: p.c || '', list, b: b || null, step: b ? 'game' : 'court', pairs: [], pick: null, sel: null };
+  S.scan = { date, court: p.c || '', list, b: b || null, step: b ? 'game' : 'court', pairs: [], pick: null, sel: null, earlier };
   if (b) scanUse(b); else scanLoadCourts();
   track('scan_open');
   scanRender();
@@ -1872,9 +1878,13 @@ function scanUse(b) {
   sc.pairs = sc.ids.length >= 4 ? [{ A: [sc.ids[0], sc.ids[1]], B: [sc.ids[2], sc.ids[3]], sets: [{ a: '', b: '' }] }] : [];
   if (!window.__sdxViewAs) set(ref(db, `scans/${sc.date}/${b.id}/${S.mid}`), Date.now()).catch(() => {}); // already scanned is fine
 }
+// Courts booked today (and last night, in the small hours) for "I played here"
 async function scanLoadCourts() {
   const sc = S.scan; sc.courts = null;
-  try { sc.courts = (await get(ref(db, `courtsNow/${sc.date}`))).val() || {}; } catch { sc.courts = {}; }
+  const dates = [sc.date]; if (sc.date === bkToday() && bkNowMin() < 6 * 60) dates.push(BK.istDate(Date.now() - DAY_MS));
+  const out = [];
+  for (const d of dates) { try { for (const [id, x] of Object.entries((await get(ref(db, `courtsNow/${d}`))).val() || {})) out.push({ ...x, id, date: d }); } catch {} }
+  sc.courts = out;
   if (S.scan === sc) scanRender();
 }
 const scanName = id => id === S.mid ? 'You' : (S.profiles[id]?.name || S.scan?.b?.players?.[id] || 'Player');
@@ -1905,11 +1915,13 @@ function scanRender() {
   if (sc.step === 'court') {
     const nm = sc.date === bkToday() ? bkNowMin() : 24 * 60;
     const mine = new Set(sc.list.map(b => b.id));
-    const near = sc.courts == null ? null : Object.entries(sc.courts).map(([id, b]) => ({ ...b, id })).filter(b => !mine.has(b.id) && b.sport === 'padel' && nm >= (+b.start || 0) - 90 && nm <= (+b.start || 0) + (+b.minutes || 0) + 150).sort((a, b) => ((b.courts || []).includes(sc.court) - (a.courts || []).includes(sc.court)) || a.start - b.start);
+    // Every padel booking of the day that has started (or starts within 90 min), latest first; the scanned court first within a day
+    const near = sc.courts == null ? null : sc.courts.filter(b => !mine.has(b.id) && b.sport === 'padel' && (b.date !== sc.date || (+b.start || 0) <= nm + 90))
+      .sort((a, b) => b.date.localeCompare(a.date) || ((b.courts || []).includes(sc.court) - (a.courts || []).includes(sc.court)) || (+b.start || 0) - (+a.start || 0));
     return sheet(head(sc.list.length ? 'Pick your game' : "We couldn't find you on a booking today") + `
       ${sc.list.length ? `<div class="sc-cap">Your bookings today</div>${sc.list.map(b => `<div class="sc-opt"><div><b>${esc(bkWhen(b))}</b><span class="sub">${Object.values(b.players || {}).slice(0, 4).map(esc).join(', ')}</span></div><button class="btn sm" data-sc="use" data-id="${esc(b.id)}">Log this one</button></div>`).join('')}` : ''}
-      <div class="sc-cap">Which court did you play on?</div><div class="sub" style="margin:-4px 0 8px;color:var(--muted);font-size:13px">Padel courts in use around now</div>
-      ${near == null ? '<div class="spinner"></div>' : near.length ? near.map(b => `<div class="sc-opt"><div><b>${esc(bkWhen(b))}</b><span class="sub">${b.type === 'open_play' ? 'Open Play' : b.type === 'group' ? 'Group booking' : 'Booking'} · ${b.n || 0} player${b.n === 1 ? '' : 's'} listed</span></div><button class="btn sm primary" data-sc="here" data-id="${esc(b.id)}">I played here</button></div>`).join('') : '<p class="sub">No padel courts in use around now. Ask the front desk to add you to the booking.</p>'}
+      <div class="sc-cap">Which court did you play on?</div><div class="sub" style="margin:-4px 0 8px;color:var(--muted);font-size:13px">Padel bookings, latest first</div>
+      ${near == null ? '<div class="spinner"></div>' : near.length ? near.map(b => `<div class="sc-opt"><div><b>${b.date !== sc.date ? 'Last night · ' : ''}${esc(bkWhen(b))}</b><span class="sub">${b.type === 'open_play' ? 'Open Play' : b.type === 'group' ? 'Group booking' : 'Booking'} · ${b.n || 0} player${b.n === 1 ? '' : 's'} listed</span></div><button class="btn sm primary" data-sc="here" data-id="${esc(b.id)}" data-date="${b.date}">I played here</button></div>`).join('') : '<p class="sub">No padel bookings yet today. Ask the front desk to add you to the booking, or log an earlier game from the Smash Bucks tab.</p>'}
       <div class="sc-help"><b>What happens next</b><span>You're added to that booking and your visit is logged. The front desk sees "Added by QR" and confirms it.</span></div>`, true);
   }
   const b = sc.b, need = sc.ids.length < 4;
@@ -1924,7 +1936,7 @@ function scanRender() {
       <div class="sc-sets">${p.sets.map((s, si) => `<div class="sc-set"><span>SET ${si + 1}</span>${cell(pi, si, 'a', s.a)}${cell(pi, si, 'b', s.b)}</div>`).join('')}</div></div></div>`).join('');
   const picker = sc.pick ? `<div class="sc-pick"><span class="sub">Games for ${sc.pick.side === 'a' ? esc(sc.pairs[sc.pick.pi].A.map(scanName).join(' & ')) : esc(sc.pairs[sc.pick.pi].B.map(scanName).join(' & '))} · set ${sc.pick.si + 1}</span><div>${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<button data-sc="num" data-n="${n}">${n}</button>`).join('')}</div></div>` : '';
   const filled = sc.pairs.some(p => p.sets.some(s => s.a !== '' && s.b !== ''));
-  sheet(head(`${esc(bkWhen(b))} · ${b.date === bkToday() ? 'today' : fmtDate(b.date)}`) + `
+  sheet(head(`${sc.earlier ? 'Your last game · ' : ''}${esc(bkWhen(b))} · ${b.date === bkToday() ? 'today' : b.date === BK.istDate(Date.now() - DAY_MS) ? 'yesterday' : fmtDate(b.date)}`) + `
     ${scanHypeHTML(b)}
     ${need ? `<div class="sc-help"><b>${sc.ids.length} SmashDex player${sc.ids.length === 1 ? '' : 's'} on this booking</b><span>A quick score needs all four players on SmashDex. Use Record score to add the others, or ask the front desk to add them to the booking.</span><button class="btn full" data-sc="record">Open Record score</button></div>`
       : `${cards}${picker}
@@ -1940,11 +1952,11 @@ async function scanAct(t) {
   if (a === 'tocard') { closeSheet(); return switchTab('bucks'); }
   if (a === 'later') { track('scan_later'); closeSheet(); return toast('Fine, later. The group chat never forgets, though.', 4000); }
   if (a === 'here') {
-    const bid = t.dataset.id, b = { ...(sc.courts || {})[bid], id: bid, date: sc.date, players: {} };
+    const bid = t.dataset.id, dt = t.dataset.date || sc.date, b = { ...((sc.courts || []).find(x => x.id === bid && x.date === dt) || {}), id: bid, date: dt, players: {} };
     t.disabled = true;
     try {
-      await set(ref(db, `qrAdds/${sc.date}/${bid}/${S.mid}`), { at: Date.now(), name: myName().slice(0, 40) });
-      await set(ref(db, `scans/${sc.date}/${bid}/${S.mid}`), Date.now()).catch(() => {});
+      await set(ref(db, `qrAdds/${dt}/${bid}/${S.mid}`), { at: Date.now(), name: myName().slice(0, 40) });
+      await set(ref(db, `scans/${dt}/${bid}/${S.mid}`), Date.now()).catch(() => {});
       track('scan_added'); sc.b = b; sc.step = 'done';
       sc.doneHTML = `<div class="sc-visit"><span class="ok">✓</span><div><b>Added to ${esc(bkWhen(b))}</b><span class="sub">Your visit is logged. The front desk will confirm you on the booking.</span></div></div>
         <p>To log the score, use Record score: pick the players and enter the sets.</p><button class="btn primary full" data-sc="record">Record the score</button><button class="btn full" style="margin-top:10px" data-close>Done</button>`;
