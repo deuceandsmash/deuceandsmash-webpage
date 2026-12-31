@@ -419,6 +419,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getDatabase, ref, get, set, update, push, remove, onValue, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { courtCredit } from "/shared/bucks.js";
 
 /* ── Firebase: ops project (bookings & money) + club project (members, matches, sessions) ── */
 const opsApp = initializeApp({
@@ -703,6 +704,7 @@ function buildDoc(e, id, now) {
   };
 }
 // SmashDex copy of a booking for the players on it: myGames/{mid}/{date}/{bookingId}, readable only by that member.
+// Each copy carries that member's own settled court spend (Smash Bucks), never anyone else's or any price.
 // courtsNow/{date}/{bookingId} lists courts in use (no names) so a member who isn't on a booking can say where they played.
 function publishForMembers(doc, prevMids = [], prevDate = null) {
   const gone = ['deleted', 'cancelled'].includes(doc.status);
@@ -713,7 +715,8 @@ function publishForMembers(doc, prevMids = [], prevDate = null) {
   const u = {};
   for (const m of prevMids || []) if (!mids.includes(m) || (prevDate && prevDate !== doc.date)) u[`myGames/${m}/${prevDate || doc.date}/${doc.id}`] = null;
   if (prevDate && prevDate !== doc.date) u[`courtsNow/${prevDate}/${doc.id}`] = null;
-  for (const m of mids) u[`myGames/${m}/${doc.date}/${doc.id}`] = gone ? null : card;
+  const spendOf = m => doc.players.filter(p => p.id === m).reduce((s, p) => s + courtCredit(doc, p.key), 0);
+  for (const m of mids) u[`myGames/${m}/${doc.date}/${doc.id}`] = gone ? null : { ...card, spend: spendOf(m) };
   u[`courtsNow/${doc.date}/${doc.id}`] = gone || doc.status === 'no_show' ? null : { start: doc.start, minutes: doc.minutes, startTime: doc.startTime, endTime: doc.endTime,
     courts: doc.courts || [], sport: doc.sport, type: doc.type, status: doc.status, n: doc.players.length };
   return update(ref(clubDb), u).catch(err => console.warn('SmashDex copy', err));

@@ -1,86 +1,59 @@
 import assert from 'node:assert/strict';
-import { BUCKS, settings, eligibleBooking, tierFor, nextTier, scoreDays, memberMonth, monthList, pickBooking, pairings, scoreDeadline, istDate } from '../shared/bucks.js';
+import { BUCKS, settings, courtCredit, tierFor, nextTier, quartersFor, memberMonth, monthList, pickBooking, pairings } from '../shared/bucks.js';
+let n = 0; const t = (name, f) => { f(); n++; };
 
-let n = 0; const t = (name, fn) => { fn(); n++; };
+const doc = (over = {}) => ({ id: 'b1', date: '2027-01-05', type: 'group', status: 'played', courts: ['P1'], totals: { court: 2400 },
+  players: [{ key: 'a', id: 'A' }, { key: 'b', id: 'B' }, { key: 'c', id: 'C' }, { key: 'd', id: 'D' }],
+  tabs: { a: { charge: 800, items: 200, balance: 0 }, b: { charge: 600, items: 0, balance: 0 }, c: { charge: 600, items: 0, balance: 300 }, d: { charge: 600, items: 0, balance: 600 } }, ...over });
 
-t('tiers', () => {
-  assert.equal(tierFor(3), 0); assert.equal(tierFor(4), 100); assert.equal(tierFor(7), 100);
-  assert.equal(tierFor(8), 250); assert.equal(tierFor(12), 500); assert.equal(tierFor(20), 500);
-  assert.deepEqual(nextTier(3), { need: 1, at: 4, amount: 100 });
-  assert.equal(nextTier(12), null);
+t('court credit: own court share, no items, scaled by what is paid', () => {
+  const d = doc();
+  assert.equal(courtCredit(d, 'a'), 600);
+  assert.equal(courtCredit(d, 'b'), 600);
+  assert.equal(courtCredit(d, 'c'), 300);
+  assert.equal(courtCredit(d, 'd'), 0);
 });
-
-t('eligible bookings', () => {
-  const b = { date: '2027-01-03', sport: 'padel', type: 'group', minutes: 60, status: 'booked' };
-  assert.ok(eligibleBooking(b));
-  assert.ok(!eligibleBooking({ ...b, minutes: 30 }));
-  assert.ok(!eligibleBooking({ ...b, sport: 'pickle' }));
-  assert.ok(!eligibleBooking({ ...b, type: 'event' }));
-  assert.ok(!eligibleBooking({ ...b, status: 'cancelled' }));
-  assert.ok(eligibleBooking({ ...b, type: 'open_play', minutes: 90, status: 'closed' }));
+t('court credit: one share at most when only the booker is listed', () => {
+  const d = doc({ players: [{ key: 'a', id: 'A' }], tabs: { a: { charge: 2400, items: 0, balance: 0 } } });
+  assert.equal(courtCredit(d, 'a'), 600);
 });
-
-t('score deadline is midnight IST the next day', () => {
-  const d = scoreDeadline('2027-01-05');
-  assert.equal(istDate(d - 1), '2027-01-06');
-  assert.equal(istDate(d), '2027-01-07');
+t('court credit: two courts share by 8; five players on one court share by 5', () => {
+  assert.equal(courtCredit(doc({ courts: ['P1', 'P2'], totals: { court: 4800 }, players: [{ key: 'a', id: 'A' }], tabs: { a: { charge: 4800, items: 0, balance: 0 } } }), 'a'), 600);
+  const five = doc({ players: 'abcde'.split('').map(k => ({ key: k, id: k })), tabs: Object.fromEntries('abcde'.split('').map(k => [k, { charge: 480, items: 0, balance: 0 }])) });
+  assert.equal(courtCredit(five, 'e'), 480);
 });
-
-t('score days: late member scores do not count, staff scores do', () => {
-  const rows = [
-    { mid: 's:abc:0', date: '2027-01-05', at: '2027-01-06T10:00:00.000Z', A: ['m1', 'm2'], B: ['m3', 'm4'] },
-    { mid: 's:late:0', date: '2027-01-02', at: '2027-01-08T10:00:00.000Z', A: ['m1', 'm2'], B: ['m3', 'm4'] },
-    { mid: 'staff1', date: '2027-01-03', at: '2027-01-20T10:00:00.000Z', A: ['m1', 'm5'], B: ['m6', 'm7'] },
-    { mid: 's:x:0', date: '2027-01-04', at: '2027-01-04T10:00:00.000Z', club: 'other', A: ['m1', 'm2'], B: ['m3', 'm4'] },
-  ];
-  const sd = scoreDays(rows);
-  assert.deepEqual([...sd.get('m1')].sort(), ['2027-01-03', '2027-01-05']);
-  assert.ok(!sd.get('m2').has('2027-01-02'));
+t('court credit: events, parties, cancelled and deleted earn nothing; earlier dues and kept credit are not spend', () => {
+  for (const o of [{ type: 'event' }, { type: 'party' }, { status: 'cancelled' }, { status: 'deleted' }]) assert.equal(courtCredit(doc(o), 'b'), 0);
+  assert.equal(courtCredit(doc({ acct: { b: { prev: 500, keep: 100 } }, tabs: { ...doc().tabs, b: { charge: 1200, items: 0, balance: 0 } } }), 'b'), 600);
 });
-
-t('member month (default): every booking day up to today stamps; later days are upcoming', () => {
-  const bk = d => ({ date: d, sport: 'padel', type: 'group', minutes: 60, status: 'booked' });
-  const r = memberMonth({ bookings: [bk('2027-01-02'), bk('2027-01-02'), bk('2027-01-04'), bk('2027-01-09'), bk('2027-01-10'), bk('2027-01-12'), bk('2026-12-31')], scored: new Set(['2027-01-02']), month: '2027-01', now: Date.parse('2027-01-10T12:00:00Z') });
-  assert.equal(BUCKS.NEED_SCORE, false);
-  assert.deepEqual(r.days.map(d => d.state), ['stamped', 'stamped', 'stamped', 'stamped', 'upcoming']);
-  assert.equal(r.stamped, 4); assert.equal(r.amount, 100);
-  assert.equal(r.days[0].scored, true); assert.equal(r.days[1].scored, false);
+t('tiers: 300 per ₹3,000 row, capped at 1,500', () => {
+  assert.equal(BUCKS.BALL, 600);
+  assert.deepEqual([0, 2999, 3000, 6299, 9000, 12000, 15000, 40000].map(s => tierFor(s)), [0, 0, 300, 600, 900, 1200, 1500, 1500]);
+  assert.deepEqual(nextTier(6300), { need: 2700, at: 9000, amount: 900 });
+  assert.equal(nextTier(15000), null);
+  assert.equal(quartersFor(6300), 42); assert.equal(quartersFor(99999), 100);
+  assert.equal(tierFor(4000, settings({ BALL: 400, ROW_REWARD: 200, CAP: 1000 })), 400);
 });
-
-t('member month with NEED_SCORE on: stamped, pending, missed; before START ignored', () => {
-  const bk = d => ({ date: d, sport: 'padel', type: 'group', minutes: 60, status: 'booked' });
-  const r = memberMonth({ bookings: [bk('2027-01-02'), bk('2027-01-02'), bk('2027-01-04'), bk('2027-01-09'), bk('2026-12-31')], scored: new Set(['2027-01-02']), month: '2027-01', now: Date.parse('2027-01-10T12:00:00Z'), cfg: settings({ NEED_SCORE: true }) });
-  assert.equal(r.days.length, 3);
-  assert.deepEqual(r.days.map(d => d.state), ['stamped', 'missed', 'pending']);
-  assert.equal(r.stamped, 1); assert.equal(r.amount, 0);
-  const all = memberMonth({ bookings: [bk('2027-01-02'), bk('2027-01-04'), bk('2027-01-09'), bk('2027-01-11')], month: '2027-01', now: Date.parse('2027-01-20T12:00:00Z'), cfg: settings({ NEED_SCORE: false }) });
-  assert.equal(all.amount, 100);
+t('member month: sums spend by day; unpaid and upcoming days; before START, events and other months ignored', () => {
+  const r = memberMonth({ month: '2027-01', now: Date.parse('2027-01-10T12:00:00Z'), bookings: [
+    { date: '2027-01-02', spend: 600 }, { date: '2027-01-02', spend: 450 }, { date: '2027-01-04', spend: 0, status: 'played' },
+    { date: '2027-01-06', spend: 600, type: 'event' }, { date: '2027-01-08', spend: 300, status: 'cancelled' },
+    { date: '2027-01-12', spend: 0 }, { date: '2026-12-31', spend: 600 }, { date: '2027-02-01', spend: 600 }] });
+  assert.deepEqual(r.days.map(d => [d.date, d.spend, d.state]), [['2027-01-02', 1050, 'counted'], ['2027-01-04', 0, 'unpaid'], ['2027-01-12', 0, 'upcoming']]);
+  assert.equal(r.spend, 1050); assert.equal(r.quarters, 7); assert.equal(r.amount, 0); assert.equal(r.next.need, 1950);
 });
-
-t('month list: staff out, unlinked counted but not issued, QR adds count', () => {
-  const v = (id, date, players) => [id, { date, sport: 'padel', type: 'open_play', minutes: 90, status: 'closed', players }];
-  const visits = Object.fromEntries([v('b1', '2027-01-02', ['a', 'b', 's']), v('b2', '2027-01-03', ['a', 'b']), v('b3', '2027-01-04', ['a']), v('b4', '2027-01-05', ['a', 'b'])]);
-  const rows = ['2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'].map((d, i) => ({ mid: 'st' + i, date: d, A: ['a', 'b'], B: ['s', 'x'] }));
-  const qrAdds = { '2027-01-04': { b3: { b: { at: 1 } } } };
-  const L = monthList({ visits, qrAdds, rows: [], month: '2027-01', staff: new Set(['s']), linked: new Set(['a']), now: Date.parse('2027-02-02T00:00:00Z') });
-  const a = L.rows.find(x => x.mid === 'a'), b = L.rows.find(x => x.mid === 'b');
-  assert.equal(a.stamped, 4); assert.equal(a.issue, 100);
-  assert.equal(b.stamped, 4); assert.equal(b.issue, 0); assert.equal(b.amount, 100);
-  assert.ok(!L.rows.find(x => x.mid === 's'));
-  assert.equal(L.total, 100); assert.equal(L.unclaimed, 100);
+t('month list: staff excluded, only linked members are issued, unclaimed totalled', () => {
+  const g = (sp) => ({ '2027-01-03': { x: { spend: sp } } });
+  const L = monthList({ month: '2027-01', staff: new Set(['s']), linked: new Set(['a']), now: Date.parse('2027-02-02T00:00:00Z'),
+    myGames: { a: g(6300), b: g(3100), s: g(9000), c: g(100) } });
+  assert.deepEqual(L.rows.map(r => [r.mid, r.amount, r.issue]), [['a', 600, 600], ['b', 300, 0], ['c', 0, 0]]);
+  assert.equal(L.total, 600); assert.equal(L.members, 1); assert.equal(L.unclaimed, 300);
 });
-
-t('pick booking', () => {
-  const L = [{ id: 'm', start: 420, minutes: 60, courts: ['P1'] }, { id: 'e', start: 1140, minutes: 90, courts: ['P2'] }, { id: 'n', start: 1080, minutes: 60, courts: ['P1'] }];
-  assert.equal(pickBooking(L, { nowMin: 1200 }).id, 'e');
-  assert.equal(pickBooking(L, { nowMin: 1300 }).id, 'e');
-  assert.equal(pickBooking(L, { nowMin: 1200, court: 'P1' }).id, 'n');
-  assert.equal(pickBooking(L, { nowMin: 1200, bookingId: 'm' }).id, 'm');
+t('pick booking: court QR wins, then in play', () => {
+  const L = [{ id: 'x', start: 600, minutes: 90, courts: ['P2'] }, { id: 'y', start: 1020, minutes: 90, courts: ['P1'] }, { id: 'z', start: 1020, minutes: 90, courts: ['P2'], status: 'no_show' }];
+  assert.equal(pickBooking(L, { court: 'P2', nowMin: 1050 }).id, 'x');
+  assert.equal(pickBooking(L, { nowMin: 1050 }).id, 'y');
+  assert.equal(pickBooking(L, { bookingId: 'x', nowMin: 1050 }).id, 'x');
 });
-
-t('pairings keep me in team A', () => {
-  const p = pairings(['me', 'a', 'b', 'c']);
-  assert.equal(p.length, 3); p.forEach(([A]) => assert.equal(A[0], 'me'));
-});
-
+t('pairings: three splits, me in A', () => { assert.deepEqual(pairings(['m', 'a', 'b', 'c']).map(p => p[0]), [['m', 'a'], ['m', 'b'], ['m', 'c']]); });
 console.log(`bucks: ${n} tests passed`);

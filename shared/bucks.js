@@ -1,111 +1,96 @@
-// Smash Bucks: monthly court-day rewards, shared by /smashdex, /admin, the Desk and the month-close job.
+// Smash Bucks: monthly rewards for court spend, shared by /smashdex, the Desk and the month-close job.
 //
-// Rules (agreed with the owners, 31 Dec 2026; scores decoupled the same day: Bucks reward showing up):
-//   - A court day = a date (up to today) with an eligible Desk booking that has the member on it (or a QR
-//     "I played here" for it that staff didn't dismiss). Logging a score is encouraged but not required.
-//     NEED_SCORE: true (a setting) would also require a counted score that date, as first designed.
-//   - Eligible booking: padel, Open Play or Group, at least 60 minutes, not cancelled / no-show / deleted.
-//   - With NEED_SCORE on: a member-logged score must be submitted by midnight (IST) the day after the game; scores
-//     entered by club staff count whenever they are entered.
-//   - Tiers per calendar month: 4 days = 100, 8 days = 250, 12+ days = 500 Bucks (1 Buck = ₹1).
-//   - Days count for every member from 1 Jan 2027; Bucks are issued at the month close only to members linked to
-//     SmashDex by then. Staff don't earn. Bucks expire 90 days after issue and belong to one member.
-//   - Spend: court hours (the player's own share only), beverages, balls and the D&S Bazaar.
-// Settings at /bucksSettings override the defaults (e.g. NEED_SCORE: true to also require a logged score).
+// Rules (agreed with the owners, 31 Dec 2026, option C):
+//   - What counts: the member's court-time share of each Desk booking, any sport, any booking type except events
+//     and parties. Drinks, balls, racquets and the Bazaar don't count.
+//   - One player's share per booking at most: court charge / max(4 players per court, players listed). A booking with
+//     only the booker listed credits them one share, not the whole court.
+//   - Only what is settled counts (the share scaled by how much of their tab is paid).
+//   - The card: 5 rows x 5 balls; 1 ball = ₹600 of court spend (a quarter = ₹150). Each full row (₹3,000) unlocks
+//     300 Bucks; capped at 1,500 Bucks a month (₹15,000+). The card resets on the 1st of every month.
+//   - Spend counts for every member from 1 Jan 2027; Bucks are issued at the month close only to members linked to
+//     SmashDex by then. Staff don't earn. Bucks expire 90 days after issue, belong to one member, have no cash
+//     value, and can pay only for the member's own share of court time, drinks, balls and the Bazaar.
+//   - Each member's spend is stored only in their own myGames copy (readable by them alone).
+// Settings at /bucksSettings override the defaults.
 
 export const BUCKS = {
   START: '2027-01-01',
-  TIERS: [[4, 100], [8, 250], [12, 500]],
-  MIN_MINUTES: 60,
-  SPORT: 'padel',
-  TYPES: ['open_play', 'group'],
-  NEED_SCORE: false,
+  BALL: 600,            // ₹ of court spend per ball
+  ROW: 5,               // balls per row
+  ROWS: 5,
+  ROW_REWARD: 300,      // Bucks per full row
+  CAP: 1500,            // Bucks a month at most
+  PER_COURT: 4,         // players a court's charge is shared by
+  EXCLUDE_TYPES: ['event', 'party'],
   EXPIRY_DAYS: 90,
-  SLOTS: 12,
 };
 
 export const settings = (o = {}) => ({ ...BUCKS, ...(o || {}) });
+const DROP = new Set(['cancelled', 'deleted']);
+const round = n => Math.round(n * 100) / 100;
 
-const DROP = new Set(['cancelled', 'no_show', 'deleted']);
-export function eligibleBooking(b, cfg = BUCKS) {
-  return !!b && !!b.date && !DROP.has(b.status) && b.sport === cfg.SPORT && cfg.TYPES.includes(b.type) && (+b.minutes || 0) >= cfg.MIN_MINUTES;
+// Court spend credited to one player of a Desk booking document (buildDoc shape: totals, tabs, acct, players).
+export function courtCredit(doc, key, cfg = BUCKS) {
+  if (!doc || DROP.has(doc.status) || cfg.EXCLUDE_TYPES.includes(doc.type)) return 0;
+  const t = (doc.tabs || {})[key]; if (!t) return 0;
+  const a = (doc.acct || {})[key] || {};
+  const own = (+t.charge || 0) - (+a.prev || 0) - (+a.keep || 0);          // their charge on this booking only
+  const share = Math.max(0, own - (+t.items || 0));                        // court part (no items)
+  const nC = Math.max(1, (doc.courts || []).length);
+  const fair = (+doc.totals?.court || 0) / Math.max(cfg.PER_COURT * nC, (doc.players || []).length || 1);
+  const settled = own > 0 ? Math.max(0, Math.min(1, (own - Math.max(0, +t.balance || 0)) / own)) : 1;
+  return Math.max(0, Math.round(Math.min(share, fair) * settled));
 }
 
-export function tierFor(days, cfg = BUCKS) {
-  let amt = 0;
-  for (const [d, a] of cfg.TIERS) if (days >= d) amt = a;
-  return amt;
+export const rowValue = (cfg = BUCKS) => cfg.BALL * cfg.ROW;
+export function tierFor(spend, cfg = BUCKS) { return Math.min(cfg.CAP, Math.floor((+spend || 0) / rowValue(cfg)) * cfg.ROW_REWARD); }
+export function nextTier(spend, cfg = BUCKS) {
+  const rv = rowValue(cfg), done = Math.floor((+spend || 0) / rv);
+  if (done * cfg.ROW_REWARD >= cfg.CAP || done >= cfg.ROWS) return null;
+  return { need: Math.ceil((done + 1) * rv - spend), at: (done + 1) * rv, amount: Math.min(cfg.CAP, (done + 1) * cfg.ROW_REWARD) };
 }
-export function nextTier(days, cfg = BUCKS) {
-  for (const [d, a] of cfg.TIERS) if (days < d) return { need: d - days, at: d, amount: a };
-  return null;
-}
+// Quarters filled on the card (0 … ROWS*ROW*4)
+export const quartersFor = (spend, cfg = BUCKS) => Math.min(cfg.ROWS * cfg.ROW * 4, Math.floor((+spend || 0) / (cfg.BALL / 4)));
 
 // India Standard Time helpers (the club's day)
 const IST = 5.5 * 3600e3;
 export const istDate = ms => new Date(+ms + IST).toISOString().slice(0, 10);
-// Last moment a member may log a score for `date`: midnight IST at the end of the next day
-export const scoreDeadline = date => Date.parse(date + 'T00:00:00Z') - IST + 2 * 864e5;
 export const monthOf = date => String(date || '').slice(0, 7);
 
-// rows: counted score rows like honours rowsFrom() ({mid, date, at, A, B, club}); a row from a member submission has
-// mid "s:<sid>:<n>" and at = submission time; staff-entered rows have any other id.
-// Returns Map memberId -> Set of dates with a score that counts for Bucks.
-export function scoreDays(rows, home = 'deuce-and-smash') {
-  const out = new Map();
-  for (const r of rows || []) {
-    if ((r.club || home) !== home) continue;
-    const member = String(r.mid || '').startsWith('s:');
-    if (member && r.at && Date.parse(r.at) > scoreDeadline(r.date)) continue;
-    for (const id of [...(r.A || []), ...(r.B || [])]) { if (!id) continue; let s = out.get(id); if (!s) out.set(id, s = new Set()); s.add(r.date); }
+// One member's month from their myGames copies: bookings = [{date, spend, status, type, ...}].
+// days: [{date, spend, state}] where state 'counted' (spend > 0), 'unpaid' (played, nothing settled yet), 'upcoming'.
+export function memberMonth({ bookings = [], month, now = Date.now(), cfg = BUCKS }) {
+  const today = istDate(now), by = new Map();
+  for (const b of bookings) {
+    if (!b || !b.date || monthOf(b.date) !== month || b.date < cfg.START || DROP.has(b.status) || cfg.EXCLUDE_TYPES.includes(b.type)) continue;
+    const d = by.get(b.date) || { date: b.date, spend: 0, bookings: 0 };
+    d.spend += Math.max(0, +b.spend || 0); d.bookings++; by.set(b.date, d);
   }
-  return out;
+  const days = [...by.values()].sort((a, b) => a.date.localeCompare(b.date)).map(d => ({ ...d, state: d.date > today ? 'upcoming' : d.spend > 0 ? 'counted' : 'unpaid' }));
+  const spend = days.reduce((s, d) => s + d.spend, 0);
+  return { days, spend, quarters: quartersFor(spend, cfg), amount: tierFor(spend, cfg), next: nextTier(spend, cfg) };
 }
 
-// One member's month: bookings = list of {date, ...booking}; scored = Set of dates; now = ms.
-// Each day: 'stamped' (counts), 'upcoming' (booked for a later date), and only with NEED_SCORE on:
-// 'pending' (no score yet, still time to log) or 'missed' (no score in time). `scored` marks days with a score.
-export function memberMonth({ bookings = [], scored = new Set(), month, now = Date.now(), cfg = BUCKS }) {
-  const dates = new Set(), today = istDate(now);
-  for (const b of bookings) if (eligibleBooking(b, cfg) && monthOf(b.date) === month && b.date >= cfg.START) dates.add(b.date);
-  const days = [...dates].sort().map(date => {
-    const state = date > today ? 'upcoming' : !cfg.NEED_SCORE || scored.has(date) ? 'stamped' : now <= scoreDeadline(date) ? 'pending' : 'missed';
-    return { date, state, scored: scored.has(date) };
-  });
-  const stamped = days.filter(d => d.state === 'stamped').length;
-  return { days, stamped, pending: days.filter(d => d.state === 'pending').length, amount: tierFor(stamped, cfg), next: nextTier(stamped, cfg) };
-}
-
-// Whole club for a month (month-close job, admin): visits = {bookingId: visit} as written by the Desk
-// (players = member ids); qrAdds = {date: {bookingId: {mid: {...}}}} ("I played here", not dismissed by staff).
-export function monthList({ visits = {}, qrAdds = {}, rows = [], month, staff = new Set(), linked = new Set(), names = {}, cfg = BUCKS, now = Date.now() }) {
-  const per = new Map();
-  const add = (mid, b) => { if (!mid) return; let a = per.get(mid); if (!a) per.set(mid, a = []); a.push(b); };
-  const byId = {};
-  for (const [id, v] of Object.entries(visits || {})) { if (!v || monthOf(v.date) !== month) continue; byId[id] = v; for (const mid of v.players || []) add(mid, v); }
-  for (const [date, m] of Object.entries(qrAdds || {})) {
-    if (monthOf(date) !== month) continue;
-    for (const [bid, who] of Object.entries(m || {})) for (const [mid, q] of Object.entries(who || {})) {
-      if (!q || q.dismissed || !byId[bid]) continue;
-      if (!(byId[bid].players || []).includes(mid)) add(mid, byId[bid]);
-    }
-  }
-  const sd = scoreDays(rows);
+// Whole club for a month (month-close job): myGames = {mid: {date: {bookingId: card}}} from the club database.
+export function monthList({ myGames = {}, month, staff = new Set(), linked = new Set(), names = {}, cfg = BUCKS, now = Date.now() }) {
   const out = [];
-  for (const [mid, bookings] of per) {
+  for (const [mid, dates] of Object.entries(myGames || {})) {
     if (staff.has(mid)) continue;
-    const r = memberMonth({ bookings, scored: sd.get(mid) || new Set(), month, now, cfg });
-    if (!r.days.length) continue;
-    out.push({ mid, name: names[mid] || mid, linked: linked.has(mid), stamped: r.stamped, bookingDays: r.days.length, amount: r.amount, issue: linked.has(mid) ? r.amount : 0 });
+    const bookings = [];
+    for (const [date, m] of Object.entries(dates || {})) if (monthOf(date) === month) for (const [id, b] of Object.entries(m || {})) bookings.push({ ...b, id, date });
+    const r = memberMonth({ bookings, month, now, cfg });
+    if (!r.spend) continue;
+    out.push({ mid, name: names[mid] || mid, linked: linked.has(mid), spend: r.spend, amount: r.amount, issue: linked.has(mid) ? r.amount : 0 });
   }
-  out.sort((a, b) => b.stamped - a.stamped || b.bookingDays - a.bookingDays || a.name.localeCompare(b.name));
+  out.sort((a, b) => b.spend - a.spend || a.name.localeCompare(b.name));
   const issued = out.filter(x => x.issue);
   return { month, rows: out, total: issued.reduce((s, x) => s + x.issue, 0), members: issued.length, unclaimed: out.filter(x => x.amount && !x.linked).reduce((s, x) => s + x.amount, 0) };
 }
 
 // The booking a scan should open: prefer `bookingId`, then court, then in play / most recently ended / about to start.
 export function pickBooking(list, { bookingId, court, nowMin }) {
-  const L = (list || []).filter(b => b && !DROP.has(b.status));
+  const L = (list || []).filter(b => b && !DROP.has(b.status) && b.status !== 'no_show');
   if (bookingId) { const b = L.find(x => x.id === bookingId); if (b) return b; }
   const score = b => {
     const s = +b.start || 0, e = s + (+b.minutes || 0);
