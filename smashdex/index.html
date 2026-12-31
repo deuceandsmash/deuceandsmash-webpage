@@ -1258,16 +1258,50 @@ document.addEventListener('submit', async ev => {
   }
   if (ev.target.id === 'linkForm') {
     ev.preventDefault(); const f = new FormData(ev.target);
-    const phone = f.get('phone').trim(), digits = phone.replace(/\D/g, '');
-    if (digits.length < 10) { $('#gateMsg').textContent = 'Enter your 10-digit mobile number.'; $('#gateMsg').className = 'msg err'; return; }
-    const req = { name: f.get('name').trim(), phone, dexNo: +f.get('dex') || null, playTimes: f.getAll('playTimes'), playWays: f.getAll('playWays'), email: S.user.email || '', at: new Date().toISOString() };
+    const phone = f.get('phone').trim(), digits = phone.replace(/\D/g, ''), email = (f.get('email') || '').trim();
+    const err = m => { $('#gateMsg').textContent = m; $('#gateMsg').className = 'msg err'; };
+    if (digits.length < 10) return err('Enter your 10-digit mobile number.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err('Enter a valid email address.');
+    const req = { name: f.get('name').trim(), dexNo: +f.get('dex') || null, playTimes: f.getAll('playTimes'), playWays: f.getAll('playWays') };
     try { const j = localStorage.getItem('sdxJoin'); if (j) req.invite = j.slice(0, 60); } catch {}
     if (!req.name) return;
     track('link_request');
-    try { await set(ref(db, `linkRequests/${S.user.uid}`), req); boot(S.user); }
-    catch (e) { $('#gateMsg').textContent = 'Could not send: ' + (e.code || e.message); $('#gateMsg').className = 'msg err'; }
+    const btn = ev.target.querySelector('button[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+    try {
+      const r = await linkApi({ action: 'send', phone, email, req });
+      S._pend = { phone, email, req };
+      if (r.codeSent) return showCodeStep(email);
+      return afterLink(r);
+    } catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Continue'; } err(e.message || 'Could not continue.'); }
+  }
+  if (ev.target.id === 'codeForm') {
+    ev.preventDefault(); const code = new FormData(ev.target).get('code').trim();
+    const btn = ev.target.querySelector('button[type=submit]'); if (btn) btn.disabled = true;
+    try { afterLink(await linkApi({ action: 'verify', code })); }
+    catch (e) { if (btn) btn.disabled = false; $('#gateMsg').textContent = e.message || 'That did not work.'; $('#gateMsg').className = 'msg err'; }
   }
 });
+// Self-service linking: /api/link checks the emailed code and links the login to a member, or queues it for staff.
+async function linkApi(body) {
+  const idToken = await S.user.getIdToken();
+  let r, j = {};
+  try { r = await fetch('/api/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken }) }); j = await r.json(); }
+  catch { throw new Error('No connection. Check your internet and try again.'); }
+  if (!r.ok) throw new Error(j.message || 'Something went wrong. Message the club on WhatsApp.');
+  return j;
+}
+function afterLink(r) { boot(S.user); }
+function showCodeStep(email) {
+  track('link_code_step');
+  gate(`<span class="step">Check your email</span>
+    <p style="color:var(--muted);margin-bottom:16px">We sent a 6-digit code to <b>${esc(email)}</b>. It works for 10 minutes. Check spam if you don't see it.</p>
+    <form id="codeForm">
+      <label class="field"><span>Code</span><input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" style="letter-spacing:6px;font-size:22px"></label>
+      <button class="btn primary full" type="submit">Confirm</button>
+    </form>
+    <p style="margin-top:14px"><button class="linkish" data-act="relink">Wrong email or no code? Go back</button></p>`);
+}
+document.addEventListener('click', ev => { if (ev.target.closest?.('[data-act="relink"]')) boot(S.user); });
 getRedirectResult(auth).catch(() => {});
 
 let _unsubs = [];
@@ -1316,22 +1350,23 @@ async function boot(user) {
   if (!mid) {
     let req = null; try { req = (await get(ref(db, `linkRequests/${user.uid}`))).val(); } catch {}
     if (req) watchLink(user);
-    if (req) return gate(`<p style="color:var(--muted)">Thanks, ${esc(req.name)}. Club staff will connect <b>${esc(user.email || 'this login')}</b> to your player record. You'll get straight in once they do.</p>
+    if (req) return gate(`<p style="color:var(--muted)">Thanks, ${esc(req.name)}. We couldn't match you to a club profile automatically, so club staff will connect <b>${esc(user.email || 'this login')}</b> to your player record. You'll get straight in once they do.</p>
       <p style="margin-top:16px"><a href="${waLink(`Hi Deuce & Smash, please link my SmashDex login (${user.email}) to my player record. Name: ${req.name}`)}" target="_blank" rel="noopener">Message the club on WhatsApp</a></p>
       <p style="margin-top:18px"><button class="linkish" data-act="signout">Use a different account</button></p>`);
     track('link_form');
     const chip = (name, v) => `<label><input type="checkbox" name="${name}" value="${v}"><span>${v}</span></label>`;
     return gate(`<span class="step">One-time setup</span>
-      <p style="color:var(--muted);margin-bottom:16px">Signed in as <b>${esc(user.email || '')}</b>. Tell us who you are so club staff can connect this login to your club profile and Dex number. You'll only do this once.</p>
+      <p style="color:var(--muted);margin-bottom:16px">Signed in as <b>${esc(user.email || '')}</b>. Tell us who you are so we can connect this login to your club profile and Dex number. You'll only do this once.</p>
       <p class="bk-note" style="margin:-6px 0 16px">Linked players earn <b style="color:var(--yellow)">Smash Bucks</b>: play padel, log your score and spend the rewards at the club.</p>
       <form id="linkForm">
         <label class="field"><span>Your name, as the club knows you</span><input name="name" required maxlength="40" autocomplete="name" value="${esc(user.displayName || '')}"></label>
         <label class="field"><span>Mobile number</span><input name="phone" type="tel" required inputmode="tel" autocomplete="tel" maxlength="16" placeholder="e.g. 98765 43210" pattern="[+]?[0-9 ]{10,15}" title="Enter a 10-digit mobile number, with country code if outside India"></label>
-        <p class="note">Used only to match you with your club record. It is never shown to other players and never used for marketing. Club staff can open a read-only view of your SmashDex to help with questions, and each view is logged.</p>
+        <label class="field"><span>Email address</span><input name="email" type="email" required maxlength="120" autocomplete="email" value="${esc(user.email || '')}"></label>
+        <p class="note">We email you a 6-digit code to confirm it, unless Google already has. Used only to match you with your club record. It is never shown to other players and never used for marketing. Club staff can open a read-only view of your SmashDex to help with questions, and each view is logged.</p>
         <label class="field"><span>Dex number, if you know it (optional)</span><input name="dex" inputmode="numeric" maxlength="4" placeholder="e.g. 42"></label>
         <fieldset class="q"><legend>When do you usually play? (optional)</legend><div class="chips">${['Weekday mornings', 'Weekday evenings', 'Weekends'].map(v => chip('playTimes', v)).join('')}</div></fieldset>
         <fieldset class="q"><legend>How do you usually play at the club? (optional)</legend><div class="chips">${['Open play', 'Bookings with friends', 'Coaching', 'Tournaments'].map(v => chip('playWays', v)).join('')}</div></fieldset>
-        <button class="btn primary full" type="submit">Send to club staff</button>
+        <button class="btn primary full" type="submit">Continue</button>
       </form>
       <p style="margin-top:14px"><button class="linkish" data-act="signout">Use a different account</button></p>`);
   }
