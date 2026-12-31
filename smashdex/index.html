@@ -1763,7 +1763,7 @@ function bucksTermsBody() {
     <h4 class="grp">Earning</h4>
     <ul class="bk-list">
       <li><b>One stamp per court day.</b> A day counts when you're on a padel Open Play or Group booking of at least ${c.MIN_MINUTES} minutes${c.NEED_SCORE ? ' and a score for that day is logged with you in it' : ''}.</li>
-      ${c.NEED_SCORE ? '<li><b>Log by midnight the next day.</b> Scan the QR at reception or courtside, or use Record score. One player can log for all four; everyone gets the stamp once the score counts. Scores added by club staff count too.</li>' : '<li><b>Stamps are automatic.</b> The front desk adds you to the booking and the day is stamped. You don\'t need to log a score for it, but do: logged scores are what move your SDX, your Matchup Dex and the Honours boards.</li>'}
+      ${c.NEED_SCORE ? '<li><b>Log by midnight the next day.</b> Scan the QR at reception or courtside, or use Record score. One player can log for all four; everyone gets the stamp once the score counts. Scores added by club staff count too.</li>' : '<li><b>Stamps are automatic.</b> The front desk adds you to the booking and the day is stamped. Logging a score is strongly recommended: it helps reconcile Smash Bucks, and logged scores are what move your SDX, your Matchup Dex and the Honours boards.</li>'}
       <li><b>Monthly rewards.</b> ${c.TIERS.map(([d, a]) => `${d}${d === c.TIERS[c.TIERS.length - 1][0] ? '+' : ''} days: ${a} Bucks`).join(' · ')} (the most in a month). The card starts again on the 1st.</li>
       <li><b>Paid at the month close.</b> Bucks are added at the start of the next month, after the club checks the month. You need a linked SmashDex account by then to receive them.</li>
     </ul>
@@ -1773,7 +1773,7 @@ function bucksTermsBody() {
       <li>Bucks are used oldest first and expire ${c.EXPIRY_DAYS} days after they're added.</li>
     </ul>
     <h4 class="grp">Fine print</h4>
-    <p class="bk-small">Smash Bucks have no cash value and can't be exchanged for cash, transferred or used to pay other players' shares. Events, tournaments, parties, coaching, pickleball and bookings under ${c.MIN_MINUTES} minutes don't count. Club staff and owners don't earn. Only bookings recorded at the front desk count, and the club's records decide each month. Deuce & Smash may change or end Smash Bucks at any time.</p>`;
+    <p class="bk-small">Smash Bucks have no cash value and can't be exchanged for cash, transferred or used to pay other players' shares. Events, tournaments, parties, coaching, pickleball and bookings under ${c.MIN_MINUTES} minutes don't count. Only bookings recorded at the front desk count, and the club's records decide each month. Deuce & Smash may change or end Smash Bucks at any time.</p>`;
 }
 const nextMonth1 = m => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(mo === 12 ? y + 1 : y, mo % 12, 1)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
 const dayLong = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });

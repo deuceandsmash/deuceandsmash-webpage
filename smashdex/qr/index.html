@@ -20,24 +20,28 @@ body{background:#e9e9f1;font-family:var(--ui);color:var(--navy)}
 /* One A5 card per sheet; fold along the dotted line to make a tent (top half prints upside down). */
 .sheet{width:148mm;height:210mm;margin:16px auto;background:#fff;box-shadow:0 6px 24px rgba(14,14,44,.15);display:grid;grid-template-rows:105mm 105mm;overflow:hidden;page-break-after:always;break-after:page;position:relative}
 .sheet::after{content:"";position:absolute;left:6mm;right:6mm;top:50%;border-top:1px dashed #9a9ab5}
-.half{min-height:0;background:var(--navy);color:#fff;margin:4mm;border-radius:6mm;padding:5.5mm 7mm;display:grid;grid-template-columns:1fr 42mm;grid-template-rows:auto 1fr auto auto;gap:1.6mm 5mm;overflow:hidden}
+.half{min-height:0;background:var(--navy);color:#fff;margin:4mm;border-radius:6mm;padding:4mm 6.5mm;display:grid;grid-template-columns:1fr 38mm;grid-template-rows:auto 1fr auto auto;gap:1.5mm 5mm;overflow:hidden}
 .half.flip{transform:rotate(180deg)}
-.brand{grid-column:1/-1;display:flex;align-items:center;gap:3mm}
-.brand svg{width:11mm;height:11mm}
-.brand b{font-family:var(--head);font-weight:400;font-size:6.2mm;letter-spacing:.06em;line-height:1}
-.brand span{display:block;font-size:2.8mm;color:var(--muted);letter-spacing:.02em}
-.where{margin-left:auto;font-family:var(--head);font-size:6mm;letter-spacing:.06em;color:var(--navy);background:var(--yellow);border-radius:2mm;padding:.6mm 2.6mm .2mm}
-.copy h2{font-family:var(--head);font-weight:400;font-size:8.6mm;line-height:.92;letter-spacing:.02em;margin-top:1.5mm}
-.copy h2 em{font-style:normal;color:var(--yellow)}
-.copy ol{list-style:none;padding:0;margin-top:2.4mm;display:grid;gap:1mm;font-size:2.9mm;line-height:1.3}
-.copy li{display:grid;grid-template-columns:5mm 1fr;gap:2mm;align-items:start}
-.copy li i{font-style:normal;font-family:var(--head);font-size:4mm;width:5mm;height:5mm;border-radius:50%;background:var(--ball);color:var(--navy);display:grid;place-items:center;line-height:1}
-.qr{align-self:center;background:#fff;border-radius:3mm;padding:2.5mm;display:grid;gap:1mm;justify-items:center}
-.qr svg{width:37mm;height:37mm;display:block}
-.qr small{font-size:2.4mm;color:#4a4a6a;font-weight:600}
-.tiers{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:1.4mm 2mm;align-items:center;font-size:2.9mm}
-.tiers em{font-style:normal;color:#fff;font-weight:600;margin-right:auto}.tiers span{border:1px solid #F5D62899;border-radius:99px;padding:.4mm 2.4mm;color:#fff}.tiers b{color:var(--yellow)}
-.fine{grid-column:1/-1;font-size:2.1mm;line-height:1.3;color:var(--muted);border-top:1px solid #ffffff22;padding-top:2mm}
+.brand{grid-column:1/-1;display:flex;align-items:center;gap:4mm}
+.sdx-logo{height:21mm;width:auto;display:block;margin:-4.5mm 0 -4.5mm -7mm}
+.sub-brand{margin-left:auto;display:flex;align-items:center;gap:2mm;border:1px solid #F5D62866;border-radius:99px;padding:1mm 3.2mm 1mm 1.2mm}
+.sub-brand svg{width:5.4mm;height:5.4mm}
+.sub-brand b{font-family:var(--head);font-weight:400;font-size:3.9mm;letter-spacing:.06em;line-height:1;color:var(--yellow)}
+.where{display:inline-block;font-family:var(--head);font-size:4.2mm;letter-spacing:.08em;color:var(--navy);background:var(--yellow);border-radius:1.6mm;padding:.5mm 2.4mm .1mm}
+.copy h2{font-family:var(--head);font-weight:400;font-size:11mm;line-height:.9;letter-spacing:.02em;margin-top:1.4mm}
+.copy h2 em{font-style:normal;color:var(--yellow);display:block;font-size:7mm;line-height:1;margin-top:.6mm}
+.copy ol{list-style:none;padding:0;margin-top:2mm;display:grid;gap:.9mm;font-size:2.8mm;line-height:1.28}
+.copy li{display:grid;grid-template-columns:4.6mm 1fr;gap:1.8mm;align-items:start}
+.copy li i{font-style:normal;font-family:var(--head);font-size:3.6mm;width:4.6mm;height:4.6mm;border-radius:50%;background:var(--ball);color:var(--navy);display:grid;place-items:center;line-height:1}
+.qr{align-self:center;background:#fff;border-radius:3mm;padding:2.2mm;display:grid;gap:.8mm;justify-items:center}
+.qr svg{width:33.5mm;height:33.5mm;display:block}
+.qr small{font-size:2.2mm;color:#4a4a6a;font-weight:600}
+.claim{grid-column:1/-1;display:grid;grid-template-columns:8mm 1fr;align-items:center;gap:2.4mm;padding:2mm 3mm;border-radius:3mm;background:linear-gradient(90deg,#F5D628,#E2E41F);color:var(--navy)}
+.claim>svg{width:8mm;height:8mm}
+.claim b{display:block;font-family:var(--head);font-weight:400;font-size:5.2mm;letter-spacing:.03em;line-height:1}
+.claim span{display:block;font-size:2.75mm;font-weight:600;line-height:1.25;margin-top:.4mm}
+.claim .tiers{margin-top:.8mm;font-size:2.5mm;font-weight:700;opacity:.85}.claim .tiers b{display:inline;font-family:var(--head);font-weight:400;font-size:3.3mm;letter-spacing:0}
+.fine{grid-column:1/-1;font-size:2.05mm;line-height:1.3;color:var(--muted);border-top:1px solid #ffffff22;padding-top:1.6mm}
 @media print{
   @page{size:A5 portrait;margin:0}
   body{background:#fff}.tools{display:none}
@@ -59,20 +63,20 @@ body{background:#e9e9f1;font-family:var(--ui);color:var(--navy)}
 import { qrSvg } from '/shared/qr.js';
 const BASE = 'https://www.deuceandsmash.com/smashdex/?log=1';
 const SPOTS = [
-  { k: 'desk', where: 'RECEPTION', url: BASE, lead: 'Played padel today?' },
-  { k: 'P1', where: 'PADEL 1', url: BASE + '&c=P1', lead: 'Just played on Padel 1?' },
-  { k: 'P2', where: 'PADEL 2', url: BASE + '&c=P2', lead: 'Just played on Padel 2?' },
+  { k: 'desk', where: 'RECEPTION', url: BASE },
+  { k: 'P1', where: 'PADEL COURT 1', url: BASE + '&c=P1' },
+  { k: 'P2', where: 'PADEL COURT 2', url: BASE + '&c=P2' },
 ];
 const MARK = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="5" y="5" width="90" height="90" rx="17" fill="#26265C"/><path d="M5,50 V78 Q5,95 22,95 H78 Q95,95 95,78 V50 Z" fill="#1A1A44"/><g fill="#E2E41F"><rect x="27" y="19" width="47" height="8.5" rx="1"/><rect x="27" y="32.5" width="47" height="8.5" rx="1"/><path d="M36,19 H51 A19,19 0 0 1 51,57 H36 V48.5 H51 A10.5,10.5 0 0 0 51,27.5 H36 Z"/><path d="M36,48.5 H47.5 L71,81 H59.5 Z"/></g><rect x="5" y="49.2" width="90" height="1.8" fill="#07071A"/></svg>`;
-const FINE = 'Smash Bucks: one stamp per court day when you are on a padel Open Play or Group booking of 60+ minutes recorded at the front desk. Logging a score is not needed for the stamp. 4 days 100 · 8 days 250 · 12+ days 500 Bucks a month, added at the month close to linked SmashDex accounts. 1 Buck = ₹1 at the front desk for your own share of court time, drinks, balls and the D&S Bazaar. Expires 90 days after it is added. No cash value; not transferable. Events, tournaments, parties, coaching and pickleball don\u2019t count. Staff don\u2019t earn. The club\u2019s records decide; Deuce & Smash may change or end Smash Bucks at any time.';
+const FINE = 'Smash Bucks: one stamp per court day when you are on a padel Open Play or Group booking of 60+ minutes recorded at the front desk. Logging a score is strongly recommended to help reconcile Smash Bucks. SmashDex account activation is mandatory to earn Smash Bucks (activate today with the QR). 4 days 100 · 8 days 250 · 12+ days 500 Bucks a month, added at the month close. 1 Buck = ₹1 at the front desk for your own share of court time, drinks, balls and the D&S Bazaar. Expires 90 days after it is added. No cash value; not transferable. Events, tournaments, parties, coaching and pickleball don\u2019t count. The club\u2019s records decide; Deuce & Smash may change or end Smash Bucks at any time.';
 const half = (s, flip) => `<section class="half${flip ? ' flip' : ''}">
-  <div class="brand">${MARK}<div><b>SMASH BUCKS</b><span>SmashDex · Deuce &amp; Smash</span></div><span class="where">${s.where}</span></div>
-  <div class="copy"><h2>${s.lead}<br><em>Scan to log it.</em></h2>
+  <div class="brand"><img class="sdx-logo" src="/assets/smashdex/smashdex-logo-on-navy.svg" alt="SmashDex"><div class="sub-brand">${MARK}<b>SMASH BUCKS</b></div></div>
+  <div class="copy"><span class="where">${s.where}</span><h2>Played? Log it!<em>Legends keep receipts.</em></h2>
     <ol><li><i>1</i><span>Scan with your phone camera and sign in to SmashDex.</span></li>
-    <li><i>2</i><span>Your game is picked up from the booking. Enter the sets: same pairs, or change pairs.</span></li>
+    <li><i>2</i><span>Your game is already there from the booking. Tap in the sets.</span></li>
     <li><i>3</i><span>Your SDX moves, the Matchup Dex remembers, and your rivals hear about it.</span></li></ol></div>
   <div class="qr">${qrSvg(s.url, { size: 300, label: 'Scan to log your game' })}<small>deuceandsmash.com/smashdex</small></div>
-  <div class="tiers"><em>Your Smash Bucks stamp is already in, just for showing up.</em><span><b>4</b> days · 100</span><span><b>8</b> days · 250</span><span><b>12+</b> days · 500</span></div>
+  <div class="claim">${MARK}<div><b>Your Smash Bucks stamp is waiting for you!</b><span>Don\u2019t leave it on court. Scan before you go and it\u2019s yours.</span><span class="tiers"><b>4</b> days 100 &nbsp;·&nbsp; <b>8</b> days 250 &nbsp;·&nbsp; <b>12+</b> days 500 Bucks a month</span></div></div>
   <p class="fine">${FINE}</p>
 </section>`;
 function draw(only = 'all') {
