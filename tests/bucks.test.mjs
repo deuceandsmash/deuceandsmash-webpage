@@ -26,13 +26,13 @@ t('court credit: events, parties, cancelled and deleted earn nothing; earlier du
   for (const o of [{ type: 'event' }, { type: 'party' }, { status: 'cancelled' }, { status: 'deleted' }]) assert.equal(courtCredit(doc(o), 'b'), 0);
   assert.equal(courtCredit(doc({ acct: { b: { prev: 500, keep: 100 } }, tabs: { ...doc().tabs, b: { charge: 1200, items: 0, balance: 0 } } }), 'b'), 600);
 });
-t('tiers: 300 per ₹3,000 row, capped at 1,500', () => {
+t('levels: stepped 6-10% of the threshold spend, Bronze to Diamond, capped at 1,500', () => {
   assert.equal(BUCKS.BALL, 600);
-  assert.deepEqual([0, 2999, 3000, 6299, 9000, 12000, 15000, 40000].map(s => tierFor(s)), [0, 0, 300, 600, 900, 1200, 1500, 1500]);
-  assert.deepEqual(nextTier(6300), { need: 2700, at: 9000, amount: 900 });
+  assert.deepEqual([0, 2999, 3000, 6299, 9000, 10500, 12000, 15000, 40000].map(s => tierFor(s)), [0, 0, 180, 420, 720, 720, 1080, 1500, 1500]);
+  assert.deepEqual(nextTier(10500), { need: 1500, at: 12000, amount: 1080, level: 4, pct: 9, name: 'Platinum' });
   assert.equal(nextTier(15000), null);
   assert.equal(quartersFor(6300), 42); assert.equal(quartersFor(99999), 100);
-  assert.equal(tierFor(4000, settings({ BALL: 400, ROW_REWARD: 200, CAP: 1000 })), 400);
+  assert.equal(tierFor(6000, settings({ PCTS: [10, 10, 10, 10, 10] })), 600);
 });
 t('member month: sums spend by day; unpaid and upcoming days; before START, events and other months ignored', () => {
   const r = memberMonth({ month: '2027-01', now: Date.parse('2027-01-10T12:00:00Z'), bookings: [
@@ -46,8 +46,8 @@ t('month list: staff excluded, only linked members are issued, unclaimed totalle
   const g = (sp) => ({ '2027-01-03': { x: { spend: sp } } });
   const L = monthList({ month: '2027-01', staff: new Set(['s']), linked: new Set(['a']), now: Date.parse('2027-02-02T00:00:00Z'),
     myGames: { a: g(6300), b: g(3100), s: g(9000), c: g(100) } });
-  assert.deepEqual(L.rows.map(r => [r.mid, r.amount, r.issue]), [['a', 600, 600], ['b', 300, 0], ['c', 0, 0]]);
-  assert.equal(L.total, 600); assert.equal(L.members, 1); assert.equal(L.unclaimed, 300);
+  assert.deepEqual(L.rows.map(r => [r.mid, r.amount, r.issue]), [['a', 420, 420], ['b', 180, 0], ['c', 0, 0]]);
+  assert.equal(L.total, 420); assert.equal(L.members, 1); assert.equal(L.unclaimed, 180);
 });
 t('pick booking: court QR wins, then in play', () => {
   const L = [{ id: 'x', start: 600, minutes: 90, courts: ['P2'] }, { id: 'y', start: 1020, minutes: 90, courts: ['P1'] }, { id: 'z', start: 1020, minutes: 90, courts: ['P2'], status: 'no_show' }];

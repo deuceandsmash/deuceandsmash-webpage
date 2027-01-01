@@ -315,7 +315,7 @@ fieldset.q legend{font-size:14px;color:var(--muted);margin-bottom:6px}
 .bk-q4 .ring{fill:none;stroke:rgba(237,237,247,.16);stroke-width:2.4}.bk-ball.on .bk-q4 .ring{stroke:#F5F37A}.bk-ball.cur .bk-q4 .ring{stroke:rgba(245,214,40,.8);stroke-width:3.4}
 .bk-q4 .num{font-family:var(--head);font-size:34px;fill:rgba(237,237,247,.35)}
 .bk-q4 .nq{animation:bkQ .55s cubic-bezier(.3,1.5,.5,1) var(--d) both;transform-origin:50px 50px}
-@keyframes bkQ{0%{fill:#24245A;transform:scale(.4)}60%{fill:#FBFA9A}100%{fill:#E2E41F;transform:scale(1)}}
+@keyframes bkQ{0%{fill:#24245A;transform:scale(.4)}60%{fill:#FBFA9A}100%{fill:var(--bt,#E2E41F);transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.bk-q4 .nq{animation:none}}
 .bk-tube{grid-template-columns:repeat(5,1fr)!important;gap:8px}
 .bk-ball{width:100%;max-width:48px;justify-self:center}
@@ -336,6 +336,29 @@ fieldset.q legend{font-size:14px;color:var(--muted);margin-bottom:6px}
   .bk-f{margin-top:12px;font-size:13px}
   .bk-top h1{font-size:32px}.bk-top .bk-mark{width:40px;height:40px}.bk-top .sub{font-size:13px}.bk-page{gap:12px}
 }
+
+/* Metals levels (stepped 6-10%) */
+.bk-q4 .f{fill:var(--bt,#E2E41F)}.bk-ball.on .bk-q4 .ring{stroke:var(--bt,#F5F37A)}
+.bk-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:12.5px;color:#D2D2E6;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);margin-bottom:8px;--bt:#E2E41F}
+.bk-legend span{display:inline-flex;align-items:center;gap:5px}.bk-legend .bk-ball{width:18px;max-width:18px}.bk-legend .w{flex-basis:100%;color:#B9B9D2}.bk-legend b{color:#F5C542}
+.bk-summit{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#B79CFF;text-align:right;margin-bottom:6px}
+.bk-lv{display:flex;align-items:center;gap:6px;padding:5px 8px 5px 6px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 45%,rgba(255,255,255,.05));border:1px solid rgba(237,237,247,.16)}
+.bk-lv.on{border-color:var(--bt);box-shadow:inset 0 0 16px color-mix(in srgb,var(--bt) 18%,transparent)}.bk-lv.cur{border-color:color-mix(in srgb,var(--bt) 60%,transparent)}
+.bk-lvl{flex:none;width:40px;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1;color:#6E6E92}
+.bk-lv.on .bk-lvl,.bk-lv.cur .bk-lvl{color:var(--bt)}
+.bk-lvl b{font-family:var(--head);font-size:16px;font-weight:400}.bk-lvl i{font-style:normal;font-size:10px;font-weight:800;border:1px solid currentColor;border-radius:5px;padding:1px 3px}.bk-lvl em{font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.bk-balls{display:flex;gap:3px;flex:1 1 auto;min-width:0}.bk-balls .bk-ball{max-width:30px}
+.bk-th{flex:none;font-family:var(--head);font-size:14px;color:#6E6E92}.bk-lv.on .bk-th,.bk-lv.cur .bk-th{color:var(--bt)}
+.bk-rw{flex:none;min-width:82px;text-align:center;border:1.5px solid #4a4a75;border-radius:12px;padding:3px 6px;line-height:1.05;color:#8E8EAD}
+.bk-rw b{display:block;font-family:var(--head);font-size:21px;font-weight:400}.bk-rw small{font-size:10.5px;font-weight:700;white-space:nowrap}
+.bk-lv.on .bk-rw{background:var(--bt);border-color:var(--bt);color:#0E0E2C;box-shadow:0 0 12px color-mix(in srgb,var(--bt) 70%,transparent)}
+.bk-lv.cur .bk-rw{border-color:var(--bt);color:var(--bt)}
+.bk-card .bk-tubes{display:grid!important;grid-template-columns:1fr!important;gap:7px}
+.bk-now{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--bt,#F5D628) 12%,transparent);border:1px solid color-mix(in srgb,var(--bt,#F5D628) 40%,transparent)}
+.bk-now.nx{background:rgba(255,255,255,.04);border-color:rgba(237,237,247,.16)}
+.bk-now .k{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#A9A9C6}.bk-now .v{font-size:14px}.bk-now b{color:var(--bt,#F5D628)}
+.bk-mini i.on{background:var(--bt)!important;border-color:var(--bt)!important}.bk-mini i.p{background:linear-gradient(90deg,var(--bt) var(--p),transparent var(--p))!important;border-color:var(--bt)!important}
+@media (min-width:1024px){.bk-page .bk-balls .bk-ball{max-width:40px}}
 /* Score nudge: catchy, rotating, with what's at stake */
 .sc-stamp{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(226,228,31,.08);border:1px solid rgba(226,228,31,.35);margin-bottom:12px}
 .sc-stamp .sub{display:block;font-size:13px;color:var(--muted)}.sc-stamp .bk-ball{width:48px;flex:none}.sc-stamp .bk-face{width:46px}
@@ -1784,8 +1807,11 @@ function bkBall(i, q, reward, fresh = -1, cur = false) {
     <svg class="bk-q4" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="bkc${i}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#bkc${i})">${parts}
       <path d="M14,16 Q42,50 14,84 M86,16 Q58,50 86,84" class="seam"/><rect x="0" y="49.2" width="100" height="1.6" class="flap"/>${full ? '' : '<rect x="49.5" y="0" width="1" height="100" class="vq"/>'}</g>
       <circle cx="50" cy="50" r="48.8" class="ring"/>${q ? '' : `<text x="50" y="63" text-anchor="middle" class="num">${i}</text>`}</svg>
-    ${reward ? `<span class="bk-tag">${bucksMark(13)}${reward.toLocaleString('en-IN')}</span>` : ''}</span>`;
+    </span>`;
 }
+// Metals: one colour per level, Bronze to Diamond
+const BK_TONES = ['#D08A4E', '#C7CED8', '#F5C542', '#8FE3DC', '#B79CFF'];
+const bkTone = n => BK_TONES[Math.max(0, Math.min(4, n - 1))];
 // The ₹ flap tile (Smash Bucks mark), small
 function bucksMark(s = 20) {
   return `<svg class="bk-mark" viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true"><rect x="5" y="5" width="90" height="90" rx="17" fill="#26265C"/><path d="M5,50 V78 Q5,95 22,95 H78 Q95,95 95,78 V50 Z" fill="#1A1A44"/>
@@ -1794,24 +1820,34 @@ function bucksMark(s = 20) {
 }
 function bucksCardHTML(animate = false) {
   const b = S.bk || {}, cfg = bkCfg(), Q = b.quarters || 0, seen = animate ? Math.min(bkSeenQ(), Q) : Q;
-  let rows = '', n = 0;
+  const rv = cfg.BALL * cfg.ROW, lvl = BK.levelFor(b.spend || 0, cfg);
+  const rows = [];
   for (let r = 0; r < cfg.ROWS; r++) {
-    let row = '';
+    const L = r + 1, tone = bkTone(L), th = rv * L, on = lvl >= L, cur = !on && lvl === r;
+    let balls = '';
     for (let c = 0; c < cfg.ROW; c++) {
-      n++; const q = Math.max(0, Math.min(4, Q - (n - 1) * 4)), first = (n - 1) * 4;
+      const n = r * cfg.ROW + c + 1, q = Math.max(0, Math.min(4, Q - (n - 1) * 4)), first = (n - 1) * 4;
       const fresh = seen < first + q ? Math.max(0, seen - first) : -1;
-      const cur = (q > 0 && q < 4) || (q === 0 && Q === first && Q < cfg.ROWS * cfg.ROW * 4);
-      row += bkBall(n, q, c === cfg.ROW - 1 ? Math.min(cfg.CAP, (r + 1) * cfg.ROW_REWARD) : 0, fresh, cur);
+      const curBall = (q > 0 && q < 4) || (q === 0 && Q === first && Q < cfg.ROWS * cfg.ROW * 4);
+      balls += bkBall(n, q, 0, fresh, curBall);
     }
-    rows += `<div class="bk-tube">${row}</div>`;
+    const st = on ? ' on' : cur ? ' cur' : '';
+    rows.push(`<div class="bk-lv${st}" style="--bt:${tone}">
+      <span class="bk-lvl"><b>L${L}</b><i>${cfg.PCTS[r]}%</i><em>${cfg.LEVELS[r]}</em></span>
+      <div class="bk-balls">${balls}</div><span class="bk-th">₹${th / 1000}k</span>
+      <span class="bk-rw"><b>${BK.levelReward(L, cfg).toLocaleString('en-IN')}</b><small>${cfg.PCTS[r]}% × ${inr(th)}</small></span></div>`);
   }
   const nx = BK.nextTier(b.spend || 0, cfg), amt = b.amount || 0;
-  const prog = !b.started ? `Starts 1 Jan · every ${inr(cfg.BALL)} of court time fills a ball`
-    : nx ? `<b>${inr(nx.need)} more</b> for ${nx.amount.toLocaleString('en-IN')} Bucks` : `<b>Card full</b> · ${cfg.CAP.toLocaleString('en-IN')} Bucks`;
+  const unlocked = lvl ? `<div class="bk-now" style="--bt:${bkTone(lvl)}"><span class="k">Unlocked · ${cfg.LEVELS[lvl - 1]}</span><span class="v">${cfg.PCTS[lvl - 1]}% × ${inr(rv * lvl)} = <b>${amt.toLocaleString('en-IN')} Bucks</b></span></div>` : '';
+  const next = !b.started ? `<div class="bk-now nx"><span class="k">Starts 1 January</span><span class="v">Every ${inr(cfg.BALL)} of court time fills a ball</span></div>`
+    : nx ? `<div class="bk-now nx" style="--bt:${bkTone(nx.level)}"><span class="k">Next · ${nx.name}</span><span class="v"><b>${inr(nx.need)} more</b> → ${nx.pct}% × ${inr(nx.at)} = <b>${nx.amount.toLocaleString('en-IN')}</b></span></div>`
+    : `<div class="bk-now" style="--bt:${bkTone(5)}"><span class="k">Diamond · card complete</span><span class="v">10% back: the most there is this month</span></div>`;
   return `<div class="bk-card">
-    <div class="bk-h">${bucksMark(36)}<div><div class="bk-t">SMASH BUCKS CARD</div><div class="sub">${monthName(b.month || cfg.START.slice(0, 7))} · 1 ball = ${inr(cfg.BALL)} of court time</div></div><div class="bk-n">${inr(b.spend || 0)}<span>court spend</span></div></div>
-    <div class="bk-tubes">${rows}</div>
-    <div class="bk-f"><span>${prog}</span><span class="sub">Unlocked <b>${amt.toLocaleString('en-IN')}</b></span></div></div>`;
+    <div class="bk-h">${bucksMark(36)}<div><div class="bk-t">SMASH BUCKS CARD</div><div class="sub">${monthName(b.month || cfg.START.slice(0, 7))}</div></div><div class="bk-n">${inr(b.spend || 0)}<span>court time</span></div></div>
+    <div class="bk-legend"><span>${bkBall(0, 4)} = ${inr(cfg.BALL)}</span><span>${bkBall(0, 1)} = ${inr(cfg.BALL / 4)}</span><span class="w">Fill a tube and your <b>whole month</b> earns that level's %</span></div>
+    <div class="bk-summit">Diamond · ${cfg.PCTS[4]}% of everything · ${BK.levelReward(5, cfg).toLocaleString('en-IN')}</div>
+    <div class="bk-tubes">${rows.reverse().join('')}</div>
+    ${unlocked}${next}</div>`;
 }
 function bucksTermsHTML() { return `<h2>How Smash Bucks work</h2>${bucksTermsBody()}<button class="btn full" data-close>Close</button>`; }
 function bucksTermsBody() {
@@ -1821,7 +1857,7 @@ function bucksTermsBody() {
     <ul class="bk-list">
       <li><b>Court time fills the balls.</b> Your share of the court charge on each booking counts once it's paid at the front desk. Every ${inr(c.BALL)} fills a ball (a quarter is ${inr(c.BALL / 4)}).</li>
       <li><b>One player's share per booking.</b> Each booking credits you at most one player's share of the court (the court charge split by 4 per court). Make sure everyone who played is added to the booking, and on SmashDex, so they get theirs.</li>
-      <li><b>Monthly rewards.</b> Each full row of ${c.ROW} balls (${inr(rv)}) unlocks ${c.ROW_REWARD} Bucks, up to ${c.CAP.toLocaleString('en-IN')} Bucks a month (${inr(rv * c.CAP / c.ROW_REWARD)}+). The card refreshes on the 1st of every month.</li>
+      <li><b>Climb the levels.</b> Each full tube of ${c.ROW} balls (${inr(rv)}) is a level, and your whole month earns that level's %: ${c.LEVELS.map((n, k) => `${n} ${c.PCTS[k]}% at ${inr(rv * (k + 1))} (${BK.levelReward(k + 1, c).toLocaleString('en-IN')} Bucks)`).join(' · ')}. ${c.CAP.toLocaleString('en-IN')} Bucks a month at most. Spend between levels counts towards the next one. The card refreshes on the 1st of every month.</li>
       <li><b>Paid at the month close.</b> Bucks are added at the start of the next month, after the club checks the month. SmashDex account activation is mandatory to receive them.</li>
       <li><b>Log your scores.</b> Strongly recommended: it helps reconcile Smash Bucks, and logged scores are what move your SDX, your Matchup Dex and the Honours boards.</li>
     </ul>
@@ -1844,8 +1880,9 @@ function bkNudgeHTML(open) {
 function bucksStripHTML() {
   if (!S.bk) return '';
   const b = S.bk, cfg = bkCfg(), nx = BK.nextTier(b.spend || 0, cfg), Q = b.quarters || 0;
-  const line = !b.started ? `Starts 1 Jan · every ${inr(cfg.BALL)} of court time fills a ball` : nx ? `${inr(b.spend)} court spend · ${inr(nx.need)} to ${nx.amount.toLocaleString('en-IN')} Bucks` : `Card full · ${cfg.CAP.toLocaleString('en-IN')} Bucks this month`;
-  const mini = Array.from({ length: cfg.ROWS * cfg.ROW }, (_, i) => { const q = Math.max(0, Math.min(4, Q - i * 4)); return `<i class="${q >= 4 ? 'on' : q ? 'p' : ''}" style="--p:${q * 25}%"></i>`; }).join('');
+  const lv = BK.levelFor(b.spend || 0, cfg), lvTxt = lv ? `${cfg.LEVELS[lv - 1]} · ${cfg.PCTS[lv - 1]}%` : `${inr(b.spend)} court time`;
+  const line = !b.started ? `Starts 1 Jan · every ${inr(cfg.BALL)} of court time fills a ball` : nx ? `${lvTxt} · ${inr(nx.need)} to ${nx.name} (${nx.pct}%)` : `Diamond · 10% · ${cfg.CAP.toLocaleString('en-IN')} Bucks this month`;
+  const mini = Array.from({ length: cfg.ROWS * cfg.ROW }, (_, i) => { const q = Math.max(0, Math.min(4, Q - i * 4)); return `<i class="${q >= 4 ? 'on' : q ? 'p' : ''}" style="--p:${q * 25}%;--bt:${bkTone(Math.floor(i / cfg.ROW) + 1)}"></i>`; }).join('');
   return `${bkNudgeHTML(b.todayOpen)}<button class="bk-strip" data-go="bucks">${bucksMark(40)}<span><b>Smash Bucks</b><span class="sub">${line}</span></span><span class="bk-mini" aria-hidden="true">${mini}</span><span class="go" aria-hidden="true">${ICON.chev}</span></button>`;
 }
 // The Smash Bucks tab
@@ -1880,7 +1917,7 @@ function bucksTabHTML() {
       <div class="bk-steps">
         <div><i>1</i><b>Play</b><span>Book, play and make sure you're added to the booking at the front desk.</span></div>
         <div><i>2</i><b>Fill the balls</b><span>Every ${inr(cfg.BALL)} of your court share fills a ball, once it's paid. One share per booking.</span></div>
-        <div><i>3</i><b>Unlock Bucks</b><span>${cfg.ROW_REWARD} Bucks for every full row of ${cfg.ROW}, up to ${cfg.CAP.toLocaleString('en-IN')} a month. Spend them on court time, racket rentals and the Bazaar.</span></div>
+        <div><i>3</i><b>Climb the levels</b><span>Bronze ${cfg.PCTS[0]}% up to Diamond ${cfg.PCTS[4]}%, on your whole month. Spend your Bucks on court time, racket rentals and the Bazaar.</span></div>
         <div><i>4</i><b>Brag a little</b><span>Scan the courtside QR and log the score: that's what moves your SDX and the Honours boards.</span></div>
       </div>
       <details class="bk-terms"><summary>Full terms</summary>${bucksTermsBody()}</details>
@@ -1930,7 +1967,7 @@ function scanHypeHTML(b) {
   let stampLine = '';
   if (b.date >= cfg.START && S.bk) {
     stampLine = day && day.spend > 0
-      ? `<div class="sc-stamp">${bucksMark(34)}<div><b>+${inr(day.spend)} of court time on your card</b><span class="sub">${inr(S.bk.spend)} this month${nx ? ` · ${inr(nx.need)} to ${nx.amount.toLocaleString('en-IN')} Bucks` : ' · card full'}</span></div></div>`
+      ? `<div class="sc-stamp">${bucksMark(34)}<div><b>+${inr(day.spend)} of court time on your card</b><span class="sub">${inr(S.bk.spend)} this month${nx ? ` · ${inr(nx.need)} to ${nx.name} (${nx.pct}%, ${nx.amount.toLocaleString('en-IN')} Bucks)` : ' · Diamond, 10% back'}</span></div></div>`
       : `<div class="sc-stamp">${bucksMark(34)}<div><b>Your court time fills your Smash Bucks card</b><span class="sub">It lands once your share is paid at the front desk.</span></div></div>`;
   }
   const [h1, h2, sub] = scoreHype(sc.ids || []);
@@ -2052,7 +2089,7 @@ async function scanSubmit(btn) {
   sc.doneHTML = `<div class="sc-done"><span class="sc-bounce big" aria-hidden="true"><i></i></span><div class="sc-cap" style="color:var(--good)">Score's in</div><h3>It's official.</h3>
     <p class="sub">${verdict}</p>
     <div class="sc-help"><b>${esc(listOr(others).replace(' or ', ' and '))} ${others.length === 1 ? 'is' : 'are'} in it too</b><span>Ratings update once ${opp.join(' or ')} confirm${opp.length > 1 ? '' : 's'}, or automatically after 24 hours.</span></div>
-    ${S.bk && S.bk.started ? `<div class="sc-stamp" style="text-align:left">${bucksMark(34)}<div><b>Smash Bucks · ${inr(S.bk.spend || 0)} court spend</b><span class="sub">${nx ? `${inr(nx.need)} more for ${nx.amount.toLocaleString('en-IN')} Bucks` : `Card full: ${cfg.CAP.toLocaleString('en-IN')} Bucks this month`}</span></div></div>` : ''}
+    ${S.bk && S.bk.started ? `<div class="sc-stamp" style="text-align:left">${bucksMark(34)}<div><b>Smash Bucks · ${inr(S.bk.spend || 0)} court spend</b><span class="sub">${nx ? `${inr(nx.need)} more to ${nx.name}: ${nx.pct}% back, ${nx.amount.toLocaleString('en-IN')} Bucks` : `Card full: ${cfg.CAP.toLocaleString('en-IN')} Bucks this month`}</span></div></div>` : ''}
     <a class="btn wa full" href="${shareLink(sid, d)}" target="_blank" rel="noopener" data-track="scan_share">Tell the players on WhatsApp</a>
     <button class="btn primary full" style="margin-top:10px" data-sc="tocard">See my Smash Bucks card</button></div>`;
   scanRender();

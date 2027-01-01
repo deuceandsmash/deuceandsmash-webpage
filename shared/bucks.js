@@ -6,8 +6,10 @@
 //   - One player's share per booking at most: court charge / max(4 players per court, players listed). A booking with
 //     only the booker listed credits them one share, not the whole court.
 //   - Only what is settled counts (the share scaled by how much of their tab is paid).
-//   - The card: 5 rows x 5 balls; 1 ball = ₹600 of court spend (a quarter = ₹150). Each full row (₹3,000) unlocks
-//     300 Bucks; capped at 1,500 Bucks a month (₹15,000+). The card resets on the 1st of every month.
+//   - The card: 5 rows x 5 balls; 1 ball = ₹600 of court spend (a quarter = ₹150). Each full row (₹3,000) is a
+//     level, Bronze to Diamond, and the level's % applies to the whole month's spend at that threshold (stepped,
+//     agreed 1 Jan 2027): 6% of ₹3,000 = 180, 7% of ₹6,000 = 420, 8% of ₹9,000 = 720, 9% of ₹12,000 = 1,080,
+//     10% of ₹15,000 = 1,500 (the cap). Spend between thresholds earns at the level reached. The card resets on the 1st.
 //   - Spend counts for every member from 1 Jan 2027; Bucks are issued at the month close only to members linked to
 //     SmashDex by then. Staff don't earn. Bucks expire 90 days after issue, belong to one member, have no cash
 //     value, and can pay only for the member's own share of court time, racket rentals and the D&S Bazaar
@@ -20,7 +22,8 @@ export const BUCKS = {
   BALL: 600,            // ₹ of court spend per ball
   ROW: 5,               // balls per row
   ROWS: 5,
-  ROW_REWARD: 300,      // Bucks per full row
+  PCTS: [6, 7, 8, 9, 10],                                   // % back at each level, on the threshold spend
+  LEVELS: ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond'],
   CAP: 1500,            // Bucks a month at most
   PER_COURT: 4,         // players a court's charge is shared by
   EXCLUDE_TYPES: ['event', 'party'],
@@ -45,11 +48,15 @@ export function courtCredit(doc, key, cfg = BUCKS) {
 }
 
 export const rowValue = (cfg = BUCKS) => cfg.BALL * cfg.ROW;
-export function tierFor(spend, cfg = BUCKS) { return Math.min(cfg.CAP, Math.floor((+spend || 0) / rowValue(cfg)) * cfg.ROW_REWARD); }
+// Level n (1-based) reward: its % of its threshold spend
+export const levelReward = (n, cfg = BUCKS) => n < 1 ? 0 : Math.min(cfg.CAP, Math.round(rowValue(cfg) * n * cfg.PCTS[Math.min(n, cfg.PCTS.length) - 1] / 100));
+export const levelFor = (spend, cfg = BUCKS) => Math.min(cfg.ROWS, Math.floor((+spend || 0) / rowValue(cfg)));
+export function tierFor(spend, cfg = BUCKS) { return levelReward(levelFor(spend, cfg), cfg); }
 export function nextTier(spend, cfg = BUCKS) {
-  const rv = rowValue(cfg), done = Math.floor((+spend || 0) / rv);
-  if (done * cfg.ROW_REWARD >= cfg.CAP || done >= cfg.ROWS) return null;
-  return { need: Math.ceil((done + 1) * rv - spend), at: (done + 1) * rv, amount: Math.min(cfg.CAP, (done + 1) * cfg.ROW_REWARD) };
+  const rv = rowValue(cfg), done = levelFor(spend, cfg);
+  if (done >= cfg.ROWS || tierFor(spend, cfg) >= cfg.CAP) return null;
+  const n = done + 1;
+  return { need: Math.ceil(n * rv - spend), at: n * rv, amount: levelReward(n, cfg), level: n, pct: cfg.PCTS[n - 1], name: cfg.LEVELS[n - 1] };
 }
 // Quarters filled on the card (0 … ROWS*ROW*4)
 export const quartersFor = (spend, cfg = BUCKS) => Math.min(cfg.ROWS * cfg.ROW * 4, Math.floor((+spend || 0) / (cfg.BALL / 4)));
@@ -70,7 +77,7 @@ export function memberMonth({ bookings = [], month, now = Date.now(), cfg = BUCK
   }
   const days = [...by.values()].sort((a, b) => a.date.localeCompare(b.date)).map(d => ({ ...d, state: d.date > today ? 'upcoming' : d.spend > 0 ? 'counted' : 'unpaid' }));
   const spend = days.reduce((s, d) => s + d.spend, 0);
-  return { days, spend, quarters: quartersFor(spend, cfg), amount: tierFor(spend, cfg), next: nextTier(spend, cfg) };
+  return { days, spend, quarters: quartersFor(spend, cfg), level: levelFor(spend, cfg), amount: tierFor(spend, cfg), next: nextTier(spend, cfg) };
 }
 
 // Whole club for a month (month-close job): myGames = {mid: {date: {bookingId: card}}} from the club database.
