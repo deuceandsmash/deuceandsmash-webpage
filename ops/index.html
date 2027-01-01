@@ -282,7 +282,7 @@ select{background:var(--card);border:1px solid var(--line);color:var(--text);bor
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getDatabase, ref, get, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, get, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCicHoHWs7R8ifZ7Q5FcjhTncgO0AOODeY",
@@ -1766,7 +1766,7 @@ function banners() {
     if (META.ok === false) h += `<div class="banner crit">${ICON.critical.replace('<svg', '<svg width="18" height="18" style="flex:none;color:#ff9d9d;margin-top:2px"')}<div><b>The last sync failed</b> (${esc(new Date(META.failedAt).toLocaleString('en-IN'))}): ${esc(META.error || '')}<br>Showing data from the last successful sync.</div></div>`;
     else if (age > 30 && IST_TODAY() < CUT) h += `<div class="banner warn">${ICON.warning.replace('<svg', '<svg width="18" height="18" style="flex:none;color:#ffd27a;margin-top:2px"')}<div><b>Data is ${Math.floor(age)} hours old.</b> The morning sync hasn't run. Check the D&S Ops Sync script's triggers.</div></div>`;
     $('#sync').innerHTML = ran ? `<span class="dot ${META.ok === false ? 'crit' : age > 30 ? 'warn' : ''}"></span>Synced ${ran.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${num(META.bookingCount)} bookings` : '';
-    if (IST_TODAY() >= CUT) $('#sync').innerHTML = `<span class="dot"></span>Front desk from ${fd(CUT)} · sheet before`;
+    if (IST_TODAY() >= CUT) liveBadge();
   }
   $('#banners').innerHTML = h;
 }
@@ -1790,6 +1790,35 @@ document.addEventListener('click', async e => {
 $('#refreshBtn').onclick = () => load(true);
 getRedirectResult(auth).catch(err => { $('#gateMsg').textContent = 'Sign-in failed: ' + (err.message || err.code); $('#gateMsg').className = 'gate-msg err'; });
 
+// Live updates: front-desk saves (bookings, payments, day closes, accounts) show up within seconds, no Refresh needed.
+// The sheet side only changes with the morning sync, so it isn't watched.
+let SHEETRAW = null, LIVE = false, liveT = null, livePend = false, LIVEAT = null;
+function applyLive() {
+  liveT = null;
+  const a = document.activeElement;
+  if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) { livePend = true; return; }   // don't redraw under someone typing
+  livePend = false;
+  APP = ALLAPP.filter(x => x.status !== 'deleted'); prep(SHEETRAW, APP);
+  TOPUPDAY = {}; for (const [mid, tx] of Object.entries(ACCTX)) for (const t of Object.values(tx || {})) if (t.kind === 'topup') (TOPUPDAY[t.date] ||= []).push({ ...t, mid });
+  syncPendingList();
+  const y = window.scrollY; banners(); render(); window.scrollTo(0, y);
+  LIVEAT = new Date(); liveBadge();
+}
+function liveBadge() {
+  if (IST_TODAY() < CUT) return;
+  $('#sync').innerHTML = `<span class="dot"></span>Live from front desk${LIVEAT ? ' · updated ' + LIVEAT.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : ''} · sheet before ${fd(CUT)}`;
+}
+document.addEventListener('focusout', () => { if (livePend && !liveT) liveT = setTimeout(applyLive, 400); });
+function goLive() {
+  if (LIVE) return; LIVE = true; liveBadge();
+  const watch = (path, set) => { let first = true; onValue(ref(db, path), sn => { if (first) { first = false; return; } set(sn.val() || {}); clearTimeout(liveT); liveT = setTimeout(applyLive, 1200); }, () => {}); };
+  watch('entries', v => { ALLAPP = Object.values(v).filter(x => x && x.date); });
+  watch('closes', v => { CLOSES = v; });
+  watch('closeLog', v => { CLOSELOG = v; });
+  watch('pending', v => { PENDING = v; });
+  watch('accountTx', v => { ACCTX = v; });
+  watch('accountLinks', v => { ALINKS = v; });
+}
 async function load(isRefresh) {
   if (isRefresh) { $('#refreshBtn').textContent = 'Loading…'; $('#view').style.opacity = '.5'; }
   try {
@@ -1800,7 +1829,7 @@ async function load(isRefresh) {
     CUTINFO = (ds && ds.val()) || null; CUT = (CUTINFO && /^\d{4}-\d{2}-\d{2}$/.test(CUTINFO.cutover || '')) ? CUTINFO.cutover : DEFAULT_CUT;
     ALLAPP = Object.values((es && es.val()) || {}).filter(x => x && x.date);
     APP = ALLAPP.filter(x => x.status !== 'deleted');
-    prep(bs.val(), APP);
+    SHEETRAW = bs.val(); prep(SHEETRAW, APP);
     CLOSES = (cs && cs.val()) || {}; CLOSELOG = (cl && cl.val()) || {}; PENDING = (ps && ps.val()) || {};
     ACCTX = (ax && ax.val()) || {}; TOPUPDAY = {};
     ALINKS = ((await get(ref(db, 'accountLinks')).catch(() => null)) || { val: () => null }).val() || {};
@@ -1809,6 +1838,7 @@ async function load(isRefresh) {
     dayISO = store.get('day', null); if (!isRefresh || !dayISO) dayISO = LAST;
     $('#gate').classList.add('hidden'); $('#app').classList.remove('hidden');
     banners(); render();
+    goLive();
   } catch (err) {
     const denied = /permission/i.test(err.message || err.code || '');
     gate(`<button class="btn" id="gateSignOut">Sign out</button>`, denied ? 'The database refused access for this account. Ask Ranjith to check the database rules.' : 'Couldn\'t load data: ' + (err.message || err), true);
