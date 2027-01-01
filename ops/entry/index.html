@@ -468,7 +468,7 @@ const COURT_SPORT = { P1: 'padel', P2: 'padel', K1: 'pickle', K2: 'pickle', K3: 
 const SPORT = { padel: 'Padel', pickle: 'Pickleball' };
 const PLAYERS_PER_COURT = { padel: 4, pickle: 4 };
 const isPeakHour = (dow, h) => { if (h < 6) return true; return (dow === 0 || dow === 6) ? ((h >= 6 && h < 11) || (h >= 16)) : (h >= 17); };
-const TYPES = [['group', 'Group'], ['individual', 'Individual'], ['open_play', 'Open play'], ['event', 'Event'], ['party', 'Party']];
+const TYPES = [['group', 'Group'], ['individual', 'Individual'], ['open_play', 'Open play'], ['event', 'Event'], ['party', 'Party'], ['coaching', 'Coaching']];
 const STATUSES = [['booked', 'Booked / in play'], ['played', 'Played'], ['no_show', 'No-show'], ['cancelled', 'Cancelled']];
 const OP_LEVELS = ['Beginner', 'Beginner / Beginner+', 'Beginner+', 'Beginner+ / Inter', 'Inter', 'Inter / Inter+', 'Inter+', 'Strong Inter', 'Advanced'];
 const OP_GROUPS = ['Community', 'Team Smash'];

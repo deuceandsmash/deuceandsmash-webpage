@@ -392,10 +392,10 @@ const chip = sev => `<span class="chip ${sev}">${ICON[sev]}${SEV_LABEL[sev]}</sp
 // Stored at config/dataSource so an owner can move it; this is the default if nothing is stored.
 const DEFAULT_CUT = '2027-01-01';
 let CUT = DEFAULT_CUT, CUTINFO = null, SHEETBK = [];
-const TYPE_LABEL = { group: 'Group', individual: 'Individual', open_play: 'Open play', event: 'Event', party: 'Party' };
+const TYPE_LABEL = { group: 'Group', individual: 'Individual', open_play: 'Open play', event: 'Event', party: 'Party', coaching: 'Coaching' };
 // A front-desk booking in the same shape as a synced sheet row, with its revenue already worked out
 function fromDesk(x) {
-  const T = x.totals || {}, courts = x.courts || [], isEv = x.type === 'event' || x.type === 'party';
+  const T = x.totals || {}, courts = x.courts || [], isEv = x.type === 'event' || x.type === 'party' || x.type === 'coaching';   // counted under Events & coaching
   const status = x.status === 'cancelled' ? 'cancelled' : x.status === 'no_show' ? 'no_show' : 'played';
   const pm = {}; let paid = 0;
   const add = (m, a) => { a = +a || 0; if (!a) return; paid += a; const k = m === 'khelo' ? 'khelomore' : m; pm[k] = (pm[k] || 0) + a; };
