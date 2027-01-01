@@ -10,7 +10,8 @@
 //     300 Bucks; capped at 1,500 Bucks a month (₹15,000+). The card resets on the 1st of every month.
 //   - Spend counts for every member from 1 Jan 2027; Bucks are issued at the month close only to members linked to
 //     SmashDex by then. Staff don't earn. Bucks expire 90 days after issue, belong to one member, have no cash
-//     value, and can pay only for the member's own share of court time, drinks, balls and the Bazaar.
+//     value, and can pay only for the member's own share of court time, racket rentals and the D&S Bazaar
+//     (drinks and balls may be added after the first months' trial).
 //   - Each member's spend is stored only in their own myGames copy (readable by them alone).
 // Settings at /bucksSettings override the defaults.
 

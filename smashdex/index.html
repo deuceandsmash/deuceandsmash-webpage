@@ -1827,7 +1827,7 @@ function bucksTermsBody() {
     </ul>
     <h4 class="grp">Spending</h4>
     <ul class="bk-list">
-      <li>1 Buck = ₹1, at the front desk: your own share of court time, drinks, balls and anything in the D&S Bazaar.</li>
+      <li>1 Buck = ₹1, at the front desk: your own share of court time, racket rentals and anything in the D&S Bazaar. Drinks and balls can't be paid with Bucks for now.</li>
       <li>Bucks are used oldest first and expire ${c.EXPIRY_DAYS} days after they're added.</li>
     </ul>
     <h4 class="grp">Fine print</h4>
@@ -1880,7 +1880,7 @@ function bucksTabHTML() {
       <div class="bk-steps">
         <div><i>1</i><b>Play</b><span>Book, play and make sure you're added to the booking at the front desk.</span></div>
         <div><i>2</i><b>Fill the balls</b><span>Every ${inr(cfg.BALL)} of your court share fills a ball, once it's paid. One share per booking.</span></div>
-        <div><i>3</i><b>Unlock Bucks</b><span>${cfg.ROW_REWARD} Bucks for every full row of ${cfg.ROW}, up to ${cfg.CAP.toLocaleString('en-IN')} a month. Spend them on court time, drinks, balls and the Bazaar.</span></div>
+        <div><i>3</i><b>Unlock Bucks</b><span>${cfg.ROW_REWARD} Bucks for every full row of ${cfg.ROW}, up to ${cfg.CAP.toLocaleString('en-IN')} a month. Spend them on court time, racket rentals and the Bazaar.</span></div>
         <div><i>4</i><b>Brag a little</b><span>Scan the courtside QR and log the score: that's what moves your SDX and the Honours boards.</span></div>
       </div>
       <details class="bk-terms"><summary>Full terms</summary>${bucksTermsBody()}</details>
