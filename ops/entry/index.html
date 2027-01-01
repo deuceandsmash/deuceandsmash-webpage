@@ -884,7 +884,7 @@ function renderBoard() {
     return `<div class="bk ${x.sport} ${x.status}" data-open="${esc(x.id)}">
       <div class="r1"><span>${hhmm(x.start)}–${hhmm(x.start + x.minutes)} · ${esc((x.courts || []).join(', '))}</span><span>${inr(t.due)}</span></div>
       <div class="r2">${esc(booker.name || '—')} · ${esc((TYPES.find(y => y[0] === x.type) || ['', x.type])[1])} · ${esc((CFG.sources[x.source] || {}).label || x.source || '')}</div>
-      <div class="chips">${stat}${x.status === 'booked' ? '<span class="chip info">In play / not closed</span>' : ''}${pc < exp && x.type !== 'event' && x.type !== 'party' ? `<span class="chip warn">${pc}/${exp} players</span>` : ''}${(x.games || []).filter(g => g.matchId).length ? `<span class="chip info">${x.games.filter(g => g.matchId).length} game${x.games.filter(g => g.matchId).length > 1 ? 's' : ''} scored</span>` : ''}</div></div>`;
+      <div class="chips">${stat}${x.status === 'booked' ? '<span class="chip info">In play / not closed</span>' : ''}${pc < exp && !['event', 'party', 'coaching'].includes(x.type) ? `<span class="chip warn">${pc}/${exp} players</span>` : ''}${(x.games || []).filter(g => g.matchId).length ? `<span class="chip info">${x.games.filter(g => g.matchId).length} game${x.games.filter(g => g.matchId).length > 1 ? 's' : ''} scored</span>` : ''}</div></div>`;
   }).join('') : '<div class="empty">No bookings entered for this day yet.</div>';
   $('#list').onclick = ev => { const b = ev.target.closest('[data-open]'); if (b) openEditor(ENTRIES[b.dataset.open]); };
 }
