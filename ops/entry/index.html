@@ -172,7 +172,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
 .cl-res td,.cl-res th{padding:8px 4px}
 .cl-res .gap{color:#ff9d9d;font-weight:700}.cl-res .okv{color:#7fe07f}.cl-res .within{color:#ffd27a}
 .pend{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--grid);font-family:var(--ui);font-size:14px}
-.pend .who{flex:1;min-width:150px}.pend .who b{font-size:15px}
+.pend .pinfo{flex:1;min-width:150px}.pend .pinfo b{font-size:15px}.pend .due-amt{color:#ff9d8f;font-weight:600}
+@media (max-width:700px){.pend .pinfo{flex-basis:100%}.pend input{min-width:0;flex:1}}
 .pend input{flex:2;min-width:200px;padding:8px 10px;font-size:14px}
 .excl{font-family:var(--ui);font-size:14px;color:var(--text2);padding:6px 0;border-bottom:1px solid var(--grid)}
 .excl b{color:var(--text)}
@@ -1623,7 +1624,7 @@ function pendingCard() {
   return `<div class="card"><div class="card-h"><h3>PENDING PAYMENTS</h3><span class="chip ${list.length ? 'due' : 'ok'}">${list.length ? inr(tot) + ' · ' + list.length : 'None'}</span></div>
     ${list.length ? `<p class="sub" style="margin-bottom:6px">Unpaid tabs from any day. Note who's following up; a payment goes on the booking's own day.</p>` + list.map(x => {
       const old = !IS_OWNER && ageDays(x.date) > WINDOW_DAYS;
-      return `<div class="pend"><div class="who"><b>${esc(x.who || '—')}</b> · ${inr(x.remaining)}<div class="sub">${fdw(x.date)} · ${esc((x.courts || []).join('+'))} ${hhmm(x.start)}${old ? ' · over 5 days: an owner records the payment' : ''}</div></div>
+      return `<div class="pend"><div class="pinfo"><b>${esc(x.who || '—')}</b> · <span class="due-amt">${inr(x.remaining)}</span><div class="sub">${fdw(x.date)} · ${esc((x.courts || []).join('+'))} ${hhmm(x.start)}${old ? ' · over 5 days: an owner records the payment' : ''}</div></div>
         <input data-fu="${esc(x.id)}" value="${esc(x.followUp || '')}" placeholder="Follow-up note (who, when)"><button class="btn btn-sm" data-popen="${esc(x.id)}" data-pdate="${x.date}">Open</button></div>`; }).join('') : '<div class="msg ok">No unpaid tabs.</div>'}</div>`;
 }
 async function doCloseDay() {
