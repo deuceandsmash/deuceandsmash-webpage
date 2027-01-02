@@ -1087,8 +1087,10 @@ import * as BK from "/shared/bucks.js";
 import { HONOURS, LEVELS } from "/shared/honours.js";
 import { subsToMatches, subState, counts, confirmers, canDispute, playersOf, setsOfSub, rawSets, isNew, hoursLeft, disputeHoursLeft, validSet, needsTb, validTb, finalSet, NEW_LEVELS, levelSeed, MAX_SETS, DAY_MS, isOutside, OUTSIDE_DAYS, validatedBy, markDuplicates, scoreFor } from "/shared/subs.js";
 
+// Google sign-in goes through our own domain (vercel.json forwards /__/auth to Firebase), so iPhone Safari keeps the sign-in state
+const AUTH_DOMAIN = /(^|\.)deuceandsmash\.com$/.test(location.hostname) ? location.hostname : "deuceandsmash-club.firebaseapp.com";
 const app = initializeApp({
-  apiKey: "AIzaSyDu7A0agFAT1jwfrjCRkQe6tHg2Qu_LnDc", authDomain: "deuceandsmash-club.firebaseapp.com",
+  apiKey: "AIzaSyDu7A0agFAT1jwfrjCRkQe6tHg2Qu_LnDc", authDomain: AUTH_DOMAIN,
   databaseURL: "https://deuceandsmash-club-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "deuceandsmash-club",
   storageBucket: "deuceandsmash-club.firebasestorage.app", messagingSenderId: "953747553630", appId: "1:953747553630:web:316645b323ae12019fa3cf"
 });
@@ -1260,7 +1262,7 @@ document.addEventListener('click', async ev => {
   if (a === 'google') {
     try { await signInWithPopup(auth, provider); S._method = 'signin_google'; }
     catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, provider);
-      if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) gate(signInHTML(), 'Google sign-in failed: ' + (e.code || e.message), true); }
+      if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) gate(signInHTML(), GOOGLE_HELP, true); console.warn('[SmashDex] Google sign-in failed', e.code || e.message); }
   }
   if (a === 'mode-up' || a === 'mode-in') { MODE = a === 'mode-up' ? 'up' : 'in'; gate(signInHTML()); }
   if (a === 'reset') {
@@ -1325,13 +1327,20 @@ function showCodeStep(email) {
     <p style="margin-top:14px"><button class="linkish" data-act="relink">Wrong email or no code? Go back</button></p>`);
 }
 document.addEventListener('click', ev => { if (ev.target.closest?.('[data-act="relink"]')) boot(S.user); });
-getRedirectResult(auth).catch(() => {});
+// Google blocks its sign-in inside Instagram and Facebook's own browsers, so say so up front
+const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|Line\//i.test(navigator.userAgent || '');
+const GOOGLE_HELP = 'Google sign-in didn\'t finish in this browser. Sign in with your email below, or open deuceandsmash.com/smashdex in Safari or Chrome.';
+getRedirectResult(auth).catch(e => {
+  if (!e || ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/redirect-cancelled-by-user'].includes(e.code)) return;
+  console.warn('[SmashDex] Google redirect sign-in failed', e.code || e.message);
+  S._googleErr = true; if (!auth.currentUser) gate(signInHTML(), GOOGLE_HELP, true);
+});
 
 let _unsubs = [];
 onAuthStateChanged(auth, user => {
   _unsubs.forEach(u => u()); _unsubs = []; S.user = user;
   Object.keys(S.ready).forEach(k => S.ready[k] = false);
-  if (!user) return gate(signInHTML());
+  if (!user) return gate(signInHTML(), S._googleErr ? GOOGLE_HELP : (IN_APP ? 'You\'re in Instagram or Facebook\'s browser, where Google sign-in is blocked. Use email below, or open deuceandsmash.com/smashdex in Safari or Chrome.' : ''), !!S._googleErr);
   boot(user);
 });
 
